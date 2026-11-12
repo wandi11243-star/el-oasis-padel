@@ -9,7 +9,11 @@ exec 9> "$oasis_app/releases/deploy.lock"
 flock -n 9
 
 # Validate the received release before maintenance or touching live code.
-php -r 'require $argv[1]."/private/vendor/autoload.php"; (new App\Services\Deployment\FtpsReleaseUploader)->validate($argv[1]);' "$oasis_stage"
+php /dev/stdin "$oasis_stage" <<'PHP'
+<?php
+require $argv[1].'/private/vendor/autoload.php';
+(new App\Services\Deployment\FtpsReleaseUploader)->validate($argv[1]);
+PHP
 test -f "$oasis_stage/private/artisan"
 test -f "$oasis_stage/public/build/manifest.json"
 

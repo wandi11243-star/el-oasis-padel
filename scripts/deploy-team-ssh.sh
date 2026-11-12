@@ -32,10 +32,11 @@ oasis_stage="/home/howy8856/eloasis-team/releases/$oasis_release_id"
 
 # Validate the allowlist and hashes before sending any file.
 php -r 'require "vendor/autoload.php"; (new App\Services\Deployment\FtpsReleaseUploader)->validate("dist/team-release");'
-ssh "${oasis_ssh_args[@]}" "$oasis_remote" "bash -s -- '$oasis_release_id'" < scripts/prepare-team-ssh.sh
+printf -v oasis_command "bash -s -- '%s'" "$oasis_release_id"
+ssh "${oasis_ssh_args[@]}" "$oasis_remote" "$oasis_command" < scripts/prepare-team-ssh.sh
 printf -v oasis_rsh '%q ' ssh "${oasis_ssh_args[@]}"
 rsync -rlt --safe-links --no-perms --no-owner --no-group -e "$oasis_rsh" dist/team-release/ "$oasis_remote:$oasis_stage/"
-ssh "${oasis_ssh_args[@]}" "$oasis_remote" "bash -s -- '$oasis_release_id'" < scripts/activate-team-ssh.sh
+ssh "${oasis_ssh_args[@]}" "$oasis_remote" "$oasis_command" < scripts/activate-team-ssh.sh
 
 curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 30 -o /dev/null https://team.eloasispadel.com/login
 printf 'Deploy berhasil: %s\n' "$GITHUB_SHA"
