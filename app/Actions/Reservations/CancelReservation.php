@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Reservations;
 
+use App\Actions\Coaching\CancelBookingCoaching;
 use App\Actions\Reservations\Concerns\ManagesReservationState;
 use App\Enums\PaymentKind;
 use App\Enums\PaymentMethod;
@@ -20,6 +21,8 @@ use Illuminate\Validation\ValidationException;
 final class CancelReservation
 {
     use ManagesReservationState;
+
+    public function __construct(private readonly CancelBookingCoaching $coaching) {}
 
     /**
      * @param  int  $refundAmount  0 = semua hangus; = paid_amount = dikembalikan penuh
@@ -67,6 +70,7 @@ final class CancelReservation
                 'forfeited_amount' => $forfeited,
             ])->save();
 
+            $this->coaching->handle($locked, $by);
             $this->writeSlots($locked); // batal → slot dihapus
             $this->refreshPaymentState($locked);
             $this->post($locked);

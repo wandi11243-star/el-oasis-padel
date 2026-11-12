@@ -7,8 +7,7 @@ namespace App\Models;
 use App\Contracts\PostsToLedger;
 use App\Enums\CoachSessionStatus;
 use App\Models\Concerns\HasFinancialPostings;
-use Brick\Math\BigInteger;
-use Brick\Math\RoundingMode;
+use App\Services\Coaching\CoachPricingService;
 use Database\Factories\CoachSessionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,6 +31,9 @@ use Illuminate\Support\Carbon;
  * @property CoachSessionStatus $status
  * @property int $rate_snapshot tarif/jam saat dibuat
  * @property int $fee_snapshot fee/jam saat dibuat
+ * @property bool $booking_managed
+ * @property int $participant_count
+ * @property int|null $participant_rate_snapshot
  * @property string|null $notes
  * @property int|null $created_by
  * @property Carbon|null $created_at
@@ -48,6 +50,7 @@ class CoachSession extends Model implements PostsToLedger
     protected $fillable = [
         'date', 'start_hour', 'duration_minutes', 'coach_id', 'customer_id', 'customer_name',
         'court_id', 'reservation_id', 'status', 'rate_snapshot', 'fee_snapshot', 'notes', 'created_by',
+        'booking_managed', 'participant_count', 'participant_rate_snapshot',
     ];
 
     protected function casts(): array
@@ -59,6 +62,9 @@ class CoachSession extends Model implements PostsToLedger
             'status' => CoachSessionStatus::class,
             'rate_snapshot' => 'integer',
             'fee_snapshot' => 'integer',
+            'booking_managed' => 'boolean',
+            'participant_count' => 'integer',
+            'participant_rate_snapshot' => 'integer',
         ];
     }
 
@@ -97,12 +103,16 @@ class CoachSession extends Model implements PostsToLedger
     /** Biaya ke customer (tarif × jam). */
     public function customerAmount(): int
     {
-        return BigInteger::of($this->rate_snapshot)->multipliedBy($this->duration_minutes)->dividedBy(60, RoundingMode::HalfUp)->toInt();
+        if ($this->participant_rate_snapshot !== null) {
+            return CoachPricingService::perParticipantSession($this->participant_rate_snapshot, $this->participant_count);
+        }
+
+        return CoachPricingService::perHour($this->rate_snapshot, $this->duration_minutes);
     }
 
     public function coachFee(): int
     {
-        return BigInteger::of($this->fee_snapshot)->multipliedBy($this->duration_minutes)->dividedBy(60, RoundingMode::HalfUp)->toInt();
+        return CoachPricingService::perHour($this->fee_snapshot, $this->duration_minutes);
     }
 
     public function startMinute(): int

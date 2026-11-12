@@ -13,7 +13,9 @@ use App\Models\Coach;
 use App\Models\CoachSession;
 use App\Models\Court;
 use App\Models\User;
+use App\Services\Coaching\CoachSessionPricingService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -68,6 +70,9 @@ class CoachSessionController extends Controller
                 'status' => $s->status->value,
                 'notes' => $s->notes,
                 'amount' => $s->customerAmount(),
+                'booking_managed' => $s->booking_managed,
+                'participant_count' => $s->participant_count,
+                'participant_rate_snapshot' => $s->participant_rate_snapshot,
                 'fee' => $s->coachFee(),
                 'can_complete' => $s->status === CoachSessionStatus::Scheduled && $this->canComplete($user, $s),
             ])->values(),
@@ -91,6 +96,17 @@ class CoachSessionController extends Controller
         $action->handle(null, $this->validated($request), $user);
 
         return $this->toast(__('Sesi coach tersimpan.'));
+    }
+
+    public function quote(Request $request, CoachSessionPricingService $pricing): JsonResponse
+    {
+        $request->validate([
+            'coach_id' => ['required', 'integer', 'exists:coaches,id'],
+            'duration_minutes' => ['required', 'integer', Rule::in([60, 90, 120, 180, 240])],
+            'except_id' => ['nullable', 'integer', 'exists:coach_sessions,id'],
+        ]);
+
+        return response()->json($pricing->quote($request->integer('coach_id'), $request->integer('duration_minutes'), $request->filled('except_id') ? $request->integer('except_id') : null));
     }
 
     public function update(Request $request, CoachSession $session, SaveCoachSession $action): RedirectResponse
@@ -164,7 +180,7 @@ class CoachSessionController extends Controller
         $request->validate([
             'date' => ['required', 'date_format:Y-m-d'],
             'start_hour' => ['required', 'integer', 'between:0,23'],
-            'duration_minutes' => ['required', 'integer', Rule::in([60, 90, 120, 180])],
+            'duration_minutes' => ['required', 'integer', Rule::in([60, 90, 120, 180, 240])],
             'coach_id' => ['required', 'integer', Rule::exists('coaches', 'id')],
             'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')],
             'customer_name' => ['required_without:customer_id', 'nullable', 'string', 'max:100'],

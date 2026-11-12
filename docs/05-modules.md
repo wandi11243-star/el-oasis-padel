@@ -43,6 +43,9 @@ F3-02: panel BEP & ROI bergradien gelap menampilkan investasi, akumulasi/rata-ra
 
 ## M2 — Reservasi
 
+F6-05: form booking memiliki pilihan Tanpa/Dengan coaching, coach aktif bertarif per peserta/sesi, jumlah peserta, rincian biaya dan total gabungan dari quote server. DP/Lunas hanya lapangan/raket. Tipe coaching/coach ditampilkan di jadwal dan daftar; booking berulang membuat coaching pada setiap tanggal yang berhasil serta melewati bentrok coach. Coaching tambahan memakai reservasi yang sama, bukan booking kedua (BR-17).
+
+
 Jadwal harian memakai timeline kartu per lapangan, garis waktu sekarang dan jam WIB berjalan. Semua periode/tampilan menampilkan fase sesi dan countdown (BR-19); WhatsApp manual tersedia pada kartu/tabel/detail sesuai permission dan nomor pelanggan. Weekly/monthly tetap mempertahankan navigasi yang ada. Tidak ada drag/drop pemindahan jadwal atau pengiriman WhatsApp otomatis.
 
 
@@ -87,9 +90,11 @@ F2-10: daftar Pelanggan menampilkan kolom "Tidak hadir", dihitung server melalui
 
 **Coach** — `coaches.index|store|update|destroy`. Halaman grid kartu (avatar inisial/foto, nama, badge Nonaktif, spesialisasi · level, tarif, fee, margin klub hijau, tersedia, "Bulan ini: N sesi · J jam" (BR-47), bio, kontak). Form di Dialog: nama, spesialisasi, level, HP, tarif/jam, fee/jam, hari tersedia, jam tersedia, bio, foto, status, akun user (opsional). BR-45, BR-46.
 
+Tarif booking per peserta per sesi diatur pada profil Coach, boleh kosong jika belum tersedia; tidak mengganti tarif per jam Sesi Coach atau fee per jam.
+
 **Sesi coach** — `coach-sessions.index|store|update|destroy`, `coach-sessions.complete` (POST).
 
-- Form: tanggal, jam mulai, durasi (1 / 1,5 / 2 / 3 jam), coach (aktif saja, tampil tarif), murid (combobox customer), lapangan (opsional "— tanpa lapangan"), status. Preview: "Customer bayar Rp X · fee coach Rp Y · margin klub Rp Z". Warning bentrok coach (BR-14).
+- Form: tanggal, jam mulai, durasi (1 / 1,5 / 2 / 3 / 4 jam), coach (aktif saja, tampil tarif), murid (combobox customer), lapangan (opsional "— tanpa lapangan"), status. Preview: "Customer bayar Rp X · fee coach Rp Y · margin klub Rp Z". Warning bentrok coach (BR-14).
 - Tabel filter bulan + coach; ringkasan "N sesi · omset · fee · margin" (dari sesi Selesai). Kolom: Tanggal, Jam, Durasi, Coach, Murid, Lap, Tarif, Fee, Margin, Status, aksi.
 - Catatan UI: "Saat status diubah ke Selesai, sistem otomatis mencatat pendapatan Coach Booking dan pengeluaran Fee Coach." (BR-32, BR-15)
 - Role coach: halaman yang sama ter-scope ke sesi miliknya, hanya aksi "Tandai Selesai".
@@ -179,3 +184,5 @@ F3-07: opt-in via `db:seed --class=DemoDataSeeder`, bukan otomatis. Action `Load
 ## F3-08 — Notifikasi in-app
 
 Lonceng pribadi di header sidebar: badge belum dibaca, 20 pesan relevan terbaru, klik buka sumber/mark-read, dan tandai semua. GET notifications.index JSON; POST notifications.read/read-all berscope akun sendiri. Audience dan deduplikasi BR-95. Pengingat database langsung via `eloasis:send-reminders`, scheduler tiap jam; ReportReady yang sudah ada tampil di inbox yang sama. Tidak ada menu sidebar/permission/enum baru. Detail [14-notifications.md](14-notifications.md).
+
+F6-05: GET coach-sessions/quote (coach-session.manage) menghasilkan preview tarif/fee/margin di server. Sesi booking_managed menampilkan peserta dan tarif per sesi, identitas/jadwal di modal terkunci; status/catatan tetap dapat diedit. Hapus sesi coaching tambahan menjaga booking lapangan, berbeda dari sesi per jam lama yang memiliki reservasinya sendiri.

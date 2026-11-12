@@ -182,6 +182,7 @@ F2-09 memakai kolom `recurring_group` yang sudah tersedia, tanpa tabel/migrasi b
 | level           | string (enum `CoachLevel`) |                                |
 | phone           | string nullable            |                                |
 | rate_per_hour   | bigint                     | tarif ke customer              |
+| rate_per_participant_session | unsigned bigint nullable | tarif booking per peserta untuk seluruh sesi; null = belum diatur |
 | fee_per_hour    | bigint                     | fee coach                      |
 | available_days  | string nullable            | teks bebas, mis. "Senin–Jumat" |
 | available_hours | string nullable            | mis. "16:00–21:00"             |
@@ -195,16 +196,21 @@ F2-09 memakai kolom `recurring_group` yang sudah tersedia, tanpa tabel/migrasi b
 | ---------------- | ---------------------------------- | --------------------------------------- |
 | date             | date, index                        |                                         |
 | start_hour       | tinyint                            |                                         |
-| duration_minutes | smallint                           | 60, 90, 120, 180                        |
+| duration_minutes | smallint                           | 60, 90, 120, 180, 240                        |
 | coach_id         | FK coaches                         | `restrictOnDelete`                      |
 | customer_id      | FK nullable                        |                                         |
 | customer_name    | string                             |                                         |
 | court_id         | FK nullable                        |                                         |
-| reservation_id   | FK nullable                        | reservasi lapangan yang dibuat otomatis |
+| reservation_id   | FK nullable                        | reservasi milik sesi lama atau booking induk tambahan |
 | status           | string (enum `CoachSessionStatus`) |                                         |
 | rate_snapshot    | bigint                             | tarif/jam saat dibuat                   |
 | fee_snapshot     | bigint                             | fee/jam saat dibuat                     |
+| booking_managed | boolean default false | coaching tambahan dikelola dari Reservasi |
+| participant_count | unsigned smallint default 1 | jumlah peserta |
+| participant_rate_snapshot | unsigned bigint nullable | tarif peserta/sesi saat dibuat; null untuk per jam lama |
 | created_by       | FK users                           |                                         |
+
+Tambahan F6-05 pada coach_sessions: booking_managed (boolean default false) menandai coaching tambahan yang dikelola dari Reservasi; participant_count (unsigned smallint default 1); participant_rate_snapshot (unsigned bigint nullable). Null pada snapshot peserta mempertahankan perhitungan per jam lama. Rate/fee lama tidak ditimpa oleh migration. Booking dapat memiliki riwayat sesi batal; SaveBooking menjaga paling banyak satu sesi aktif per reservasi. Model tetap CoachSession (morph map coach_session sudah terdaftar), tidak menambah model ledger baru.
 
 ### `club_events`
 

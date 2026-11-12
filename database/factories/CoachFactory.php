@@ -20,6 +20,7 @@ class CoachFactory extends Factory
             'specialization' => 'Teknik dasar',
             'level' => CoachLevel::Beginner,
             'rate_per_hour' => 300000,
+            'rate_per_participant_session' => null,
             'fee_per_hour' => 200000,
             'is_active' => true,
         ];

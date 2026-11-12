@@ -14,6 +14,7 @@ use App\Models\Reservation;
 use App\Models\TransactionCategory;
 use App\Models\User;
 use App\Services\AvailabilityService;
+use App\Services\Coaching\CoachAvailabilityService;
 use App\Services\CustomerResolver;
 use App\Services\Finance\FinancePostingService;
 use App\Services\Finance\PostingEntry;
@@ -38,6 +39,7 @@ final class SaveCoachSession
         private readonly CreateReservation $createReservation,
         private readonly UpdateReservation $updateReservation,
         private readonly CancelReservation $cancelReservation,
+        private readonly CoachAvailabilityService $coachAvailability,
     ) {}
 
     /**
@@ -49,6 +51,32 @@ final class SaveCoachSession
      */
     public function handle(?CoachSession $session, array $data, User $by): CoachSession
     {
+        return DB::transaction(function () use ($session, $data, $by): CoachSession {
+            $this->coachAvailability->lock(array_values(array_filter([$session?->coach_id, $data['coach_id']])));
+            if ($session?->booking_managed) {
+                $session = CoachSession::query()->lockForUpdate()->findOrFail($session->id);
+            }
+
+            return $this->saveLocked($session, $data, $by);
+        });
+    }
+
+    /** @param array{date: string, start_hour: int, duration_minutes: int, coach_id: int, customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null, court_id?: int|null, status: string, notes?: string|null} $data */
+    private function saveLocked(?CoachSession $session, array $data, User $by): CoachSession
+    {
+        if ($session?->booking_managed) {
+            $session->refresh();
+            if ($session->status === CoachSessionStatus::Cancelled && $data['status'] !== CoachSessionStatus::Cancelled->value) {
+                throw ValidationException::withMessages(['status' => __('Aktifkan coaching kembali melalui Reservasi agar tidak membuat sesi aktif ganda.')]);
+            }
+            $reservation = $session->reservation;
+            if (! $reservation || $reservation->isCancelled() || $data['coach_id'] !== $session->coach_id
+                || $data['date'] !== $reservation->date->toDateString() || $data['start_hour'] !== $reservation->start_hour
+                || $data['duration_minutes'] !== $reservation->duration_hours * 60 || ($data['court_id'] ?? null) !== $reservation->court_id
+                || ($data['customer_id'] ?? null) !== $reservation->customer_id) {
+                throw ValidationException::withMessages(['coach_id' => __('Ubah coach, peserta, pelanggan dan jadwal sesi ini melalui booking Reservasi.')]);
+            }
+        }
         $date = CarbonImmutable::parse($data['date'])->startOfDay();
         $start = (int) $data['start_hour'];
         $minutes = (int) $data['duration_minutes'];
@@ -71,7 +99,13 @@ final class SaveCoachSession
         }
 
         return DB::transaction(function () use ($session, $data, $by, $date, $start, $minutes, $status, $courtId, $coach, $coachChanged): CoachSession {
-            [$customerId, $customerName] = $this->customers->resolve($data);
+            if ($session?->booking_managed) {
+                $linkedBooking = $session->reservation()->firstOrFail();
+                $customerId = $linkedBooking->customer_id;
+                $customerName = $linkedBooking->customer_name;
+            } else {
+                [$customerId, $customerName] = $this->customers->resolve($data);
+            }
             $isNew = $session === null;
             $session ??= new CoachSession(['created_by' => $by->id]);
 
@@ -141,22 +175,15 @@ final class SaveCoachSession
     /** BR-14: overlap dalam menit pada coach & tanggal yang sama. */
     public function coachClash(int $coachId, CarbonImmutable $date, int $startHour, int $minutes, ?int $exceptId = null): bool
     {
-        $startMin = $startHour * 60;
-        $endMin = $startMin + $minutes;
-
-        return CoachSession::query()
-            ->where('coach_id', $coachId)
-            ->whereDate('date', $date->toDateString())
-            ->where('status', '!=', CoachSessionStatus::Cancelled)
-            ->when($exceptId, fn ($q, $id) => $q->whereKeyNot($id))
-            ->whereRaw('start_hour * 60 < ?', [$endMin])
-            ->whereRaw('start_hour * 60 + duration_minutes > ?', [$startMin])
-            ->exists();
+        return $this->coachAvailability->hasConflict($coachId, $date, $startHour, $minutes, $exceptId);
     }
 
     /** BR-15: reservasi lapangan terkait sesi. */
     private function syncReservation(CoachSession $session, User $by): void
     {
+        if ($session->booking_managed) {
+            return;
+        }
         // Selalu muat ulang dari DB: relasi bisa ter-cache null sebelum reservasi dibuat
         // (tanpa ini, ubah jadwal membuat reservasi kedua & yang lama tertinggal).
         $reservation = $session->reservation_id ? Reservation::query()->find($session->reservation_id) : null;

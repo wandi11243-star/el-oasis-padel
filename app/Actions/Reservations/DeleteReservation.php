@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Reservations;
 
+use App\Actions\Coaching\CancelBookingCoaching;
 use App\Actions\Reservations\Concerns\ManagesReservationState;
 use App\Models\Reservation;
 use App\Models\User;
@@ -18,7 +19,7 @@ final class DeleteReservation
 {
     use ManagesReservationState;
 
-    public function __construct(private readonly FinancePostingService $poster) {}
+    public function __construct(private readonly FinancePostingService $poster, private readonly CancelBookingCoaching $coaching) {}
 
     public function handle(Reservation $reservation, User $by): void
     {
@@ -26,6 +27,7 @@ final class DeleteReservation
             $reservation->loadMissing('court');
             $summary = $this->summary($reservation);
 
+            $this->coaching->handle($reservation, $by);
             $reservation->slots()->delete();
             $this->poster->clear($reservation);
             $reservation->delete();

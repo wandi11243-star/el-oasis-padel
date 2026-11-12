@@ -18,7 +18,15 @@ final class ReservationPresenter
      */
     public static function row(Reservation $r): array
     {
+        $coaching = $r->coachSession;
+
         return [
+            'coaching' => $coaching === null ? null : [
+                'id' => $coaching->id, 'coach_id' => $coaching->coach_id, 'coach_name' => $coaching->coach->name,
+                'booking_managed' => $coaching->booking_managed, 'participant_count' => $coaching->participant_count,
+                'participant_rate_snapshot' => $coaching->participant_rate_snapshot,
+                'amount' => $coaching->customerAmount(), 'status' => $coaching->status->value,
+            ],
             'id' => $r->id,
             'code' => $r->code,
             'date' => $r->date->toDateString(),

@@ -37,7 +37,9 @@ type CoachRow = {
     level: App.Enums.CoachLevel;
     phone: string | null;
     rate_per_hour: number;
+    rate_per_participant_session: number | null;
     fee_per_hour: number;
+    margin_per_hour: number;
     available_days: string | null;
     available_hours: string | null;
     bio: string | null;
@@ -70,6 +72,7 @@ const form = useForm({
     level: 'beginner' as App.Enums.CoachLevel,
     phone: '',
     rate_per_hour: null as number | null,
+    rate_per_participant_session: null as number | null,
     fee_per_hour: null as number | null,
     available_days: '',
     available_hours: '',
@@ -92,6 +95,7 @@ function openForm(c: CoachRow | null = null): void {
         level: c?.level ?? 'beginner',
         phone: c?.phone ?? '',
         rate_per_hour: c?.rate_per_hour ?? null,
+        rate_per_participant_session: c?.rate_per_participant_session ?? null,
         fee_per_hour: c?.fee_per_hour ?? null,
         available_days: c?.available_days ?? '',
         available_hours: c?.available_hours ?? '',
@@ -219,6 +223,20 @@ const selectClass =
                     </div>
                 </div>
                 <dl class="grid gap-1 text-sm">
+                    <div class="flex justify-between gap-2">
+                        <dt class="text-muted-foreground">
+                            Coaching booking / peserta / sesi
+                        </dt>
+                        <dd class="font-semibold">
+                            {{
+                                c.rate_per_participant_session === null
+                                    ? 'Belum diatur'
+                                    : formatRupiah(
+                                          c.rate_per_participant_session,
+                                      )
+                            }}
+                        </dd>
+                    </div>
                     <div class="flex justify-between">
                         <dt class="text-muted-foreground">Tarif customer</dt>
                         <dd class="font-semibold">
@@ -236,14 +254,12 @@ const selectClass =
                         <dd
                             class="font-semibold"
                             :class="
-                                c.rate_per_hour >= c.fee_per_hour
+                                c.margin_per_hour >= 0
                                     ? 'text-success-strong'
                                     : 'text-destructive'
                             "
                         >
-                            {{
-                                formatRupiah(c.rate_per_hour - c.fee_per_hour)
-                            }}/jam
+                            {{ formatRupiah(c.margin_per_hour) }}/jam
                         </dd>
                     </div>
                     <div class="flex justify-between gap-2">
@@ -331,6 +347,20 @@ const selectClass =
                         <Label for="c_rate">Tarif ke customer / jam</Label>
                         <MoneyInput id="c_rate" v-model="form.rate_per_hour" />
                         <InputError :message="form.errors.rate_per_hour" />
+                    </div>
+                    <div class="grid gap-1.5">
+                        <Label for="c_participant_rate"
+                            >Tarif coaching booking / peserta / sesi</Label
+                        ><MoneyInput
+                            id="c_participant_rate"
+                            v-model="form.rate_per_participant_session"
+                        /><InputError
+                            :message="form.errors.rate_per_participant_session"
+                        />
+                        <p class="text-xs text-muted-foreground">
+                            Kosongkan jika belum tersedia. Berlaku untuk booking
+                            coaching baru; tarif booking lama tetap tersimpan.
+                        </p>
                     </div>
                     <div class="grid gap-1.5">
                         <Label for="c_fee">Fee coach / jam</Label>

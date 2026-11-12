@@ -29,6 +29,7 @@ import AttendanceControl from './AttendanceControl.vue';
 import PriceQuoteBox from './PriceQuoteBox.vue';
 import type {
     CourtOption,
+    CoachingCoachOption,
     NewBookingPreset,
     ReservationAbilities,
     ReservationRow,
@@ -46,6 +47,7 @@ const props = defineProps<{
     reservation?: ReservationRow | null;
     preset?: NewBookingPreset | null;
     can: ReservationAbilities;
+    coachingOptions?: CoachingCoachOption[];
 }>();
 
 const emit = defineEmits<{
@@ -56,6 +58,29 @@ const emit = defineEmits<{
 
 const { options } = useEnums();
 const isEdit = computed(() => !!props.reservation);
+const canConfigureCoaching = computed(
+    () =>
+        !!props.can.coaching &&
+        (props.reservation?.coaching?.booking_managed ?? true),
+);
+const coachingLocked = computed(
+    () => !!props.reservation?.coaching && !canConfigureCoaching.value,
+);
+const coachChoices = computed(() => {
+    const choices = [...(props.coachingOptions ?? [])];
+    const current = props.reservation?.coaching;
+    if (current?.booking_managed) {
+        const i = choices.findIndex((item) => item.id === current.coach_id);
+        const item = {
+            id: current.coach_id,
+            name: current.coach_name,
+            rate_per_participant_session: current.participant_rate_snapshot,
+        };
+        if (i >= 0) choices[i] = item;
+        else choices.push(item);
+    }
+    return choices;
+});
 const readOnly = computed(
     () =>
         (isEdit.value && !props.can.update) ||
@@ -80,6 +105,9 @@ function blank() {
         racket_qty: 0,
         discount_amount: 0 as number | null,
         notes: '',
+        coaching_enabled: false,
+        coach_id: null as number | null,
+        participant_count: 1,
         payment_mode: 'full' as 'full' | 'dp',
         payment_amount: null as number | null,
         payment_method: 'cash' as App.Enums.PaymentMethod,
@@ -112,6 +140,9 @@ watch(open, (isOpen) => {
                   racket_qty: r.racket_qty,
                   discount_amount: r.discount_amount,
                   notes: r.notes ?? '',
+                  coaching_enabled: !!r.coaching,
+                  coach_id: r.coaching?.coach_id ?? null,
+                  participant_count: r.coaching?.participant_count ?? 1,
               }
             : blank(),
     );
@@ -133,6 +164,11 @@ const { quote, error, loading } = usePriceQuote(() => ({
     racket_qty: form.racket_qty,
     discount_amount: form.discount_amount ?? 0,
     except_id: props.reservation?.id ?? null,
+    coaching_enabled: canConfigureCoaching.value
+        ? form.coaching_enabled
+        : undefined,
+    coach_id: form.coach_id,
+    participant_count: form.participant_count,
 }));
 
 function submit(): void {
@@ -149,6 +185,17 @@ function submit(): void {
 
     const payload = form.transform((d) => ({
         ...d,
+        coaching_enabled: canConfigureCoaching.value
+            ? d.coaching_enabled
+            : null,
+        coach_id:
+            canConfigureCoaching.value && d.coaching_enabled
+                ? d.coach_id
+                : null,
+        participant_count:
+            canConfigureCoaching.value && d.coaching_enabled
+                ? d.participant_count
+                : null,
         discount_amount: d.discount_amount ?? 0,
         payment_amount:
             d.payment_mode === 'dp' ? (d.payment_amount ?? 0) : null,
@@ -202,13 +249,19 @@ const selectClass =
                 >
                     <div class="grid gap-1.5">
                         <Label for="date">Tanggal</Label>
-                        <Input id="date" v-model="form.date" type="date" />
+                        <Input
+                            id="date"
+                            v-model="form.date"
+                            type="date"
+                            :disabled="coachingLocked"
+                        />
                         <InputError :message="form.errors.date" />
                     </div>
                     <div class="grid gap-1.5">
                         <Label for="court_id">Lapangan</Label>
                         <select
                             id="court_id"
+                            :disabled="coachingLocked"
                             v-model.number="form.court_id"
                             :class="selectClass"
                         >
@@ -226,6 +279,7 @@ const selectClass =
                         <Label for="start_hour">Jam mulai</Label>
                         <select
                             id="start_hour"
+                            :disabled="coachingLocked"
                             v-model.number="form.start_hour"
                             :class="selectClass"
                         >
@@ -239,6 +293,7 @@ const selectClass =
                         <Label for="duration_hours">Durasi</Label>
                         <select
                             id="duration_hours"
+                            :disabled="coachingLocked"
                             v-model.number="form.duration_hours"
                             :class="selectClass"
                         >
@@ -259,7 +314,7 @@ const selectClass =
                             v-model:customer-id="form.customer_id"
                             v-model:name="form.customer_name"
                             v-model:phone="form.customer_phone"
-                            :disabled="readOnly"
+                            :disabled="readOnly || coachingLocked"
                         />
                         <InputError :message="form.errors.customer_name" />
                     </div>
@@ -270,7 +325,9 @@ const selectClass =
                             v-model="form.customer_phone"
                             inputmode="tel"
                             placeholder="08xx (opsional)"
-                            :disabled="!!form.customer_id"
+                            :disabled="
+                                readOnly || coachingLocked || !!form.customer_id
+                            "
                         />
                         <InputError :message="form.errors.customer_phone" />
                     </div>
@@ -302,7 +359,9 @@ const selectClass =
                         <InputError :message="form.errors.racket_qty" />
                     </div>
                     <div class="grid gap-1.5">
-                        <Label for="discount_amount">Diskon (opsional)</Label>
+                        <Label for="discount_amount"
+                            >Diskon lapangan/raket (opsional)</Label
+                        >
                         <MoneyInput
                             id="discount_amount"
                             v-model="form.discount_amount"
@@ -314,6 +373,118 @@ const selectClass =
                         <Textarea id="notes" v-model="form.notes" rows="2" />
                     </div>
                 </fieldset>
+
+                <fieldset
+                    v-if="canConfigureCoaching"
+                    :disabled="readOnly"
+                    class="grid gap-3 rounded-lg border p-4 sm:grid-cols-2"
+                    data-test="booking-coaching"
+                >
+                    <legend class="px-1 text-sm font-semibold">Coaching</legend>
+                    <div class="flex flex-wrap gap-4 sm:col-span-2">
+                        <label class="flex items-center gap-2 text-sm"
+                            ><input
+                                v-model="form.coaching_enabled"
+                                type="radio"
+                                :value="false"
+                                class="accent-primary"
+                            />
+                            Tanpa coaching</label
+                        >
+                        <label class="flex items-center gap-2 text-sm"
+                            ><input
+                                v-model="form.coaching_enabled"
+                                type="radio"
+                                :value="true"
+                                class="accent-primary"
+                            />
+                            Dengan coaching</label
+                        >
+                    </div>
+                    <template v-if="form.coaching_enabled">
+                        <div class="grid gap-1.5">
+                            <Label for="booking_coach">Coach</Label
+                            ><select
+                                id="booking_coach"
+                                v-model="form.coach_id"
+                                :class="selectClass"
+                            >
+                                <option :value="null">Pilih coach</option>
+                                <option
+                                    v-for="coach in coachChoices"
+                                    :key="coach.id"
+                                    :value="coach.id"
+                                    :disabled="
+                                        coach.rate_per_participant_session ===
+                                        null
+                                    "
+                                >
+                                    {{ coach.name
+                                    }}{{
+                                        coach.rate_per_participant_session ===
+                                        null
+                                            ? ' · tarif belum diatur'
+                                            : ` · ${formatRupiah(coach.rate_per_participant_session)} / peserta / sesi`
+                                    }}
+                                </option></select
+                            ><InputError :message="form.errors.coach_id" />
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label for="participant_count">Jumlah peserta</Label
+                            ><Input
+                                id="participant_count"
+                                v-model.number="form.participant_count"
+                                type="number"
+                                min="1"
+                                max="65535"
+                            /><InputError
+                                :message="form.errors.participant_count"
+                            />
+                        </div>
+                        <p class="text-xs text-muted-foreground sm:col-span-2">
+                            Tarif per peserta untuk seluruh sesi mengikuti
+                            coach. Sewa lapangan/raket dan pembayaran coaching
+                            terpisah.
+                        </p>
+                    </template>
+                    <InputError
+                        :message="form.errors.coaching_enabled"
+                        class="sm:col-span-2"
+                    />
+                </fieldset>
+                <section
+                    v-if="reservation?.coaching"
+                    class="rounded-lg border bg-muted/20 p-3 text-sm"
+                >
+                    <p class="mb-1 text-xs font-medium text-muted-foreground">
+                        Coaching tersimpan saat ini
+                    </p>
+                    <b>{{ reservation.coaching.coach_name }}</b> ·
+                    {{
+                        reservation.coaching.booking_managed
+                            ? `${reservation.coaching.participant_count} peserta`
+                            : 'Sesi dengan tarif per jam'
+                    }}
+                    <p>
+                        Biaya coaching:
+                        {{ formatRupiah(reservation.coaching.amount) }} ·
+                        terpisah dari lapangan/raket.
+                    </p>
+                    <p
+                        v-if="coachingLocked"
+                        class="mt-1 text-xs text-muted-foreground"
+                    >
+                        {{
+                            reservation.coaching.booking_managed
+                                ? 'Perubahan coach, peserta dan jadwal membutuhkan izin kelola Sesi Coach.'
+                                : 'Jadwal dan coach sesi ini diubah melalui menu Sesi Coach.'
+                        }}
+                    </p>
+                </section>
+                <InputError
+                    v-if="!canConfigureCoaching || !form.coaching_enabled"
+                    :message="form.errors.coach_id"
+                />
 
                 <PriceQuoteBox
                     v-if="!readOnly"
@@ -347,9 +518,16 @@ const selectClass =
                         dilaporkan. Harga dihitung ulang untuk setiap tanggal.
                         Pembayaran awal hanya untuk booking pertama yang
                         berhasil; berikutnya DP Rp 0.
+                        <span v-if="form.coaching_enabled">
+                            Coaching dibuat pada setiap tanggal yang berhasil,
+                            dengan tagihan terpisah.</span
+                        >
                     </p>
                     <p
-                        v-if="form.weeks > 1 && quote?.has_conflict"
+                        v-if="
+                            form.weeks > 1 &&
+                            (quote?.has_conflict || quote?.coach_has_conflict)
+                        "
                         class="text-sm text-warning-strong"
                     >
                         Tanggal awal bentrok dan akan dilewati. Tanggal minggu
@@ -363,7 +541,7 @@ const selectClass =
                     class="grid gap-3 rounded-lg border p-4 sm:grid-cols-2"
                 >
                     <legend class="px-1 text-sm font-semibold">
-                        Pembayaran
+                        Pembayaran lapangan/raket
                     </legend>
                     <div class="flex gap-4 sm:col-span-2">
                         <label class="flex items-center gap-2 text-sm">
@@ -468,7 +646,8 @@ const selectClass =
                         class="bg-brand-gradient"
                         :disabled="
                             form.processing ||
-                            (!!quote?.has_conflict &&
+                            ((!!quote?.has_conflict ||
+                                !!quote?.coach_has_conflict) &&
                                 (isEdit || form.weeks === 1))
                         "
                     >

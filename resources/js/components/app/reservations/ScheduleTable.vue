@@ -31,6 +31,13 @@ const columns: ColumnDef<ReservationRow, unknown>[] = [
     { header: 'Pelanggan', accessorKey: 'customer_name' },
     { header: 'Kode', accessorKey: 'code' },
     {
+        header: 'Coaching',
+        cell: ({ row }) =>
+            row.original.coaching
+                ? `${row.original.coaching.coach_name}${row.original.coaching.booking_managed ? ` · ${row.original.coaching.participant_count} peserta` : ''}`
+                : 'Tanpa coaching',
+    },
+    {
         header: 'Waktu sesi',
         cell: ({ row }) =>
             h(ScheduleLiveBadge, { reservationId: row.original.id }),

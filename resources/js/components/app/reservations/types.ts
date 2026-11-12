@@ -1,4 +1,19 @@
 export type CourtOption = { id: number; name: string };
+export type CoachingCoachOption = {
+    id: number;
+    name: string;
+    rate_per_participant_session: number | null;
+};
+export type BookingCoaching = {
+    id: number;
+    coach_id: number;
+    coach_name: string;
+    booking_managed: boolean;
+    participant_count: number;
+    participant_rate_snapshot: number | null;
+    amount: number;
+    status: App.Enums.CoachSessionStatus;
+};
 
 export type SchedulePeriod = 'daily' | 'weekly' | 'monthly';
 export type ScheduleView = 'grid' | 'table';
@@ -23,6 +38,7 @@ export type ScheduleRange = {
 };
 
 export type ReservationRow = {
+    coaching?: BookingCoaching | null;
     id: number;
     code: string;
     date: string;
@@ -59,6 +75,7 @@ export type PaymentRow = {
 };
 
 export type ReservationAbilities = {
+    coaching?: boolean;
     create: boolean;
     update: boolean;
     cancel: boolean;

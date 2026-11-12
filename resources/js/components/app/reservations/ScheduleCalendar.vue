@@ -157,6 +157,14 @@ const color = (booking: ReservationRow) =>
                                     <span class="block truncate">{{
                                         entry.value.customer_name
                                     }}</span>
+                                    <span
+                                        v-if="entry.value.coaching"
+                                        class="block truncate text-[10px]"
+                                        >Coaching ·
+                                        {{
+                                            entry.value.coaching.coach_name
+                                        }}</span
+                                    >
                                     <span class="block text-[10px]">{{
                                         entry.value.status === 'paid'
                                             ? 'Lunas'
@@ -271,6 +279,10 @@ const color = (booking: ReservationRow) =>
                                 :reservation-id="booking.id"
                                 compact
                             />
+                            <span v-if="booking.coaching" class="block truncate"
+                                >Coaching ·
+                                {{ booking.coaching.coach_name }}</span
+                            >
                         </button>
                         <button
                             v-if="day.blocks"
