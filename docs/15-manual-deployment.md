@@ -1,5 +1,7 @@
 # 15 — Deploy manual ke team.eloasispadel.com
 
+> Pilihan terbaru pengguna menggantikan deploy manual dengan deploy otomatis setelah merge tanpa ZIP. Lihat [docs/17](17-auto-deployment.md). Panduan ini dipertahankan sebagai alternatif dan catatan pemasangan awal.
+
 Pilihan pengguna: **GitHub Actions → Run workflow**. Terminal cPanel ternyata tersedia dan sudah dikonfirmasi; tidak memerlukan Git/Node di hosting. Workflow `.github/workflows/deploy-team.yml` hanya dipicu manual. Default `deploy=false`: menjalankan gerbang kualitas, memasang vendor production di runner, lalu menyediakan artifact ZIP selama 7 hari. `deploy=true` mengunggah melalui FTPS, hanya dari branch `main`. Mode upload default **zip**: ZIP privat untuk diekstrak melalui Terminal; opsi **files** mempertahankan penyalinan file langsung. Tidak ada deploy otomatis saat push.
 
 Status: pipeline disiapkan dan diuji lokal; status eksekusi GitHub terbaru dicatat pada docs/10. Belum deploy ke hosting. F5-01 sampai F5-03 tetap terbuka sampai prasyarat dan hasil nyata diverifikasi. Repository GitHub: [wandi11243-star/el-oasis-padel](https://github.com/wandi11243-star/el-oasis-padel), Private sesuai persetujuan pengguna. Workflow muncul setelah commit/push ke default branch.

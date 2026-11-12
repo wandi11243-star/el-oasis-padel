@@ -9,5 +9,6 @@ if (PHP_SAPI !== 'cli') {
 }
 require dirname(__DIR__).'/vendor/autoload.php';
 $root = dirname(__DIR__);
-(new ReleaseBuilder)->build($root, $root.'/dist/team-release');
-echo 'Release team siap di dist/team-release.zip'.PHP_EOL;
+$archive = ! in_array('--no-archive', $argv, true);
+(new ReleaseBuilder)->build($root, $root.'/dist/team-release', archive: $archive);
+echo 'Release team siap di dist/team-release'.($archive ? '.zip' : '').PHP_EOL;

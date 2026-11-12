@@ -55,6 +55,17 @@ it('packages only production files and preserves the source data', function (): 
     expect(fn () => (new ReleaseBuilder)->build($project, $output))->toThrow(RuntimeException::class);
 });
 
+it('prepares a verified file release without creating an archive', function (): void {
+    $project = deploymentFixture();
+    $output = $project.'/dist/files';
+    (new ReleaseBuilder)->build($project, $output, archive: false);
+
+    expect((new FtpsReleaseUploader)->validate($output))->toContain('public/.htaccess', 'private/artisan');
+    expect(file_exists($output.'.zip'))->toBeFalse();
+    expect(file_exists($output.'/private/.env'))->toBeFalse();
+    expect(file_get_contents($project.'/.env'))->toBe('APP_KEY=secret');
+});
+
 it('rejects development dependencies and output outside the build directory', function (): void {
     $project = deploymentFixture();
     expect(fn () => (new ReleaseBuilder)->build($project, $project.'/public/release'))->toThrow(RuntimeException::class);

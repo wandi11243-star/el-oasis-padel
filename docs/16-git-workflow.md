@@ -15,6 +15,8 @@ Ini aturan kerja repository/agent. Tidak mengklaim bahwa branch protection atau 
 
 ## Merge dan hosting
 
-Merge hanya memasukkan perubahan ke main. CI tests tetap berjalan pada push main; workflow deploy tetap **workflow_dispatch** manual. Tidak menambahkan trigger deploy pada push/merge dan tidak mengubah secrets/hosting ketika membuat PR.
+Pilihan terbaru pengguna (2026-11-12) menggantikan deploy manual: push hasil merge ke main memicu workflow `Deploy team (automatic)`. Pemeriksaan PHP 8.4/frontend dijalankan ulang sebelum file rilis disalin melalui SSH/rsync dan diaktifkan (migrasi + cache). Tidak membuat atau mengekstrak ZIP dalam alur otomatis. PR tidak menghubungi hosting.
 
-Untuk rilis, gunakan alur build/ZIP/Terminal pada [15-manual-deployment.md](15-manual-deployment.md). Pisahkan status “kode sudah di-merge”, “ZIP sudah dibangun/diunggah privat”, dan “aplikasi hosting sudah diaktifkan”. Fitur yang sudah ada di main tidak dibuatkan PR kosong atau direvert hanya untuk menampilkan tombol merge.
+Lihat [17-auto-deployment.md](17-auto-deployment.md) untuk konfigurasi sekali dan batasan. Menu SSH tersedia menurut pengguna, tetapi koneksi runner, port dan keys belum diverifikasi. Jangan menyatakan hosting sudah otomatis aktif sebelum uji nyata lulus. Workflow FTPS manual lama tetap tersedia sebagai alternatif; tidak memicu otomatis.
+
+Fitur yang sudah ada di main tidak dibuatkan PR kosong atau direvert hanya untuk menampilkan tombol merge.
