@@ -14,6 +14,8 @@ Implementasi: `spatie/laravel-permission`. Peran & permission di-seed oleh `Role
 
 Satu user boleh punya satu role (sederhana). User `is_active = false` tidak bisa login.
 
+Jadwal Lapangan: seluruh kombinasi Hari/Minggu/Bulan dan Lapangan/Tabel memakai `reservation.view` pada route yang sama. Tidak ada izin baru berdasarkan tampilan. Akun dengan izin lihat saja tetap tidak menerima kemampuan create/update/cancel/delete; validasi server mutasi tetap berlaku (BR-18).
+
 ## Peran dinamis (ADR-014)
 
 - 5 peran di atas adalah **peran sistem** (`is_system = true`): tidak bisa dihapus atau diganti slug. Permission peran sistem selain `owner` **boleh** diubah Owner (default dari matriks di bawah; ada tombol "Kembalikan ke default").

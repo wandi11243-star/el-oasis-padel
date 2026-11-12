@@ -23,14 +23,14 @@ use App\Models\CourtBlock;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Services\AvailabilityService;
-use App\Services\Dashboard\MetricsService;
-use App\Services\Dashboard\PeriodResolver;
 use App\Services\PricingService;
+use App\Services\Reservations\ScheduleService;
 use App\Settings\ClubSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -40,31 +40,34 @@ use Inertia\Response;
  */
 class ReservationController extends Controller
 {
-    /** Halaman Jadwal Lapangan (grid jam × lapangan). */
-    public function schedule(Request $request, ClubSettings $settings, PricingService $pricing, MetricsService $metrics, PeriodResolver $periods): Response
+    /** Jadwal harian/mingguan/bulanan dalam tampilan lapangan atau tabel. */
+    public function schedule(Request $request, ClubSettings $settings, ScheduleService $schedule): Response
     {
-        $request->validate(['date' => ['nullable', 'date_format:Y-m-d']]);
+        $request->validate([
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'period' => ['nullable', Rule::in(['daily', 'weekly', 'monthly'])],
+            'view' => ['nullable', Rule::in(['grid', 'table'])],
+        ]);
         $date = CarbonImmutable::parse($request->string('date')->toString() ?: today()->toDateString());
-
-        $reservations = Reservation::query()
-            ->with(['court', 'customer'])
-            ->whereDate('date', $date->toDateString())
-            ->orderBy('start_hour')
-            ->get();
+        $period = $request->string('period')->toString() ?: 'daily';
+        $view = $request->string('view')->toString() ?: 'grid';
+        $data = $schedule->load($date, $period, $view);
+        $rows = $data['reservations'];
+        unset($data['reservations']);
 
         return Inertia::render('reservations/Schedule', [
-            'summary' => $metrics->operations($periods->resolve('daily', $date->toDateString(), null, null)),
-            'blocks' => CourtBlock::query()->whereDate('date', $date->toDateString())->orderBy('start_hour')->get()
-                ->map(fn (CourtBlock $block): array => [
-                    'id' => $block->id, 'court_id' => $block->court_id, 'date' => $block->date->toDateString(),
-                    'start_hour' => $block->start_hour, 'end_hour' => $block->end_hour, 'reason' => $block->reason,
-                ]),
+            ...$data,
+            'view' => $view,
+            'blocks' => $data['blocks']->map(fn (CourtBlock $block): array => [
+                'id' => $block->id, 'court_id' => $block->court_id, 'date' => $block->date->toDateString(),
+                'start_hour' => $block->start_hour, 'end_hour' => $block->end_hour, 'reason' => $block->reason,
+            ]),
             'date' => $date->toDateString(),
-            'isWeekend' => $pricing->isWeekend($date),
             'courts' => Court::query()->active()->ordered()->get(['id', 'name']),
             'openHour' => $settings->open_hour,
             'closeHour' => $settings->close_hour,
-            'reservations' => $reservations->map(ReservationPresenter::row(...)),
+            'reservations' => $rows instanceof LengthAwarePaginator ? [] : $rows->map(ReservationPresenter::row(...)),
+            'tableReservations' => $rows instanceof LengthAwarePaginator ? $rows->through(ReservationPresenter::row(...)) : null,
             'can' => $this->abilities($request),
         ]);
     }

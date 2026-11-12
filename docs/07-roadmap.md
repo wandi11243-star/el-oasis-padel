@@ -82,3 +82,7 @@ Progres 2026-11-12: pengguna sudah membuat subdomain/root, SSL Let's Encrypt, da
 Progres lanjutan: repository Private sudah di-push; **CI 43176693942 PHP 8.3/8.4 hijau**, masing-masing 428 Pest dan semua gerbang. **Build manual 43176694965 PHP 8.4 sukses**, deploy=false, ZIP 11.768 file diperiksa SHA-256 manifest. Belum ada koneksi FTPS/upload/migrasi hosting. F5-03 masih terbuka sampai prosedur hosting benar-benar terverifikasi; hasil dan tautan lengkap di docs/10.
 
 Progres berikutnya: Terminal/CLI 8.4.27, ekstensi dan memori 256M terkonfirmasi; cron rutin ditunda pengguna. FTPS read-only check 43178893650 hijau. Run 43183732671 sukses upload ZIP privat pertama; belum ekstraksi/aktivasi/migrasi/Owner. CI 43183732603 hijau: 433 Pest per versi 8.3/8.4 dan semua gerbang. Langkah Terminal masih diperlukan sebelum F5-03 selesai.
+
+## Fase 6 — Penyempurnaan operasional yang diminta pengguna
+
+- [x] **F6-01** Jadwal Lapangan: pilihan Lapangan/Tabel dan Hari/Minggu/Bulan (M2, BR-18). Query/rentang/summary server, tabel 25 baris, kalender dan preset booking, permission yang sama; 16 test Pest baru dan smoke browser demo termasuk mobile. Kode selesai; aktivasi pembaruan hosting tetap melalui prosedur deploy.

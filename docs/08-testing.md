@@ -83,6 +83,8 @@ Dengan `DemoDataSeeder` (seed tetap), simpan snapshot angka dashboard bulan Juni
 
 ## Kompatibilitas PHP dan CI
 
+F6-01 / BR-18: 16 test ScheduleViews mencakup default hari ini/grid, enam kombinasi view/periode, batas minggu lintas tahun, bulan kabisat/padding, pengecualian batal/soft delete/luar periode, blokir dan lapangan nonaktif pada kapasitas, flag hari libur, pagination server dengan ringkasan tetap, izin lihat saja vs investor dan filter invalid. Fixture reservasi/blokir/batal/hapus memakai Action. Smoke Chrome headless pada DB demo terpisah: login Owner, semua mode, preset tanggal/court dari minggu/bulan, pagination, drill-down harian, viewport 390px dan tidak ada error JS; tidak memutasi booking. Screenshot lokal di dist/browser-check (ignored); Playwright hanya tooling sementara di dist, bukan dependency aplikasi.
+
 - `.github/workflows/tests.yml` menjalankan job terpisah PHP **8.3 dan 8.4** pada push main, pull request, atau Run workflow. Tiap job memiliki service MySQL 8.4 sendiri, mysql-client untuk test backup, serta konfigurasi DB test eksplisit. Tidak memakai SQLite atau database hosting.
 - Kedua versi wajib melewati Composer install dari lock + `check-platform-reqs`, Pint, PHPStan level 7, Pest, format/lint, type-check, Vitest dan build. `fail-fast: false` mempertahankan hasil kedua versi bila salah satunya gagal.
 - Deploy manual membangun dan menguji pada PHP **8.4**, sesuai pilihan runtime hosting; pemeriksaan platform vendor production tetap wajib sebelum ZIP. Tidak mengubah batas minimum proyek `^8.3`, tidak menjalankan composer update, dan tidak mematikan test.

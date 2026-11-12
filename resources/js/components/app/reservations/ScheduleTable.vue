@@ -1,0 +1,108 @@
+<script setup lang="ts">
+import type { ColumnDef } from '@tanstack/vue-table';
+import { h } from 'vue';
+import DataTable from '@/components/app/DataTable.vue';
+import MoneyText from '@/components/app/MoneyText.vue';
+import PaginationBar from '@/components/app/PaginationBar.vue';
+import StatusBadge from '@/components/app/StatusBadge.vue';
+import { Button } from '@/components/ui/button';
+import { formatDate, formatHour } from '@/lib/format';
+import type { Paginated } from '@/types';
+import type { CourtBlockRow } from '@/types/court-block';
+import type { CourtOption, ReservationRow } from './types';
+
+const props = defineProps<{
+    reservations: Paginated<ReservationRow>;
+    blocks: CourtBlockRow[];
+    courts: CourtOption[];
+}>();
+const emit = defineEmits<{ open: [reservation: ReservationRow] }>();
+
+const columns: ColumnDef<ReservationRow, unknown>[] = [
+    { header: 'Tanggal', cell: ({ row }) => formatDate(row.original.date) },
+    { header: 'Lapangan', accessorKey: 'court_name' },
+    {
+        header: 'Jam',
+        cell: ({ row }) =>
+            `${formatHour(row.original.start_hour)}–${formatHour(row.original.start_hour + row.original.duration_hours)}`,
+    },
+    { header: 'Pelanggan', accessorKey: 'customer_name' },
+    { header: 'Kode', accessorKey: 'code' },
+    {
+        header: 'Total',
+        cell: ({ row }) => h(MoneyText, { value: row.original.total_amount }),
+        meta: { align: 'right' },
+    },
+    {
+        header: 'Status',
+        cell: ({ row }) =>
+            h(StatusBadge, {
+                enumKey: 'reservationStatus',
+                value: row.original.status,
+            }),
+    },
+    {
+        header: 'Kehadiran',
+        cell: ({ row }) =>
+            row.original.attendance
+                ? h(StatusBadge, {
+                      enumKey: 'attendance',
+                      value: row.original.attendance,
+                  })
+                : 'Belum dicatat',
+    },
+    {
+        id: 'detail',
+        header: '',
+        cell: ({ row }) =>
+            h(
+                Button,
+                {
+                    variant: 'ghost',
+                    size: 'sm',
+                    onClick: () => emit('open', row.original),
+                    'aria-label': `Lihat booking ${row.original.code}`,
+                },
+                () => 'Lihat',
+            ),
+    },
+];
+
+const blockColumns: ColumnDef<CourtBlockRow, unknown>[] = [
+    { header: 'Tanggal', cell: ({ row }) => formatDate(row.original.date) },
+    {
+        header: 'Lapangan',
+        cell: ({ row }) =>
+            props.courts.find((court) => court.id === row.original.court_id)
+                ?.name ?? 'Lapangan nonaktif',
+    },
+    {
+        header: 'Jam',
+        cell: ({ row }) =>
+            `${formatHour(row.original.start_hour)}–${formatHour(row.original.end_hour)}`,
+    },
+    { header: 'Alasan', accessorKey: 'reason' },
+];
+</script>
+
+<template>
+    <div class="space-y-5" data-test="schedule-table">
+        <div>
+            <DataTable
+                :columns="columns"
+                :data="reservations.data"
+                empty-text="Tidak ada booking pada periode ini."
+            />
+            <PaginationBar :paginator="reservations" />
+        </div>
+        <section
+            v-if="blocks.length"
+            aria-label="Blokir lapangan pada periode ini"
+        >
+            <h3 class="mb-2 text-sm font-semibold">
+                Blokir lapangan · {{ blocks.length }}
+            </h3>
+            <DataTable :columns="blockColumns" :data="blocks" />
+        </section>
+    </div>
+</template>

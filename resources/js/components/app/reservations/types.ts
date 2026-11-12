@@ -1,5 +1,27 @@
 export type CourtOption = { id: number; name: string };
 
+export type SchedulePeriod = 'daily' | 'weekly' | 'monthly';
+export type ScheduleView = 'grid' | 'table';
+export type ScheduleDay = {
+    date: string;
+    label: string;
+    weekday_label: string;
+    day_number: number;
+    in_period: boolean;
+    is_today: boolean;
+    is_weekend: boolean;
+    bookings: number;
+    blocks: number;
+};
+export type ScheduleRange = {
+    type: SchedulePeriod;
+    label: string;
+    start_date: string;
+    end_date: string;
+    previous_date: string;
+    next_date: string;
+};
+
 export type ReservationRow = {
     id: number;
     code: string;

@@ -45,7 +45,7 @@ F3-02: panel BEP & ROI bergradien gelap menampilkan investasi, akumulasi/rata-ra
 
 | Route                       | Method                                        | Fungsi                                                                                         |
 | --------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| reservations.schedule       | GET `/reservations/schedule?date=`            | Grid jadwal + form booking (Sheet/Dialog)                                                      |
+| reservations.schedule       | GET `/reservations/schedule?date=&period=&view=` | Jadwal Hari/Minggu/Bulan, tampilan Lapangan/Tabel + form booking (Sheet/Dialog) |
 | reservations.index          | GET `/reservations?mode=date                  | month                                                                                          | all&date=&month=&q=&status=` | Daftar booking, paginasi |
 | reservations.quote          | GET `/reservations/quote`                     | JSON preview harga + bentrok (BR-07)                                                           |
 | reservations.store          | POST                                          | CreateReservation (BR-01..06, 10..12, 21, 31)                                                  |
@@ -58,9 +58,12 @@ F3-02: panel BEP & ROI bergradien gelap menampilkan investasi, akumulasi/rata-ra
 
 **Halaman Jadwal (`pages/Reservations/Schedule.vue`)**
 
-- Header: tanggal (date picker + tombol ‹ hari ini ›), label "16 Jul 2026 (Weekend)".
+- Header: pilihan **Lapangan / Tabel**, periode **Hari / Minggu / Bulan**, pemilih tanggal/bulan, tombol periode sebelumnya/berikutnya dan Hari ini. Query `date=YYYY-MM-DD`, `period=daily|weekly|monthly`, `view=grid|table`; default hari ini Asia/Jakarta, daily/grid. Pilihan tersimpan di URL dan tautan pagination; pergantian filter mereset halaman.
 - `ScheduleGrid`: baris = jam open..close−1, kolom = lapangan aktif. Sel kosong "+" (klik → buka form terisi tanggal/lapangan/jam). Sel terisi: nama pelanggan; hijau gradien = Lunas, kuning = DP, abu bergaris = court block. Klik → form edit.
-- Legenda: Hijau = Lunas, Kuning = DP.
+- Lapangan mingguan: kolom Senin–Minggu, baris lapangan aktif, kartu booking/blokir diurutkan menurut jam. Klik tanggal membuka grid harian; + Booking mengisi tanggal/lapangan yang diklik. Lapangan bulanan: kalender Senin–Minggu, padding luar bulan tanpa booking, maksimal 3 preview booking per hari, jumlah booking/blokir dan tombol lihat harian. Klik booking membuka sheet yang sama, + Booking mengisi tanggalnya.
+- Tabel: daftar booking non-batal/non-terhapus, urut tanggal/jam/lapangan, pagination **server 25 baris**, kolom tanggal/lapangan/jam/pelanggan/kode/total/status/kehadiran dan Lihat. Blokir periode ditampilkan terpisah dengan alasan. Booking batal tetap tersedia di menu Reservasi.
+- Ringkasan booking, jam dan okupansi mengikuti seluruh periode terpilih, bukan hanya halaman tabel; memakai MetricsService/PeriodResolver yang sama dengan dashboard (BR-50,54,55). Hari libur/weekend metadata dari server. Batas minggu Senin–Minggu dan bulan 1–akhir bulan; default jadwal tetap hari ini, tidak memakai tanggal data terakhir dashboard.
+- Legenda: Hijau = Lunas, Kuning = DP/belum lunas, Abu = Diblokir. Layout lebar dapat digeser horizontal pada layar kecil. Izin tetap reservation.view; tombol/aksi mengikuti permission yang sudah ada, harga dan bentrok tetap lewat quote/Action.
 
 **Form booking (`components/app/ReservationForm.vue`)** — field: Tanggal, Lapangan, Jam Mulai (open..close−1), Durasi (1–4 jam), Pelanggan (Combobox cari customer by nama/HP, atau ketik nama baru → opsi "simpan sebagai pelanggan"), No. HP, Jumlah Raket (0–12), Sumber Booking, Pembayaran (Lunas / DP + nominal + metode), Diskon (opsional), Catatan, (Fase 2) Ulangi tiap minggu × N.
 Di bawah form: kotak preview harga (BR-07, debounce 300 ms) + peringatan merah "⚠️ Jadwal bentrok dengan booking lain" bila `has_conflict`.

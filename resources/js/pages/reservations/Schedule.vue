@@ -1,31 +1,42 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
-import { ChevronLeft, ChevronRight, Plus } from '@lucide/vue';
+import { ChevronLeft, ChevronRight, LayoutGrid, List, Plus } from '@lucide/vue';
 import { ref } from 'vue';
 import type { CourtBlockRow } from '@/types/court-block';
 import PageHeader from '@/components/app/PageHeader.vue';
 import ReservationActionDialogs from '@/components/app/reservations/ReservationActionDialogs.vue';
 import ReservationFormSheet from '@/components/app/reservations/ReservationFormSheet.vue';
 import ScheduleGrid from '@/components/app/reservations/ScheduleGrid.vue';
+import ScheduleCalendar from '@/components/app/reservations/ScheduleCalendar.vue';
+import ScheduleTable from '@/components/app/reservations/ScheduleTable.vue';
 import type {
     CourtOption,
     NewBookingPreset,
     ReservationAbilities,
     ReservationAction,
     ReservationRow,
+    ScheduleDay,
+    SchedulePeriod,
+    ScheduleRange,
+    ScheduleView,
 } from '@/components/app/reservations/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatDate } from '@/lib/format';
 import { schedule } from '@/routes/reservations';
+import type { Paginated } from '@/types';
 
 const props = defineProps<{
     date: string;
     isWeekend: boolean;
+    today: string;
+    view: ScheduleView;
+    range: ScheduleRange;
+    days: ScheduleDay[];
     courts: CourtOption[];
     openHour: number;
     closeHour: number;
     reservations: ReservationRow[];
+    tableReservations: Paginated<ReservationRow> | null;
     blocks: CourtBlockRow[];
     summary: {
         bookings: number;
@@ -42,34 +53,48 @@ defineOptions({
     },
 });
 
-function goTo(date: string): void {
+const loading = ref(false);
+const periodOptions: { value: SchedulePeriod; label: string }[] = [
+    { value: 'daily', label: 'Hari' },
+    { value: 'weekly', label: 'Minggu' },
+    { value: 'monthly', label: 'Bulan' },
+];
+
+function goTo(
+    date: string,
+    period: SchedulePeriod = props.range.type,
+    view: ScheduleView = props.view,
+): void {
+    sheetOpen.value = false;
     router.get(
         schedule().url,
-        { date },
-        { preserveState: true, replace: true },
+        { date, period, view },
+        {
+            preserveState: true,
+            preserveScroll: false,
+            onStart: () => {
+                loading.value = true;
+            },
+            onFinish: () => {
+                loading.value = false;
+            },
+        },
     );
 }
-
-function shift(days: number): void {
-    const [y, m, d] = props.date.split('-').map(Number);
-    const next = new Date(y, m - 1, d + days);
-    goTo(
-        `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`,
-    );
-}
-
-const today = new Date();
-const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
 // Form booking
 const sheetOpen = ref(false);
 const editing = ref<ReservationRow | null>(null);
 const preset = ref<NewBookingPreset | null>(null);
 
-function openCreate(courtId?: number, hour?: number): void {
+function openCreate(
+    courtId?: number,
+    hour?: number,
+    bookingDate = props.date,
+): void {
     editing.value = null;
     preset.value = {
-        date: props.date,
+        date: bookingDate,
         court_id: courtId ?? props.courts[0]?.id ?? 0,
         start_hour: hour ?? props.openHour,
     };
@@ -97,10 +122,11 @@ function onAction(type: 'pay' | 'cancel' | 'delete', r: ReservationRow): void {
     <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
         <PageHeader
             title="Jadwal Lapangan"
-            description="Klik sel kosong untuk booking baru, klik booking untuk melihat/mengubah."
+            description="Pilih tampilan dan periode jadwal. Klik booking untuk melihat atau mengubah."
         >
             <Button
                 v-if="can.create"
+                :disabled="loading"
                 class="bg-brand-gradient"
                 @click="openCreate()"
             >
@@ -108,43 +134,104 @@ function onAction(type: 'pay' | 'cancel' | 'delete', r: ReservationRow): void {
             </Button>
         </PageHeader>
 
-        <div class="rounded-xl bg-card p-4 shadow-sm md:p-5">
+        <div
+            class="min-w-0 rounded-xl bg-card p-4 shadow-sm md:p-5"
+            :aria-busy="loading"
+        >
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div
+                    role="group"
+                    aria-label="Tampilan jadwal"
+                    class="flex gap-1 rounded-lg border p-1"
+                >
+                    <Button
+                        :variant="view === 'grid' ? 'default' : 'ghost'"
+                        size="sm"
+                        :aria-pressed="view === 'grid'"
+                        :disabled="loading"
+                        @click="goTo(date, range.type, 'grid')"
+                        ><LayoutGrid class="size-4" /> Lapangan</Button
+                    >
+                    <Button
+                        :variant="view === 'table' ? 'default' : 'ghost'"
+                        size="sm"
+                        :aria-pressed="view === 'table'"
+                        :disabled="loading"
+                        @click="goTo(date, range.type, 'table')"
+                        ><List class="size-4" /> Tabel</Button
+                    >
+                </div>
+                <div
+                    role="group"
+                    aria-label="Periode jadwal"
+                    class="flex gap-1 rounded-lg border p-1"
+                >
+                    <Button
+                        v-for="option in periodOptions"
+                        :key="option.value"
+                        :variant="
+                            range.type === option.value ? 'default' : 'ghost'
+                        "
+                        size="sm"
+                        :aria-pressed="range.type === option.value"
+                        :disabled="loading"
+                        @click="goTo(date, option.value)"
+                        >{{ option.label }}</Button
+                    >
+                </div>
+            </div>
             <div class="mb-4 flex flex-wrap items-center gap-2">
                 <Button
                     variant="outline"
                     size="icon-sm"
-                    aria-label="Hari sebelumnya"
-                    @click="shift(-1)"
+                    aria-label="Periode sebelumnya"
+                    :disabled="loading"
+                    @click="goTo(range.previous_date)"
                 >
                     <ChevronLeft />
                 </Button>
                 <Input
-                    type="date"
+                    :type="range.type === 'monthly' ? 'month' : 'date'"
                     class="h-8 w-40"
-                    :model-value="date"
-                    @update:model-value="(v) => v && goTo(String(v))"
+                    aria-label="Pilih tanggal jadwal"
+                    :disabled="loading"
+                    :model-value="
+                        range.type === 'monthly' ? date.slice(0, 7) : date
+                    "
+                    @update:model-value="
+                        (v) =>
+                            v &&
+                            goTo(
+                                range.type === 'monthly'
+                                    ? `${v}-01`
+                                    : String(v),
+                            )
+                    "
                 />
                 <Button
                     variant="outline"
                     size="icon-sm"
-                    aria-label="Hari berikutnya"
-                    @click="shift(1)"
+                    aria-label="Periode berikutnya"
+                    :disabled="loading"
+                    @click="goTo(range.next_date)"
                 >
                     <ChevronRight />
                 </Button>
                 <Button
-                    v-if="date !== todayKey"
+                    v-if="date !== today"
                     variant="ghost"
                     size="sm"
-                    @click="goTo(todayKey)"
+                    :disabled="loading"
+                    @click="goTo(today)"
                 >
                     Hari ini
                 </Button>
                 <h2
                     class="ml-2 text-sm font-bold tracking-wide text-brand-dark uppercase dark:text-foreground"
                 >
-                    {{ formatDate(date) }}
+                    {{ range.label }}
                     <span
+                        v-if="range.type === 'daily'"
                         class="font-semibold text-muted-foreground normal-case"
                     >
                         ({{ isWeekend ? 'Weekend / libur' : 'Weekday' }})
@@ -154,12 +241,22 @@ function onAction(type: 'pay' | 'cancel' | 'delete', r: ReservationRow): void {
                     class="ml-auto rounded-full bg-info-soft px-3 py-0.5 text-xs font-bold text-info"
                 >
                     {{ summary.bookings }} booking ·
-                    {{ summary.hours_sold }} jam · okupansi
+                    {{ summary.hours_sold }} dari
+                    {{ summary.capacity_hours }} jam · okupansi
                     {{ summary.occupancy }}%
                 </span>
             </div>
 
+            <ScheduleTable
+                v-if="view === 'table' && tableReservations"
+                :reservations="tableReservations"
+                :blocks="blocks"
+                :courts="courts"
+                @open="openEdit"
+            />
+
             <ScheduleGrid
+                v-else-if="range.type === 'daily'"
                 :courts="courts"
                 :open-hour="openHour"
                 :close-hour="closeHour"
@@ -170,10 +267,25 @@ function onAction(type: 'pay' | 'cancel' | 'delete', r: ReservationRow): void {
                 @open="openEdit"
             />
 
-            <p class="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
+            <ScheduleCalendar
+                v-else
+                :period="range.type"
+                :days="days"
+                :courts="courts"
+                :reservations="reservations"
+                :blocks="blocks"
+                :can-create="can.create"
+                @open="openEdit"
+                @day="(day) => goTo(day, 'daily', 'grid')"
+                @create="(day, courtId) => openCreate(courtId, openHour, day)"
+            />
+
+            <p
+                v-if="view === 'grid'"
+                class="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground"
+            >
                 <span class="flex items-center gap-1.5"
-                    ><span class="size-3 rounded bg-muted" /> Diblokir (abu
-                    bergaris)</span
+                    ><span class="size-3 rounded bg-muted" /> Diblokir</span
                 >
                 <span class="flex items-center gap-1.5"
                     ><span class="size-3 rounded bg-brand-gradient" />
@@ -183,10 +295,23 @@ function onAction(type: 'pay' | 'cancel' | 'delete', r: ReservationRow): void {
                     ><span class="size-3 rounded bg-warning" /> DP / belum
                     lunas</span
                 >
-                <span class="flex items-center gap-1.5"
+                <span
+                    v-if="range.type === 'daily'"
+                    class="flex items-center gap-1.5"
                     ><span class="size-3 rounded bg-success-soft" />
                     Kosong</span
                 >
+            </p>
+            <p
+                v-if="view === 'grid'"
+                class="mt-2 text-xs text-muted-foreground md:hidden"
+            >
+                Geser jadwal ke samping untuk melihat seluruh lapangan atau
+                hari.
+            </p>
+            <p class="mt-3 text-xs text-muted-foreground">
+                Ringkasan mengikuti periode terpilih. Booking batal dapat
+                dilihat melalui menu Reservasi.
             </p>
         </div>
 
