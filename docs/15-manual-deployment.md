@@ -120,3 +120,11 @@ cd /home/CPANEL_USER/eloasis-team && PHP84_CLI artisan schedule:run >> storage/l
 Verifikasi job export sampai notifikasi/download, pengingat, backup harian, dan resync. Periksa `mysqldump`/`MYSQL_DUMP_PATH` sesuai [panduan backup](11-backup-operations.md). F5-05 tetap memerlukan uji restore nyata ke database terpisah. Jangan menjalankan impor riil sebelum F5-06 dan pemeriksaan angka bersama Owner.
 
 Checklist hasil nyata yang masih diperlukan: versi PHP web/CLI + ekstensi + memori, versi DB, FTPS home mapping + TLS, DNS/SSL subdomain, migrasi, akun Owner, akses HTTP privat ditolak, aset/uploads, cron/queue, export dan backup/restore. Lulus test lokal tidak menggantikan checklist hosting tersebut.
+
+## 5. Pembaruan F6-01 — Jadwal Lapangan
+
+CI PHP 8.3/8.4 [43194621394](https://github.com/wandi11243-star/el-oasis-padel/actions/runs/43194621394) dan [rilis ZIP 43194621895](https://github.com/wandi11243-star/el-oasis-padel/actions/runs/43194621895) berhasil. Source aktif belum berubah. ZIP privat: `eloasis-team/releases/2473bc0eda9a/team-release.zip`; SHA-256 `2473bc0eda9a97ae77b48571837ba6f9b364a88650d9a0de286aba9f1fb34f61`.
+
+Untuk menerapkan, salin seluruh isi [scripts/apply-schedule-update.sh](../scripts/apply-schedule-update.sh) dan tempel di Terminal cPanel saat siap maintenance singkat. Alternatif jika file helper sudah diunggah sendiri ke folder privat, jalankan dengan bash. Script memeriksa checksum dan ZIP dahulu, mengekstrak ke staging baru, memeriksa file wajib, lalu down/optimize:clear/copy/optimize/up. Tidak menjalankan migrasi, key:generate, seed atau bootstrap Owner. .env/uploads/log/backup/database tetap dipertahankan. Staging/ZIP lama tidak dihapus. Bila gagal setelah down, aplikasi tetap maintenance sampai masalah diperbaiki; kirim pesan error sebelum melanjutkan.
+
+Setelah sukses, login memakai akun Owner pribadi, buka Jadwal Lapangan dan coba Lapangan/Tabel × Hari/Minggu/Bulan. Lakukan refresh penuh bila browser masih menampilkan aset lama. Pilihan periode hanya membaca data, tidak memerlukan cron. Pengingat/worker Excel/backup rutin tetap ditunda sesuai keputusan pengguna.
