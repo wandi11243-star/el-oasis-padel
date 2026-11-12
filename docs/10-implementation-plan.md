@@ -1,6 +1,6 @@
 # 10 — Implementation Plan & Serah Terima (Handoff)
 
-> Pilihan deploy terbaru: pengguna meminta PR, merge, lalu website otomatis berubah tanpa ZIP. F6-03 memakai workflow deploy-team-auto.yml dan SSH/SCP; lihat [docs/17](17-auto-deployment.md). Public key Authorized; fingerprint dicocokkan dengan Terminal cPanel, SSH/SFTP lokal berhasil (PHP 8.4.27, cp dan flock tersedia). Lima secrets SSH dipasang; runner dan aktivasi nyata belum diuji. rsync tidak tersedia, tidak diperlukan. Jangan menganggap otomatisasi siap sebelum uji nyata lulus. Cron rutin tetap ditunda.
+> Pilihan deploy terbaru: pengguna meminta PR, merge, lalu website otomatis berubah tanpa ZIP. F6-03 memakai workflow deploy-team-auto.yml dan SSH/SCP; lihat [docs/17](17-auto-deployment.md). Public key Authorized; fingerprint dicocokkan dengan Terminal cPanel, SSH/SFTP lokal berhasil (PHP 8.4.27, cp dan flock tersedia). Lima secrets SSH dipasang; pemeriksaan SSH/SFTP/runtime/folder dari GitHub runner lulus (43238902794) tanpa mutasi. Aktivasi nyata setelah merge belum diuji. rsync tidak tersedia, tidak diperlukan. Jangan menganggap otomatisasi siap sebelum uji nyata lulus. Cron rutin tetap ditunda.
 
 > Dokumen ini untuk **agent AI / developer yang melanjutkan proyek**. Baca ini dulu, lalu dokumen 00–09 sesuai kebutuhan.
 > Status lanjutan **2026-11-12**: Fase 0 ✅, Fase 1 ✅, Fase 2 ✅, Fase 3 ✅. Berikutnya persiapan deploy Fase 5; Fase 4 opsional dan membutuhkan keputusan tersendiri.
