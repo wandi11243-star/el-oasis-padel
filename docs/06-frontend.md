@@ -76,3 +76,7 @@ Ubah CSS variable shadcn di `resources/css/app.css`. Nilai acuan prototype:
 ## Responsif
 
 ≥ 1080px: grid dashboard 2:1 dan 1:1. < 1080px: satu kolom. < 800px: sidebar collapse jadi ikon (komponen Sidebar shadcn-vue `collapsible="icon"`), tabel di-scroll horizontal, `ScheduleGrid` min-width 760px dengan scroll.
+
+## Jadwal live (F6-04)
+
+ScheduleTimeline memperluas jadwal harian dengan kartu durasi, sumbu jam, garis sekarang dan sticky header. ScheduleLiveService memasok epoch server/WIB, batas hari serta interval status, countdown target dan tautan draf WhatsApp. provideScheduleClock memakai performance.now untuk elapsed time dan timer dibersihkan saat unmount. ScheduleLiveBadge/Contact dipakai ulang pada kalender, tabel dan detail. Polling 30 detik memuat ulang data tampilan aktif, dijeda saat form/dialog aksi dibuka. UI tetap menampilkan pembayaran/kehadiran terpisah dari fase waktu; tidak ada perubahan state booking otomatis. Kalender bulan ringkas menampilkan fase; kontak melalui detail. Belum ada drag/drop.

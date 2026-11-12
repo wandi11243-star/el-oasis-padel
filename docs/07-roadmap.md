@@ -89,3 +89,5 @@ Progres berikutnya: Terminal/CLI 8.4.27, ekstensi dan memori 256M terkonfirmasi;
 - [x] **F6-02** Alur kontribusi sesuai pilihan pengguna: branch per task dan PR untuk review/merge pengguna, tanpa direct push main atau auto-merge oleh agent. Aturan disinkronkan pada AGENTS/CLAUDE, panduan docs/16; deployment tetap manual. Perubahan alur ini sendiri diajukan melalui PR.
 
 - [ ] **F6-03** Deploy otomatis setelah merge ke main melalui SSH/SCP tanpa ZIP: workflow/skrip, validasi manifest, maintenance/migrasi/cache dan panduan disiapkan melalui PR. Selesai setelah secrets, koneksi SSH dan aktivasi nyata website terverifikasi. Cron rutin tetap ditunda.
+
+- [x] **F6-04** Jadwal live seperti kalender: timeline harian, jam WIB, garis sekarang, fase/countdown dengan batas 15 menit, follow-up draf WhatsApp manual dengan izin server dan polling aman saat form. Pest BR-19, Vitest interval/countdown dan smoke browser desktop/mobile lulus; tersedia lokal untuk review, belum di-merge/deploy ke produksi.
