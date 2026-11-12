@@ -36,7 +36,7 @@
 - Fitur hapus akun sendiri dihapus (akun hanya dikelola Owner).
 - Tooling frontend: **Vite+ (`vp`)** menggantikan ESLint/Prettier — `npm run check` (format + lint), `npm run types:check` (vue-tsc), `npm test` (Vitest via `vp test run`).
 - Komponen shadcn-vue ditambah dengan `npx shadcn-vue@latest add …`. Generator saat ini menulis import `from "cn"` yang salah → ganti ke `@/lib/utils` setiap menambah komponen. Jangan pakai `-o` (overwrite) tanpa backup — akan menimpa `button` bawaan.
-- PHP lokal 8.3 (Laragon), minimum Composer tetap `^8.3`. Pengguna mempertahankan PHP 8.4 hosting; workflow deploy menguji/membangun dengan 8.4, CI biasa memakai matrix 8.3/8.4 (ADR-042). Tidak memperbarui dependency atau composer.lock hanya untuk mengganti runtime. Versi package tetap yang sudah terkunci dan teruji pada 8.3; kelulusan 8.4 menunggu hasil nyata CI.
+- PHP lokal 8.3 (Laragon), minimum Composer tetap `^8.3`. Pengguna mempertahankan PHP 8.4 hosting; workflow deploy menguji/membangun dengan 8.4, CI biasa memakai matrix 8.3/8.4 (ADR-042). Tidak memperbarui dependency atau composer.lock hanya untuk mengganti runtime. Versi package tetap yang sudah terkunci; CI 43176693942 sudah lulus penuh pada kedua versi, termasuk 428 Pest per versi.
 - Terjemahan Laravel: `laravel-lang/common` (dev) → `lang/id/*`. Folder `lang/` dikecualikan dari Pint.
 - Vite plugin Wayfinder menjalankan `php artisan` saat build/test → `php` harus ada di PATH.
 
@@ -72,6 +72,7 @@ Produksi berjalan di shared hosting cPanel (ADR-017). Semua kode harus jalan den
 | DNS, subdomain dan SSL | Screenshot pengguna menunjukkan subdomain/root public_html/team.eloasispadel.com dan penerbitan Let's Encrypt sukses; DNS publik pernah terverifikasi ke 103.247.10.150. Belum smoke test aplikasi |
 | Database dan folder privat | Wizard pengguna menunjukkan howy8856_eloasis_team dengan user howy8856_oasis_team terhubung; pengguna membuat home/eloasis-team dan .env. Tidak menyimpan password di repo; koneksi aplikasi belum diuji |
 | Repository GitHub | Pengguna membuat wandi11243-star/el-oasis-padel; visibilitas diubah menjadi Private atas persetujuan pengguna. Origin HTTPS dihubungkan; commit awal/push dan hasil CI dicatat di docs/10 |
+| CI dan paket production | CI 43176693942: 8.3/8.4 lulus semua gates. Build manual 43176694965: PHP 8.4, deploy=false, vendor production/platform check dan ZIP berhasil. Bukan bukti deploy atau audit hosting selesai |
 | Audit lokal saja | PHP 8.3.36, 64-bit, CLI memory_limit 512M, ekstensi yang diperiksa tersedia, MySQL client/mysqldump 8.4.3. Bukan bukti kemampuan hosting |
 
 Dokumentasi resmi [Rumahweb tentang document root](https://www.rumahweb.com/journal/cara-mengganti-document-root-addon-dan-subdomain-di-cpanel/) membatasi root addon/subdomain ke public_html/subdirektorinya. Ini memperbaiki asumsi sebelumnya bahwa document root selalu bisa diarahkan keluar public_html. Layout terpisah di atas tetap menjaga source privat. F5-01 belum dicentang sampai pemeriksaan hosting nyata selesai.

@@ -78,3 +78,5 @@ Centang `[x]` saat task selesai (kode + test + dokumen diperbarui). Setiap task 
 - [ ] **F5-06** Import data riil dari prototype, verifikasi angka bersama owner, buat akun semua user.
 
 Progres 2026-11-12: pengguna sudah membuat subdomain/root, SSL Let's Encrypt, database/user dan folder privat/.env melalui cPanel. PHP 8.4 dipertahankan (ADR-042). CI matrix 8.3/8.4 dan deploy 8.4 disiapkan; belum ada repository GitHub sehingga belum dijalankan. F5-01 masih menunggu ekstensi/CLI/memori/DB version; F5-02 masih menunggu SMTP dan uji konfigurasi nyata. Checkbox tetap terbuka sampai hasil lengkap terbukti.
+
+Progres lanjutan: repository Private sudah di-push; **CI 43176693942 PHP 8.3/8.4 hijau**, masing-masing 428 Pest dan semua gerbang. **Build manual 43176694965 PHP 8.4 sukses**, deploy=false, ZIP 11.768 file diperiksa SHA-256 manifest. Belum ada koneksi FTPS/upload/migrasi hosting. F5-03 masih terbuka sampai prosedur hosting benar-benar terverifikasi; hasil dan tautan lengkap di docs/10.

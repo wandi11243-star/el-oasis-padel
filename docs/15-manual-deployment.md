@@ -4,7 +4,7 @@ Pilihan pengguna: **GitHub Actions → Run workflow**, tanpa Terminal/Git di hos
 
 Status: pipeline disiapkan dan diuji lokal; status eksekusi GitHub terbaru dicatat pada docs/10. Belum deploy ke hosting. F5-01 sampai F5-03 tetap terbuka sampai prasyarat dan hasil nyata diverifikasi. Repository GitHub: [wandi11243-star/el-oasis-padel](https://github.com/wandi11243-star/el-oasis-padel), Private sesuai persetujuan pengguna. Workflow muncul setelah commit/push ke default branch.
 
-Target runtime mengikuti pilihan pengguna: **PHP 8.4** hosting. CI `tests` menguji matrix 8.3/8.4; workflow deploy memakai 8.4 untuk install dependency, platform check, test dan build. Minimum Composer tetap ^8.3 dan lock tidak di-update. Baseline 428 Pest hijau pada 8.3; **8.4 belum dinyatakan lulus** sampai CI berjalan. Runtime 8.4 lokal yang diunduh resmi ditolak Windows Code Integrity; tidak menonaktifkan keamanan untuk menjalankannya.
+Target runtime mengikuti pilihan pengguna: **PHP 8.4** hosting. CI `tests` menguji matrix 8.3/8.4; workflow deploy memakai 8.4 untuk install dependency, platform check, test dan build. Minimum Composer tetap ^8.3 dan lock tidak di-update. [CI kedua versi sudah hijau](https://github.com/wandi11243-star/el-oasis-padel/actions/runs/43176693942): 428 Pest per versi dan seluruh gerbang lulus. [Build ZIP PHP 8.4](https://github.com/wandi11243-star/el-oasis-padel/actions/runs/43176694965) sukses dengan **deploy=false**; artifact tersedia 7 hari, belum upload hosting. Runtime 8.4 lokal yang diunduh resmi ditolak Windows Code Integrity; verifikasi dilakukan melalui GitHub tanpa mengubah kebijakan keamanan lokal.
 
 ## 1. Persiapan cPanel
 
