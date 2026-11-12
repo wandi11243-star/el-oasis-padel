@@ -27,7 +27,7 @@ Repository sudah dibuat dan diubah ke **Private** atas persetujuan pengguna. Ori
 
 Setelah push, buka **Actions → tests**: pastikan job **PHP 8.3** dan **PHP 8.4** keduanya hijau. Bisa dipicu ulang lewat Run workflow. CI ini tidak menghubungi hosting dan tidak memerlukan FTPS secrets. Baru setelah kelulusan 8.4 terverifikasi lanjut ke build/deploy manual di bawah.
 
-Di repository GitHub, **Settings → Environments → New environment**, beri nama `team-hosting`. Tambahkan environment secrets:
+Di repository GitHub, buka **Settings → Secrets and variables → Actions → New repository secret**. Tambahkan repository secrets berikut (hanya dibaca oleh step upload manual):
 
 | Secret | Isi |
 | --- | --- |
@@ -36,6 +36,8 @@ Di repository GitHub, **Settings → Environments → New environment**, beri na
 | `FTP_PASSWORD` | Password akun FTP |
 
 Tidak perlu memasukkan password DB atau APP_KEY ke GitHub. Jangan kirim kredensial melalui chat. Uploader menggunakan explicit FTPS port 21, TLS untuk kontrol/data dan verifikasi sertifikat; tidak menyediakan fallback FTP tanpa TLS. Pastikan penyedia mendukung akses dari GitHub runner dan passive FTP.
+
+Workflow tidak mensyaratkan GitHub Environment agar repository Private tetap dapat dipakai tanpa fitur environment berbayar. [Dokumentasi GitHub](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) membatasi environments pada private repository ke paket tertentu. Default build tanpa upload tidak memerlukan FTPS secrets sama sekali.
 
 1. **Actions → Deploy team (manual) → Run workflow**, branch `main`, biarkan kotak unggah tidak dicentang. Unduh artifact `team-release`; di dalamnya terdapat `team-release.zip` dengan `private/`, `public/`, dan manifest SHA-256. Ini belum menghubungi hosting.
 2. Tinjau isi ZIP dan selesaikan persiapan server. Untuk deploy pertama, jalankan lagi dengan kotak unggah dicentang. Rilis dibangun dari commit pilihan pada run tersebut; cocokkan commit sebelum menjalankan.
