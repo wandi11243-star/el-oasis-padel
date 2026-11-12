@@ -44,6 +44,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/', [ReservationController::class, 'index'])->name('index');
             Route::get('quote', [ReservationController::class, 'quote'])->name('quote');
             Route::get('{reservation}/payments', [ReservationController::class, 'payments'])->name('payments.index');
+            Route::get('{reservation}/bill', [ReservationController::class, 'bill'])->name('bill');
         });
         Route::post('/', [ReservationController::class, 'store'])->middleware('can:reservation.create')->name('store');
         Route::post('recurring', [ReservationController::class, 'storeRecurring'])->middleware('can:reservation.create')->name('recurring.store');

@@ -93,3 +93,5 @@ Progres berikutnya: Terminal/CLI 8.4.27, ekstensi dan memori 256M terkonfirmasi;
 - [x] **F6-04** Jadwal live seperti kalender: timeline harian, jam WIB, garis sekarang, fase/countdown dengan batas 15 menit, follow-up draf WhatsApp manual dengan izin server dan polling aman saat form. Pest BR-19, Vitest interval/countdown dan smoke browser desktop/mobile lulus; tersedia lokal untuk review, belum di-merge/deploy ke produksi.
 
 - [x] **F6-05** Coaching opsional pada setiap booking: harga coach per peserta per sesi, fee per jam, pembayaran lapangan/raket terpisah, snapshot historis, satu booking + satu sesi aktif, bentrok coach, siklus pembatalan dan booking berulang. Migration additive/factory, Action/Service, permission, quote server, Vue, Pest dan smoke demo lokal selesai. Belum di-merge/deploy; branch bergantung F6-04/PR #5.
+
+- [x] **F6-06** Bil cetak/PDF: pilihan gabung atau pisah, data tersimpan dari server, izin reservation.view, tombol dari detail booking. Pembayaran tetap terpisah. Implementasi lokal selesai; tes sistem tidak diulang atas permintaan pengguna, belum diklaim lolos ulang/di-deploy.
