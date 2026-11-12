@@ -39,6 +39,10 @@ Tidak perlu memasukkan password DB atau APP_KEY ke GitHub. Jangan kirim kredensi
 
 Workflow tidak mensyaratkan GitHub Environment agar repository Private tetap dapat dipakai tanpa fitur environment berbayar. [Dokumentasi GitHub](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) membatasi environments pada private repository ke paket tertentu. Default build tanpa upload tidak memerlukan FTPS secrets sama sekali.
 
+Hostname untuk akun hosting ini: **masiwang.iixcp.rumahweb.net**. Uji explicit TLS port 21 memverifikasi sertifikat hostname tersebut; ftp.howandichandra.com yang tampil di konfigurasi cPanel gagal validasi sertifikat. Jangan menonaktifkan verifikasi TLS untuk memakai hostname yang tidak cocok. Akun FTP pengguna deploy_oasis@eloasispadel.com diarahkan ke /home/howy8856 sesuai screenshot.
+
+Sebelum upload pertama, jalankan **Actions → Check hosting FTPS (manual) → Run workflow**. Workflow memakai tiga secrets yang sama, melakukan TLS/login/listing root dan kedua direktori tujuan. Tidak membaca isi .env, menjalankan Artisan, membuat folder, upload, overwrite atau delete. Hasilnya hanya membuktikan akses baca dan pemetaan root; hak tulis serta runtime PHP/database hosting tetap perlu verifikasi terpisah.
+
 1. **Actions → Deploy team (manual) → Run workflow**, branch `main`, biarkan kotak unggah tidak dicentang. Unduh artifact `team-release`; di dalamnya terdapat `team-release.zip` dengan `private/`, `public/`, dan manifest SHA-256. Ini belum menghubungi hosting.
 2. Tinjau isi ZIP dan selesaikan persiapan server. Untuk deploy pertama, jalankan lagi dengan kotak unggah dicentang. Rilis dibangun dari commit pilihan pada run tersebut; cocokkan commit sebelum menjalankan.
 3. Periksa status setiap step. Unggah selesai belum berarti migrasi/setup aplikasi selesai. Ikuti bagian berikut, lalu uji HTTPS/login/booking/export.
