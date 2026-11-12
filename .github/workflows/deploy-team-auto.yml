@@ -79,8 +79,8 @@ jobs:
       - name: Periksa script deploy
         run: |
           sudo apt-get install -y shellcheck
-          bash -n scripts/deploy-team-ssh.sh scripts/prepare-team-ssh.sh scripts/activate-team-ssh.sh scripts/check-team-ssh.sh
-          shellcheck scripts/deploy-team-ssh.sh scripts/prepare-team-ssh.sh scripts/activate-team-ssh.sh scripts/check-team-ssh.sh
+          bash -n scripts/deploy-team-ssh.sh scripts/prepare-team-ssh.sh scripts/activate-team-ssh.sh scripts/check-team-ssh.sh scripts/receive-team-stream.sh
+          shellcheck scripts/deploy-team-ssh.sh scripts/prepare-team-ssh.sh scripts/activate-team-ssh.sh scripts/check-team-ssh.sh scripts/receive-team-stream.sh
       - name: Siapkan vendor production dan file rilis (tanpa ZIP)
         run: |
           composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --no-scripts
