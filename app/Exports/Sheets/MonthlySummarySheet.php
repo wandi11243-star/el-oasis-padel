@@ -35,6 +35,6 @@ final class MonthlySummarySheet extends ReportSheet implements FromArray
             $rows[] = [$period->label, $finance['revenue'], $finance['expenses'], $finance['profit'], $operations['hours_sold'], $operations['occupancy']];
         }
 
-return $rows;
+        return $rows;
     }
 }
