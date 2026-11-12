@@ -86,3 +86,4 @@ Progres berikutnya: Terminal/CLI 8.4.27, ekstensi dan memori 256M terkonfirmasi;
 ## Fase 6 — Penyempurnaan operasional yang diminta pengguna
 
 - [x] **F6-01** Jadwal Lapangan: pilihan Lapangan/Tabel dan Hari/Minggu/Bulan (M2, BR-18). Query/rentang/summary server, tabel 25 baris, kalender dan preset booking, permission yang sama; 16 test Pest baru dan smoke browser demo termasuk mobile. Kode selesai; aktivasi pembaruan hosting tetap melalui prosedur deploy.
+- [x] **F6-02** Alur kontribusi sesuai pilihan pengguna: branch per task dan PR untuk review/merge pengguna, tanpa direct push main atau auto-merge oleh agent. Aturan disinkronkan pada AGENTS/CLAUDE, panduan docs/16; deployment tetap manual. Perubahan alur ini sendiri diajukan melalui PR.

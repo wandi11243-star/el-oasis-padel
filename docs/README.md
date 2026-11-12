@@ -20,5 +20,6 @@ Kumpulan dokumen ini adalah **sumber kebenaran** untuk membangun sistem. Ditulis
 | 13 | [13-demo-data.md](13-demo-data.md) | Profil demo terpisah, isi data tetap dan snapshot dashboard Juni 2026 |
 | 14 | [14-notifications.md](14-notifications.md) | Pengingat, audience, deduplikasi, scope inbox pribadi, scheduler dan demo |
 | 15 | [15-manual-deployment.md](15-manual-deployment.md) | GitHub Actions manual, FTPS, layout cPanel privat/publik dan operasi tanpa Terminal |
+| 16 | [16-git-workflow.md](16-git-workflow.md) | Branch per task, PR untuk review/merge pengguna, CI dan pemisahan deployment manual |
 
 **Cara pakai untuk AI:** sebelum mengerjakan task `Fx-yy` dari roadmap, baca bagian terkait di 03, 04, 05. Jika dokumen dan kode bertentangan, ikuti dokumen lalu laporkan; jika dokumen salah/kurang, perbarui dokumen di commit yang sama.
