@@ -68,7 +68,7 @@ Produksi berjalan di shared hosting cPanel (ADR-017). Semua kode harus jalan den
 | PHP web | Screenshot MultiPHP Manager menunjukkan PHP 8.4 ea-php84 inherited; pengguna memilih mempertahankannya. Belum menguji runtime aplikasi di hosting |
 | PHP CLI, ekstensi, memori hosting | Belum diverifikasi; CLI cron harus dicocokkan dengan target 8.4 |
 | MySQL/MariaDB, mysqldump hosting | Belum diverifikasi |
-| FTPS/TLS | Explicit TLS hostname masiwang.iixcp.rumahweb.net terverifikasi dari lokal; ftp.howandichandra.com gagal verifikasi sertifikat. Screenshot akun deploy_oasis@eloasispadel.com menunjukkan root /home/howy8856. Pengguna sudah mengisi tiga repository secrets; login/listing dari runner diuji lewat workflow Check hosting FTPS (manual), hasil di docs/10 |
+| FTPS/TLS | Explicit TLS hostname masiwang.iixcp.rumahweb.net terverifikasi; ftp.howandichandra.com gagal verifikasi sertifikat. Akun deploy_oasis@eloasispadel.com root /home/howy8856. Run GitHub 43178893650 success: TLS/login/root dan listing kedua direktori tujuan terverifikasi, tanpa mutasi. Hak tulis belum diuji |
 | Cron Jobs | Belum diverifikasi; syarat operasi tanpa SSH |
 | DNS, subdomain dan SSL | Screenshot pengguna menunjukkan subdomain/root public_html/team.eloasispadel.com dan penerbitan Let's Encrypt sukses; DNS publik pernah terverifikasi ke 103.247.10.150. Belum smoke test aplikasi |
 | Database dan folder privat | Wizard pengguna menunjukkan howy8856_eloasis_team dengan user howy8856_oasis_team terhubung; pengguna membuat home/eloasis-team dan .env. Tidak menyimpan password di repo; koneksi aplikasi belum diuji |

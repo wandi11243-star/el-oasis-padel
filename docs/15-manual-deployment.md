@@ -43,6 +43,8 @@ Hostname untuk akun hosting ini: **masiwang.iixcp.rumahweb.net**. Uji explicit T
 
 Sebelum upload pertama, jalankan **Actions → Check hosting FTPS (manual) → Run workflow**. Workflow memakai tiga secrets yang sama, melakukan TLS/login/listing root dan kedua direktori tujuan. Tidak membaca isi .env, menjalankan Artisan, membuat folder, upload, overwrite atau delete. Hasilnya hanya membuktikan akses baca dan pemetaan root; hak tulis serta runtime PHP/database hosting tetap perlu verifikasi terpisah.
 
+Pemeriksaan nyata pertama [43178893650](https://github.com/wandi11243-star/el-oasis-padel/actions/runs/43178893650) berhasil pada 2026-11-12: TLS/login, root home dan akses baca kedua folder sesuai. Belum memicu deploy=true; PHP CLI/ekstensi/memori dan mekanisme Cron Jobs masih harus diverifikasi sebelum pemasangan diaktifkan.
+
 1. **Actions → Deploy team (manual) → Run workflow**, branch `main`, biarkan kotak unggah tidak dicentang. Unduh artifact `team-release`; di dalamnya terdapat `team-release.zip` dengan `private/`, `public/`, dan manifest SHA-256. Ini belum menghubungi hosting.
 2. Tinjau isi ZIP dan selesaikan persiapan server. Untuk deploy pertama, jalankan lagi dengan kotak unggah dicentang. Rilis dibangun dari commit pilihan pada run tersebut; cocokkan commit sebelum menjalankan.
 3. Periksa status setiap step. Unggah selesai belum berarti migrasi/setup aplikasi selesai. Ikuti bagian berikut, lalu uji HTTPS/login/booking/export.
