@@ -21,8 +21,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y shellcheck
-          bash -n scripts/deploy-team-ssh.sh scripts/prepare-team-ssh.sh scripts/activate-team-ssh.sh scripts/check-team-ssh.sh
-          shellcheck scripts/deploy-team-ssh.sh scripts/prepare-team-ssh.sh scripts/activate-team-ssh.sh scripts/check-team-ssh.sh
+          bash -n scripts/deploy-team-ssh.sh scripts/prepare-team-ssh.sh scripts/activate-team-ssh.sh scripts/check-team-ssh.sh scripts/receive-team-stream.sh
+          shellcheck scripts/deploy-team-ssh.sh scripts/prepare-team-ssh.sh scripts/activate-team-ssh.sh scripts/check-team-ssh.sh scripts/receive-team-stream.sh
   ci:
     name: PHP ${{ matrix.php }}
     runs-on: ubuntu-latest

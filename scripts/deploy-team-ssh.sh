@@ -28,7 +28,6 @@ ssh-keygen -y -P '' -f "$oasis_ssh_dir/key" > /dev/null
 oasis_ssh_args=(-p "$SSH_PORT" -i "$oasis_ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$oasis_ssh_dir/known_hosts" -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 oasis_remote="$SSH_USERNAME@$SSH_HOST"
 oasis_release_id="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-oasis_stage="/home/howy8856/eloasis-team/releases/$oasis_release_id"
 
 # Validate the allowlist and hashes before sending any file.
 php -r 'require "vendor/autoload.php"; (new App\Services\Deployment\FtpsReleaseUploader)->validate("dist/team-release");'
@@ -37,7 +36,10 @@ oasis_remote_script() {
 }
 oasis_remote_script scripts/prepare-team-ssh.sh
 oasis_scp_args=(-P "$SSH_PORT" "${oasis_ssh_args[@]:2}")
-scp -r "${oasis_scp_args[@]}" dist/team-release/private dist/team-release/public dist/team-release/release.json "$oasis_remote:$oasis_stage/"
+# Copy one small receiver, then stream the entire release over one connection.
+# No ZIP/archive file is created on either runner or hosting.
+scp "${oasis_scp_args[@]}" scripts/receive-team-stream.sh "$oasis_remote:/home/howy8856/eloasis-team/releases/receive-stream.sh"
+{ printf '%s\n' "$oasis_release_id"; tar -cf - -C dist/team-release .; } | ssh -C "${oasis_ssh_args[@]}" "$oasis_remote" 'bash /home/howy8856/eloasis-team/releases/receive-stream.sh'
 oasis_remote_script scripts/activate-team-ssh.sh
 
 curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 30 -o /dev/null https://team.eloasispadel.com/login

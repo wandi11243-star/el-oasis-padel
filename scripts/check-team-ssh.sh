@@ -15,6 +15,6 @@ printf '%s\n' "$SSH_PRIVATE_KEY" > "$oasis_ssh_dir/key"
 printf '%s\n' "$SSH_KNOWN_HOSTS" > "$oasis_ssh_dir/known_hosts"
 unset SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
 oasis_options=(-i "$oasis_ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$oasis_ssh_dir/known_hosts" -o ConnectTimeout=20)
-ssh -p "$SSH_PORT" "${oasis_options[@]}" "$SSH_USERNAME@$SSH_HOST" 'php -v && command -v cp && command -v flock && test -f /home/howy8856/eloasis-team/.env && test -d /home/howy8856/public_html/team.eloasispadel.com'
+ssh -p "$SSH_PORT" "${oasis_options[@]}" "$SSH_USERNAME@$SSH_HOST" 'php -v && command -v cp && command -v tar && command -v flock && test -f /home/howy8856/eloasis-team/.env && test -d /home/howy8856/public_html/team.eloasispadel.com'
 printf 'pwd\n' | sftp -b - -P "$SSH_PORT" "${oasis_options[@]}" "$SSH_USERNAME@$SSH_HOST"
 printf 'Koneksi SSH/SFTP dan folder berhasil diperiksa; tidak ada file hosting diubah.\n'

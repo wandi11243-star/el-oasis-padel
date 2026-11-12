@@ -9,6 +9,7 @@ test -f "$oasis_app/.env"
 test -f "$oasis_app/artisan"
 test -w "$oasis_app" && test -w "$oasis_public"
 command -v cp > /dev/null
+command -v tar > /dev/null
 command -v flock > /dev/null
 php -r 'exit(PHP_VERSION_ID >= 80400 && PHP_INT_SIZE === 8 ? 0 : 1);'
 mkdir -p "$oasis_app/releases"
