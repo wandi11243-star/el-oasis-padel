@@ -103,6 +103,8 @@ Blok memakai `read -s` milik Bash untuk menyembunyikan password, lalu PHP CLI la
 
 Verifikasi lokal: operasi pembuatan diuji di el_oasis_test dengan shell_exec dinonaktifkan dan transaksi luar di-rollback; Owner aktif/role/hash serta guard pengulangan terverifikasi. Sintaks Bash/PHP diperiksa. Tidak membuat akun di development atau hosting dari agent; input dan eksekusi production dilakukan pengguna. Ini helper pemasangan sekali, bukan endpoint web atau scheduler.
 
+Pengguna sudah melaporkan `Akun Owner berhasil dibuat.` setelah menjalankan helper. Wrapper PHP cPanel memberi warning stat filename containing newline, tetapi PHP mencapai pesan sukses pascatransaksi. Tidak mengulang helper atau mengganti key. Berikutnya aktifkan public rilis dan jalankan optimize, lalu verifikasi login menggunakan kredensial yang hanya diketahui pengguna. Keberhasilan script belum menggantikan pemeriksaan HTTP/login.
+
 `storage` dan `bootstrap/cache` harus writable oleh PHP sesuai konfigurasi ownership hosting; jangan memakai chmod 777. Verifikasi `.env`, `vendor`, `storage` dan source privat tidak dapat diakses melalui HTTP. Jangan menjalankan `storage:link` atau memindahkan seluruh source ke public_html.
 
 ## 4. Upgrade, cron dan pemeriksaan akhir
