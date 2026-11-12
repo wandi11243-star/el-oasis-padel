@@ -22,7 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useEnums } from '@/composables/useEnums';
 import { usePriceQuote } from '@/composables/usePriceQuote';
 import { formatHour, formatRupiah } from '@/lib/format';
-import { store, update } from '@/routes/reservations';
+import { bill, store, update } from '@/routes/reservations';
 import { store as storeRecurring } from '@/routes/reservations/recurring';
 import RecurringReservationResultDialog from './RecurringReservationResultDialog.vue';
 import AttendanceControl from './AttendanceControl.vue';
@@ -640,6 +640,14 @@ const selectClass =
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    <Button v-if="reservation" as-child variant="outline">
+                        <a
+                            :href="bill.url(reservation.id)"
+                            target="_blank"
+                            rel="noopener"
+                            >Cetak bil / PDF</a
+                        >
+                    </Button>
                     <Button
                         v-if="!readOnly && (isEdit ? can.update : can.create)"
                         type="submit"

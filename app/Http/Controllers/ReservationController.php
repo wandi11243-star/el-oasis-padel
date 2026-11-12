@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Services\AvailabilityService;
 use App\Services\Coaching\BookingCoachingService;
 use App\Services\PricingService;
+use App\Services\Reservations\ReservationBillService;
 use App\Services\Reservations\ScheduleService;
 use App\Settings\ClubSettings;
 use Carbon\CarbonImmutable;
@@ -40,6 +41,11 @@ use Inertia\Response;
  */
 class ReservationController extends Controller
 {
+    public function bill(Reservation $reservation, ReservationBillService $bills): Response
+    {
+        return Inertia::render('reservations/Bill', ['bill' => $bills->data($reservation)]);
+    }
+
     /** Jadwal harian/mingguan/bulanan dalam tampilan lapangan atau tabel. */
     public function schedule(Request $request, ClubSettings $settings, ScheduleService $schedule): Response
     {
