@@ -68,6 +68,7 @@ jobs:
           composer install --prefer-dist --no-interaction
           composer check-platform-reqs
           php artisan key:generate
+          php artisan wayfinder:generate --with-form
           npm ci
 
       - name: Run CI Checks
