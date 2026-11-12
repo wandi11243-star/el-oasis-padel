@@ -8,8 +8,8 @@ Menu SSH Access tersedia menurut pengguna. Akses nyata dari GitHub belum diuji. 
 
 1. Buat kunci khusus deploy di komputer pribadi dengan `ssh-keygen -t ed25519 -f ~/.ssh/eloasis_actions -C eloasis-github-actions`. Pilih passphrase kosong untuk kunci khusus automation ini, simpan private key hanya di komputer/GitHub Secrets. Jangan menimpa kunci yang sudah ada. Jangan kirim private key/password ke chat atau commit.
 2. Salin isi file `.pub` ke **cPanel → SSH Access → Manage SSH Keys → Import Key**, bagian public key saja; kemudian **Manage → Authorize**. [Panduan cPanel](https://docs.cpanel.net/cpanel/security/ssh-access/).
-3. Uji koneksi dari komputer pribadi: `ssh -p 2223 -i ~/.ssh/eloasis_actions howy8856@masiwang.iixcp.rumahweb.net`. Verifikasi fingerprint server dengan Rumahweb sebelum menyetujui koneksi pertama. Jangan mengisi known_hosts dari hasil keyscan yang belum diverifikasi atau mematikan StrictHostKeyChecking.
-4. Setelah login, periksa `php -v`, `command -v rsync`, `command -v flock` dan kedua folder aplikasi. PHP CLI minimal 8.4, rsync dan flock harus tersedia. Tidak perlu Node/Git/Composer di hosting. Jika akses remote dibatasi paket/firewall, hubungi penyedia; adanya Terminal saja belum membuktikan akses remote.
+3. Uji koneksi dari komputer pribadi: `ssh -p 2223 -i ~/.ssh/eloasis_actions howy8856@masiwang.iixcp.rumahweb.net`. Verifikasi fingerprint server melalui Terminal cPanel sebelum menyetujui koneksi pertama. Jangan mengisi known_hosts dari hasil keyscan yang belum diverifikasi atau mematikan StrictHostKeyChecking.
+4. Setelah login, periksa `php -v`, `command -v cp`, `command -v flock` dan kedua folder aplikasi. PHP CLI minimal 8.4, cp dan flock harus tersedia. Tidak perlu Node/Git/Composer di hosting. SFTP harus tersedia; tidak membutuhkan rsync atau perubahan paket hosting. Adanya Terminal saja belum membuktikan akses remote.
 5. Tambahkan **repository secrets** pada Settings → Secrets and variables → Actions:
 
 | Secret | Nilai |
@@ -28,10 +28,10 @@ Tidak perlu menambahkan DB password atau APP_KEY ke GitHub. Kunci ini memperoleh
 
 Runner memasang vendor production dan memanggil ReleaseBuilder `--no-archive`. Allowlist/checksum yang sama dengan pipeline lama tetap dipakai, tanpa membuat ZIP. `.env`, cache, storage, database dump, uploads dan dev dependencies tidak ikut rilis. Commit yang sudah digantikan main terbaru ditolak sebelum transfer. Workflow manual/otomatis berbagi concurrency group dan tidak dibatalkan di tengah deploy.
 
-SSH memakai private key, BatchMode, dan **StrictHostKeyChecking=yes** dengan known_hosts yang dipin. Preflight memeriksa akun/path/runtime/tools sebelum menulis staging privat `eloasis-team/releases/<commit>-<run>-<attempt>`. Transfer rsync selesai dan manifest divalidasi sebelum maintenance. Aktivasi menggunakan flock agar tidak bersamaan, menolak jika aplikasi sudah maintenance, lalu:
+SSH memakai private key, BatchMode, dan **StrictHostKeyChecking=yes** dengan known_hosts yang dipin. Preflight memeriksa akun/path/runtime/tools sebelum menulis staging privat `eloasis-team/releases/<commit>-<run>-<attempt>`. Transfer SCP selesai dan manifest divalidasi sebelum maintenance. Aktivasi menggunakan flock agar tidak bersamaan, menolak jika aplikasi sudah maintenance, lalu:
 
 1. `php artisan down` dan `optimize:clear`.
-2. Salin file privat/publik dengan rsync tanpa delete; storage/cache runtime tidak ditimpa. Aset lama dipertahankan untuk tab browser yang belum refresh.
+2. Salin file privat/publik dengan cp -R tanpa delete; storage/cache runtime tidak ditimpa. Aset lama dipertahankan untuk tab browser yang belum refresh.
 3. `php artisan migrate --force`, `optimize`, `up`.
 4. Catat release ID privat dan probe HTTPS `/login` dari runner.
 
@@ -47,4 +47,4 @@ Website dapat menampilkan maintenance sebentar saat aktivasi. Tidak ada seed/key
 
 ## Status verifikasi
 
-Implementasi diajukan melalui PR. Menu SSH Access dikonfirmasi pengguna; secrets, autentikasi remote, tools server dan deploy pertama **belum diverifikasi**. F6-03 tetap terbuka sampai konfigurasi sekali dan smoke website nyata selesai. Setelah itu pengguna cukup merge PR dan memeriksa Actions berwarna hijau.
+Implementasi diajukan melalui PR #2. Public key sudah Authorized. Fingerprint ED25519 dicocokkan dengan hasil Terminal cPanel pengguna; SSH dan SFTP dari komputer lokal berhasil. PHP CLI 8.4.27, cp, flock dan folder aplikasi terverifikasi; rsync tidak tersedia sehingga transfer diganti SCP melalui SFTP dan aktivasi memakai cp -R. Lima secrets SSH sudah dipasang langsung dari key lokal tanpa mencetak isinya. Koneksi runner dan deploy pertama belum diverifikasi. F6-03 tetap terbuka sampai konfigurasi sekali dan smoke website nyata selesai. Setelah itu pengguna cukup merge PR dan memeriksa Actions berwarna hijau.

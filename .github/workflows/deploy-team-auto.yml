@@ -78,9 +78,9 @@ jobs:
           npm run build
       - name: Periksa script deploy
         run: |
-          sudo apt-get install -y shellcheck rsync
-          bash -n scripts/deploy-team-ssh.sh scripts/prepare-team-ssh.sh scripts/activate-team-ssh.sh
-          shellcheck scripts/deploy-team-ssh.sh scripts/prepare-team-ssh.sh scripts/activate-team-ssh.sh
+          sudo apt-get install -y shellcheck
+          bash -n scripts/deploy-team-ssh.sh scripts/prepare-team-ssh.sh scripts/activate-team-ssh.sh scripts/check-team-ssh.sh
+          shellcheck scripts/deploy-team-ssh.sh scripts/prepare-team-ssh.sh scripts/activate-team-ssh.sh scripts/check-team-ssh.sh
       - name: Siapkan vendor production dan file rilis (tanpa ZIP)
         run: |
           composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --no-scripts

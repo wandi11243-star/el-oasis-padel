@@ -15,7 +15,7 @@ Ini aturan kerja repository/agent. Tidak mengklaim bahwa branch protection atau 
 
 ## Merge dan hosting
 
-Pilihan terbaru pengguna (2026-11-12) menggantikan deploy manual: push hasil merge ke main memicu workflow `Deploy team (automatic)`. Pemeriksaan PHP 8.4/frontend dijalankan ulang sebelum file rilis disalin melalui SSH/rsync dan diaktifkan (migrasi + cache). Tidak membuat atau mengekstrak ZIP dalam alur otomatis. PR tidak menghubungi hosting.
+Pilihan terbaru pengguna (2026-11-12) menggantikan deploy manual: push hasil merge ke main memicu workflow `Deploy team (automatic)`. Pemeriksaan PHP 8.4/frontend dijalankan ulang sebelum file rilis disalin melalui SSH/SCP dan diaktifkan (migrasi + cache). Tidak membuat atau mengekstrak ZIP dalam alur otomatis. PR tidak menghubungi hosting.
 
 Lihat [17-auto-deployment.md](17-auto-deployment.md) untuk konfigurasi sekali dan batasan. Menu SSH tersedia menurut pengguna, tetapi koneksi runner, port dan keys belum diverifikasi. Jangan menyatakan hosting sudah otomatis aktif sebelum uji nyata lulus. Workflow FTPS manual lama tetap tersedia sebagai alternatif; tidak memicu otomatis.
 

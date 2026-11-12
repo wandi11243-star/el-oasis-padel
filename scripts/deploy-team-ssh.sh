@@ -36,8 +36,8 @@ oasis_remote_script() {
     { printf "set -- '%s'\n" "$oasis_release_id"; cat "$1"; } | ssh "${oasis_ssh_args[@]}" "$oasis_remote" 'bash -s'
 }
 oasis_remote_script scripts/prepare-team-ssh.sh
-printf -v oasis_rsh '%q ' ssh "${oasis_ssh_args[@]}"
-rsync -rlt --safe-links --no-perms --no-owner --no-group -e "$oasis_rsh" dist/team-release/ "$oasis_remote:$oasis_stage/"
+oasis_scp_args=(-P "$SSH_PORT" "${oasis_ssh_args[@]:2}")
+scp -r "${oasis_scp_args[@]}" dist/team-release/private dist/team-release/public dist/team-release/release.json "$oasis_remote:$oasis_stage/"
 oasis_remote_script scripts/activate-team-ssh.sh
 
 curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 30 -o /dev/null https://team.eloasispadel.com/login

@@ -25,9 +25,9 @@ fi
 trap 'echo "Aktivasi gagal. Maintenance dipertahankan; periksa log workflow sebelum membuka aplikasi." >&2' ERR
 php artisan down
 php artisan optimize:clear
-# No --delete: runtime, environment, uploads and existing assets are retained.
-rsync -rlt --safe-links --no-perms --no-owner --no-group --exclude=/storage/ --exclude=/bootstrap/cache/ "$oasis_stage/private/" "$oasis_app/"
-rsync -rlt --safe-links --no-perms --no-owner --no-group "$oasis_stage/public/" "$oasis_public/"
+# Copy the validated release without deleting persistent files or old assets.
+cp -R "$oasis_stage/private/." "$oasis_app/"
+cp -R "$oasis_stage/public/." "$oasis_public/"
 php artisan migrate --force
 php artisan optimize
 php artisan up
