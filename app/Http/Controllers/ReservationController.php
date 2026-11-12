@@ -51,7 +51,7 @@ class ReservationController extends Controller
         $date = CarbonImmutable::parse($request->string('date')->toString() ?: today()->toDateString());
         $period = $request->string('period')->toString() ?: 'daily';
         $view = $request->string('view')->toString() ?: 'grid';
-        $data = $schedule->load($date, $period, $view);
+        $data = $schedule->load($date, $period, $view, (bool) $request->user()?->can('reservation.update'));
         $rows = $data['reservations'];
         unset($data['reservations']);
 

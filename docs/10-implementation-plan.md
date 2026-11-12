@@ -1,5 +1,7 @@
 # 10 — Implementation Plan & Serah Terima (Handoff)
 
+> **F6-04 preview lokal:** jadwal timeline harian, jam/garis WIB, fase 15 menit dan draf WhatsApp manual (BR-19/ADR-049). Service server menghasilkan interval/tautan, polling 30 detik dijeda saat form. Kode belum di-merge/deploy: pengguna ingin mencoba lokal terlebih dahulu. Baseline 450 Pest/2848 assertions; setelah perubahan 460 Pest/2930 assertions, 18 Vitest, PHPStan level 7 = 0 dan lint/types/build bersih; smoke enam mode serta jam/status/WA/mobile lulus. Demo tetap http://127.0.0.1:8001, data contoh Juni 2026.
+
 > Pilihan deploy terbaru: pengguna meminta PR, merge, lalu website otomatis berubah tanpa ZIP. F6-03 memakai workflow deploy-team-auto.yml dan SSH/SCP; lihat [docs/17](17-auto-deployment.md). Public key Authorized; fingerprint dicocokkan dengan Terminal cPanel, SSH/SFTP lokal berhasil (PHP 8.4.27, cp dan flock tersedia). Lima secrets SSH dipasang; pemeriksaan SSH/SFTP/runtime/folder dari GitHub runner lulus (43238902794) tanpa mutasi. PR #2 sudah di-merge, deploy pertama 43240205598 dibatalkan pada transfer staging SCP karena terlalu lambat; belum aktivasi. Perbaikan memakai streaming tar langsung lewat SSH (tanpa file arsip), diuji biner/checksum pada staging terpisah. Menunggu PR perbaikan dan deploy ulang. rsync tidak tersedia, tidak diperlukan. Jangan menganggap otomatisasi siap sebelum uji nyata lulus. Cron rutin tetap ditunda.
 
 > Dokumen ini untuk **agent AI / developer yang melanjutkan proyek**. Baca ini dulu, lalu dokumen 00–09 sesuai kebutuhan.

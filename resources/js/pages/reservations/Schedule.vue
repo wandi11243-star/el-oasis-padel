@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, usePoll } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight, LayoutGrid, List, Plus } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { provideScheduleClock } from '@/composables/useScheduleClock';
+import type { ScheduleLive } from '@/lib/schedule-live';
 import type { CourtBlockRow } from '@/types/court-block';
 import PageHeader from '@/components/app/PageHeader.vue';
 import ReservationActionDialogs from '@/components/app/reservations/ReservationActionDialogs.vue';
 import ReservationFormSheet from '@/components/app/reservations/ReservationFormSheet.vue';
-import ScheduleGrid from '@/components/app/reservations/ScheduleGrid.vue';
+import ScheduleGrid from '@/components/app/reservations/ScheduleTimeline.vue';
 import ScheduleCalendar from '@/components/app/reservations/ScheduleCalendar.vue';
 import ScheduleTable from '@/components/app/reservations/ScheduleTable.vue';
 import type {
@@ -45,7 +47,21 @@ const props = defineProps<{
         occupancy: number;
     };
     can: ReservationAbilities;
+    live: ScheduleLive;
 }>();
+
+const clock = provideScheduleClock(() => props.live);
+const clockLabel = computed(() =>
+    new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+    })
+        .format(clock.now.value)
+        .replaceAll('.', ':'),
+);
 
 defineOptions({
     layout: {
@@ -109,6 +125,24 @@ function openEdit(r: ReservationRow): void {
 
 // Dialog aksi
 const action = ref<ReservationAction>(null);
+const polling = usePoll(30000, {
+    only: [
+        'reservations',
+        'tableReservations',
+        'blocks',
+        'summary',
+        'live',
+        'days',
+        'today',
+    ],
+});
+watch(
+    () => sheetOpen.value || action.value !== null,
+    (editing) => {
+        if (editing) polling.stop();
+        else polling.start();
+    },
+);
 
 function onAction(type: 'pay' | 'cancel' | 'delete', r: ReservationRow): void {
     sheetOpen.value = false;
@@ -133,6 +167,25 @@ function onAction(type: 'pay' | 'cancel' | 'delete', r: ReservationRow): void {
                 <Plus /> Booking baru
             </Button>
         </PageHeader>
+
+        <div
+            class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3"
+            data-test="schedule-live-clock"
+        >
+            <div>
+                <p class="text-xs font-medium text-muted-foreground">
+                    Waktu sekarang · WIB
+                </p>
+                <time class="text-2xl font-bold tracking-wide tabular-nums">{{
+                    clockLabel
+                }}</time>
+            </div>
+            <p class="max-w-lg text-xs text-muted-foreground">
+                Penanda muncul 15 menit sebelum mulai/selesai. Data diperbarui
+                tiap 30 detik, dijeda saat form dibuka. Tombol WhatsApp membuka
+                draf chat; staf tetap menekan Kirim.
+            </p>
+        </div>
 
         <div
             class="min-w-0 rounded-xl bg-card p-4 shadow-sm md:p-5"

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ScheduleLiveBadge from './ScheduleLiveBadge.vue';
+import ScheduleContact from './ScheduleContact.vue';
 import { useForm } from '@inertiajs/vue3';
 import { Ban, Trash2, Wallet } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
@@ -183,6 +185,15 @@ const selectClass =
                     Harga dihitung otomatis dari tarif di Pengaturan.
                 </SheetDescription>
             </SheetHeader>
+
+            <div
+                v-if="reservation"
+                class="flex flex-wrap items-center gap-2 px-4 pb-3"
+            >
+                <ScheduleLiveBadge
+                    :reservation-id="reservation.id"
+                /><ScheduleContact :reservation-id="reservation.id" />
+            </div>
 
             <form class="grid gap-4 px-4 pb-6" @submit.prevent="submit">
                 <fieldset

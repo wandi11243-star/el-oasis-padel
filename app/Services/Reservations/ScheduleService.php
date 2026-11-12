@@ -19,6 +19,7 @@ final class ScheduleService
     public function __construct(
         private readonly PeriodResolver $periods,
         private readonly MetricsService $metrics,
+        private readonly ScheduleLiveService $live,
     ) {}
 
     /**
@@ -26,10 +27,10 @@ final class ScheduleService
      *     range: array<string, string>, days: list<array<string, mixed>>,
      *     reservations: Collection<int, Reservation>|LengthAwarePaginator<int, Reservation>,
      *     blocks: Collection<int, CourtBlock>, summary: array<string, int|float>,
-     *     isWeekend: bool, today: string
+     *     isWeekend: bool, today: string, live: array<string, mixed>
      * }
      */
-    public function load(CarbonImmutable $date, string $type, string $view): array
+    public function load(CarbonImmutable $date, string $type, string $view, bool $canFollowUp = false): array
     {
         $period = $this->periods->resolve($type, $date->toDateString(), null, null);
         $bounds = [$period->start->toDateString(), $period->end->toDateString()];
@@ -63,7 +64,10 @@ final class ScheduleService
             ];
         }
 
+        $rows = $view === 'table' ? $query->paginate(25)->withQueryString() : $query->get();
+
         return [
+            'live' => $this->live->snapshot($rows instanceof LengthAwarePaginator ? $rows->items() : $rows, $date, $canFollowUp),
             'range' => [
                 'type' => $type, 'label' => $period->label,
                 'start_date' => $bounds[0], 'end_date' => $bounds[1],
@@ -79,7 +83,7 @@ final class ScheduleService
                 },
             ],
             'days' => $days,
-            'reservations' => $view === 'table' ? $query->paginate(25)->withQueryString() : $query->get(),
+            'reservations' => $rows,
             'blocks' => $blocks,
             'summary' => $this->metrics->operations($period),
             'isWeekend' => $date->isWeekend() || $holidays->has($date->toDateString()),

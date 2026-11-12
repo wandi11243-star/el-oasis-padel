@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import ScheduleLiveBadge from './ScheduleLiveBadge.vue';
+import ScheduleContact from './ScheduleContact.vue';
 import { Button } from '@/components/ui/button';
 import { formatHour } from '@/lib/format';
 import type { CourtBlockRow } from '@/types/court-block';
@@ -161,6 +163,17 @@ const color = (booking: ReservationRow) =>
                                             : 'Belum lunas'
                                     }}</span>
                                 </button>
+                                <div
+                                    v-if="entry.kind === 'booking'"
+                                    class="space-y-1 rounded border bg-card p-1.5"
+                                >
+                                    <ScheduleLiveBadge
+                                        :reservation-id="entry.value.id"
+                                    />
+                                    <ScheduleContact
+                                        :reservation-id="entry.value.id"
+                                    />
+                                </div>
                             </template>
                             <Button
                                 v-if="canCreate"
@@ -254,6 +267,10 @@ const color = (booking: ReservationRow) =>
                             <span class="block truncate">{{
                                 booking.customer_name
                             }}</span>
+                            <ScheduleLiveBadge
+                                :reservation-id="booking.id"
+                                compact
+                            />
                         </button>
                         <button
                             v-if="day.blocks"

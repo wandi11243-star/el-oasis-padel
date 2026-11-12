@@ -10,6 +10,8 @@ import { formatDate, formatHour } from '@/lib/format';
 import type { Paginated } from '@/types';
 import type { CourtBlockRow } from '@/types/court-block';
 import type { CourtOption, ReservationRow } from './types';
+import ScheduleLiveBadge from './ScheduleLiveBadge.vue';
+import ScheduleContact from './ScheduleContact.vue';
 
 const props = defineProps<{
     reservations: Paginated<ReservationRow>;
@@ -28,6 +30,16 @@ const columns: ColumnDef<ReservationRow, unknown>[] = [
     },
     { header: 'Pelanggan', accessorKey: 'customer_name' },
     { header: 'Kode', accessorKey: 'code' },
+    {
+        header: 'Waktu sesi',
+        cell: ({ row }) =>
+            h(ScheduleLiveBadge, { reservationId: row.original.id }),
+    },
+    {
+        header: 'Follow-up',
+        cell: ({ row }) =>
+            h(ScheduleContact, { reservationId: row.original.id }),
+    },
     {
         header: 'Total',
         cell: ({ row }) => h(MoneyText, { value: row.original.total_amount }),

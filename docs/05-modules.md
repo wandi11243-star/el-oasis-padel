@@ -43,6 +43,9 @@ F3-02: panel BEP & ROI bergradien gelap menampilkan investasi, akumulasi/rata-ra
 
 ## M2 — Reservasi
 
+Jadwal harian memakai timeline kartu per lapangan, garis waktu sekarang dan jam WIB berjalan. Semua periode/tampilan menampilkan fase sesi dan countdown (BR-19); WhatsApp manual tersedia pada kartu/tabel/detail sesuai permission dan nomor pelanggan. Weekly/monthly tetap mempertahankan navigasi yang ada. Tidak ada drag/drop pemindahan jadwal atau pengiriman WhatsApp otomatis.
+
+
 | Route                       | Method                                        | Fungsi                                                                                         |
 | --------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | reservations.schedule       | GET `/reservations/schedule?date=&period=&view=` | Jadwal Hari/Minggu/Bulan, tampilan Lapangan/Tabel + form booking (Sheet/Dialog) |
