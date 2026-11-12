@@ -37,6 +37,7 @@ Dokumen perencanaan ada di [docs/](docs/). Mulai dari [docs/README.md](docs/READ
 8. Jangan ubah file di `resources/js/components/ui/` (hasil generate shadcn-vue) kecuali untuk tema; buat komponen domain di `resources/js/components/app/`.
 9. Setiap task selesai: centang di [docs/07-roadmap.md](docs/07-roadmap.md). Keputusan baru: catat di [docs/09-decisions.md](docs/09-decisions.md).
 10. Tulis/perbarui test Pest untuk setiap aturan di [docs/04-business-rules.md](docs/04-business-rules.md) yang disentuh.
+11. **Alur Git (pilihan pengguna):** buat branch per task dan Pull Request untuk review pengguna. Jangan push langsung ke `main`, merge PR, atau mengaktifkan auto-merge tanpa instruksi eksplisit pengguna. Selesaikan pemeriksaan yang relevan, push branch, lalu berikan tautan PR dan hasil CI; pengguna melakukan merge. Merge tidak otomatis men-deploy hosting. Detail [docs/16-git-workflow.md](docs/16-git-workflow.md).
 
 ## Perintah
 
