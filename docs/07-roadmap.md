@@ -1,0 +1,80 @@
+# 07 — Roadmap & Checklist
+
+Centang `[x]` saat task selesai (kode + test + dokumen diperbarui). Setiap task merujuk modul (M) di [05](05-modules.md) dan aturan (BR) di [04](04-business-rules.md).
+
+## Fase 0 — Fondasi
+
+- [x] **F0-01** Install environment: Laravel Herd/Laragon (PHP 8.3+, Composer, MySQL/MariaDB). Node 24 sudah ada.
+- [x] **F0-02** `laravel new` dengan **Vue starter kit**, init Git, `.env` (`APP_TIMEZONE=Asia/Jakarta`, `APP_LOCALE=id`, MySQL). Catat isi starter kit di [01](01-tech-stack.md).
+- [x] **F0-03** Install package backend (permission, activitylog, settings, laravel-data, typescript-transformer, excel, dompdf, backup) & frontend (vue-chartjs, chart.js, @tanstack/vue-table, date-fns, komponen shadcn-vue yang dibutuhkan).
+- [x] **F0-04** Larastan, Pint, Pest, ESLint/Prettier; skrip `composer run dev`; isi bagian "Perintah" di CLAUDE.md.
+- [x] **F0-05** Matikan registrasi publik; tambah `phone`, `is_active`, `last_login_at` di users; tolak login user nonaktif. _(64 test lolos di MySQL 8.4)_
+- [x] **F0-06** Permission seeder (dengan `group` & `label`) + 5 peran sistem (`is_system`) sesuai §02, `Gate::before` owner, shared props `auth.permissions`, `usePermission()`. Semua pengecekan via permission, bukan nama peran (ADR-014). _(64 test lolos di MySQL 8.4)_
+- [x] **F0-07** Tema warna prototype (§06), layout sidebar + navigasi berbasis izin, halaman login bergaya prototype. _(disetujui owner 2026-11-11: font Plus Jakarta Sans, logo resmi, menu lengkap)_
+- [x] **UI-01** Area utama selalu terang, sidebar mempertahankan gradien gelap (permintaan pengguna 2026-11-11, ADR-028).
+- [x] **UI-02** Sidebar menandai halaman aktif secara tepat; Jadwal Lapangan dan Reservasi tidak terpilih bersamaan (diverifikasi di browser lokal).
+- [x] **F0-08** Komponen dasar: PageHeader, KpiCard, StatusBadge, MoneyInput, MoneyText, EmptyState, ConfirmDialog, DataTable, toast flash; `lib/format.ts` (BR-80, BR-81) + test unit-nya.
+- [x] **F0-09** Semua Enum (§03) + shared `enums` + generate tipe TS.
+- [x] **F0-10** Activity log dasar (login/logout) + halaman M13 sederhana. _(64 test lolos di MySQL 8.4)_
+
+## Fase 1 — MVP Operasional
+
+- [x] **F1-01** `ClubSettings` + migration settings default (§00 profil klub).
+- [x] **F1-02** Courts, price_slots, holidays, transaction_categories (+ seeder) & halaman Pengaturan tab Operasional/Lapangan/Tarif/Hari Libur/Kategori (M11) + validasi slot tarif.
+- [x] **F1-03** `PricingService` (BR-01..06) + unit test.
+- [x] **F1-04** `AvailabilityService` + `reservation_slots` unique (BR-10..13) + test konkurensi.
+- [x] **F1-05** Customers (M3) + `customers.search` + CustomerCombobox.
+- [x] **F1-06** `FinancePostingService` + trait `HasFinancialPostings` (BR-30) + test.
+- [x] **F1-07** Reservasi: Create/Update/Cancel/Payment/Refund actions (BR-20..23), posting omset dua mode `full`/`paid` (BR-31) + job resync saat ganti mode (BR-31a), endpoint quote (BR-07).
+- [x] **F1-08** Halaman Jadwal (ScheduleGrid + ReservationForm + PriceQuoteBox + ConflictAlert) & Daftar Reservasi (M2). _(smoke test server lolos; menunggu cek visual owner)_
+- [x] **F1-09** Keuangan: Pendapatan & Pengeluaran manual (M8, BR-37).
+- [x] **F1-10** Dashboard v1: PeriodResolver, KPI, tren, okupansi (BR-50..58).
+- [x] **F1-11** Kelola User (M12).
+- [x] **F1-11b** Halaman Peran & Izin: buat/duplikat/edit/hapus peran custom, checklist permission per modul, reset peran sistem (M12b, ADR-014).
+- [x] **F1-12** Activity log untuk semua mutasi Fase 1.
+
+## Fase 2 — Modul Lengkap
+
+- [x] **F2-01** Coach (M4, BR-45..47) + upload foto.
+- [x] **F2-02** Sesi coach + auto-posting (BR-14, BR-32) + reservasi lapangan otomatis (BR-15).
+- [x] **F2-03** Role coach: akun terhubung, scope sesi sendiri, tandai selesai.
+- [x] **F2-04** Event & Turnamen + posting (M5, BR-33, BR-38).
+- [x] **F2-05** Promo & Partner + posting (M6, BR-34).
+- [x] **F2-06** Member + membership_periods + perpanjang (M7, BR-35, BR-40..42).
+- [x] **F2-07** Karyawan + payroll anti dobel (M9, BR-36).
+- [x] **F2-08** Court blocks (blokir lapangan) di jadwal & okupansi.
+- [x] **F2-09** Booking berulang mingguan (`recurring_group`), dengan laporan tanggal yang bentrok.
+- [x] **F2-10** Check-in / no-show reservasi.
+
+## Fase 3 — Investor & Laporan
+
+- [x] **F3-01** Dashboard lengkap: donut omset & pengeluaran, sumber booking, pendapatan lain, event mendatang, promo aktif (BR-59..61), deferred props, izin `dashboard.view-financials`.
+- [x] **F3-02** `BreakEvenService` + BreakEvenPanel (BR-70..75).
+- [x] **F3-03** Export Excel multi-sheet (M10) via queue.
+- [x] **F3-04** Laporan PDF bulanan investor.
+- [x] **F3-05** Backup terjadwal (spatie/laravel-backup) + scheduler.
+- [x] **F3-06** Importer data prototype `eloasis:import-legacy` (M14).
+- [x] **F3-07** DemoDataSeeder (M15) + test paritas angka dashboard.
+- [x] **F3-08** Notifikasi in-app: member akan habis (H-3), booking DP belum lunas di hari main.
+
+## Fase 4 — Pengembangan (opsional, butuh keputusan)
+
+- [ ] **F4-01** Portal booking pelanggan (role `player`, lihat slot kosong, pesan).
+- [ ] **F4-02** Payment gateway Midtrans/Xendit (QRIS/VA) + webhook.
+- [ ] **F4-03** Notifikasi WhatsApp (konfirmasi, pengingat H-1, member habis).
+- [ ] **F4-04** Open match / Americano + split payment.
+- [ ] **F4-05** Paket jam & saldo member.
+- [ ] **F4-06** POS kiosk & pro shop dengan stok.
+- [ ] **F4-07** Pendaftaran event per peserta/tim.
+- [ ] **F4-08** Multi cabang (`branch_id`).
+
+## Fase 5 — Deploy (shared hosting Rumahweb, ADR-017)
+
+- [ ] **F5-01** Cek paket Rumahweb: versi PHP (≥ yang dibutuhkan Laravel), ekstensi, akses SSH/Terminal cPanel, Git Version Control, versi MySQL/MariaDB, batas memori. Catat hasil di [01](01-tech-stack.md).
+- [ ] **F5-02** Buat database & user MySQL di cPanel, akun email SMTP, root subdomain `team.eloasispadel.com` ke `public_html/team.eloasispadel.com` (source privat `eloasis-team`), SSL (AutoSSL/Let's Encrypt).
+- [ ] **F5-03** Pipeline deploy manual GitHub Actions → gerbang kualitas → vendor production + build → artifact/unggah FTPS tanpa menghapus file persisten. Workflow dan [panduan tanpa Terminal](15-manual-deployment.md) sudah disiapkan; migrasi/optimize via cron sementara atau dukungan hosting, belum diverifikasi remote. Mengikuti pilihan pengguna, tidak mensyaratkan deploy.sh/SSH.
+- [ ] **F5-04** Cron cPanel tiap menit `php artisan schedule:run` (menjalankan queue & backup); verifikasi job export & resync berjalan.
+- [ ] **F5-05** Backup harian + uji restore.
+- [ ] **F5-06** Import data riil dari prototype, verifikasi angka bersama owner, buat akun semua user.
+
+Progres 2026-11-12: pengguna sudah membuat subdomain/root, SSL Let's Encrypt, database/user dan folder privat/.env melalui cPanel. PHP 8.4 dipertahankan (ADR-042). CI matrix 8.3/8.4 dan deploy 8.4 disiapkan; belum ada repository GitHub sehingga belum dijalankan. F5-01 masih menunggu ekstensi/CLI/memori/DB version; F5-02 masih menunggu SMTP dan uji konfigurasi nyata. Checkbox tetap terbuka sampai hasil lengkap terbukti.

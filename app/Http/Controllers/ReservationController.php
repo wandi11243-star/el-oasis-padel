@@ -1,0 +1,269 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\Reservations\CancelReservation;
+use App\Actions\Reservations\CreateRecurringReservations;
+use App\Actions\Reservations\CreateReservation;
+use App\Actions\Reservations\DeleteReservation;
+use App\Actions\Reservations\RecordReservationPayment;
+use App\Actions\Reservations\SetAttendance;
+use App\Actions\Reservations\UpdateReservation;
+use App\Enums\Attendance;
+use App\Enums\PaymentMethod;
+use App\Enums\ReservationStatus;
+use App\Http\Presenters\ReservationPresenter;
+use App\Http\Requests\Reservations\ReservationRequest;
+use App\Http\Requests\Reservations\StoreRecurringReservationsRequest;
+use App\Http\Requests\Reservations\StoreReservationRequest;
+use App\Models\Court;
+use App\Models\CourtBlock;
+use App\Models\Reservation;
+use App\Models\User;
+use App\Services\AvailabilityService;
+use App\Services\Dashboard\MetricsService;
+use App\Services\Dashboard\PeriodResolver;
+use App\Services\PricingService;
+use App\Settings\ClubSettings;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * M2 — Reservasi. Controller tipis: validasi → Action → redirect/flash.
+ */
+class ReservationController extends Controller
+{
+    /** Halaman Jadwal Lapangan (grid jam × lapangan). */
+    public function schedule(Request $request, ClubSettings $settings, PricingService $pricing, MetricsService $metrics, PeriodResolver $periods): Response
+    {
+        $request->validate(['date' => ['nullable', 'date_format:Y-m-d']]);
+        $date = CarbonImmutable::parse($request->string('date')->toString() ?: today()->toDateString());
+
+        $reservations = Reservation::query()
+            ->with(['court', 'customer'])
+            ->whereDate('date', $date->toDateString())
+            ->orderBy('start_hour')
+            ->get();
+
+        return Inertia::render('reservations/Schedule', [
+            'summary' => $metrics->operations($periods->resolve('daily', $date->toDateString(), null, null)),
+            'blocks' => CourtBlock::query()->whereDate('date', $date->toDateString())->orderBy('start_hour')->get()
+                ->map(fn (CourtBlock $block): array => [
+                    'id' => $block->id, 'court_id' => $block->court_id, 'date' => $block->date->toDateString(),
+                    'start_hour' => $block->start_hour, 'end_hour' => $block->end_hour, 'reason' => $block->reason,
+                ]),
+            'date' => $date->toDateString(),
+            'isWeekend' => $pricing->isWeekend($date),
+            'courts' => Court::query()->active()->ordered()->get(['id', 'name']),
+            'openHour' => $settings->open_hour,
+            'closeHour' => $settings->close_hour,
+            'reservations' => $reservations->map(ReservationPresenter::row(...)),
+            'can' => $this->abilities($request),
+        ]);
+    }
+
+    /** Daftar booking (per tanggal / per bulan / semua). */
+    public function index(Request $request): Response
+    {
+        $filters = $request->validate([
+            'mode' => ['nullable', Rule::in(['date', 'month', 'all'])],
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'month' => ['nullable', 'date_format:Y-m'],
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::enum(ReservationStatus::class)],
+        ]);
+
+        $filters['mode'] ??= 'date';
+        $filters['date'] ??= today()->toDateString();
+        $filters['month'] ??= today()->format('Y-m');
+
+        $query = Reservation::query()
+            ->when($filters['mode'] === 'date', fn ($q) => $q->whereDate('date', $filters['date']))
+            ->when($filters['mode'] === 'month', fn ($q) => $q
+                ->whereYear('date', (int) substr($filters['month'], 0, 4))
+                ->whereMonth('date', (int) substr($filters['month'], 5, 2)))
+            ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w
+                ->where('customer_name', 'like', "%{$term}%")
+                ->orWhere('code', 'like', "%{$term}%")))
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status));
+
+        $summary = (clone $query)->toBase()
+            ->selectRaw('COUNT(*) as count')
+            ->selectRaw('COALESCE(SUM(CASE WHEN status != ? THEN total_amount ELSE 0 END), 0) as revenue', [ReservationStatus::Cancelled->value])
+            ->first();
+
+        $reservations = $query->with(['court', 'customer'])
+            ->orderBy('date')->orderBy('start_hour')->orderBy('court_id')
+            ->paginate(25)->withQueryString()
+            ->through(ReservationPresenter::row(...));
+
+        return Inertia::render('reservations/Index', [
+            'reservations' => $reservations,
+            'filters' => $filters,
+            'summary' => ['count' => (int) ($summary->count ?? 0), 'revenue' => (int) ($summary->revenue ?? 0)],
+            'courts' => Court::query()->active()->ordered()->get(['id', 'name']),
+            'can' => $this->abilities($request),
+        ]);
+    }
+
+    /** BR-07: preview harga + cek bentrok (JSON, dipanggil saat form diisi). */
+    public function quote(Request $request, PricingService $pricing, AvailabilityService $availability): JsonResponse
+    {
+        $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+            'court_id' => ['required', 'integer'],
+            'start_hour' => ['required', 'integer', 'between:0,23'],
+            'duration_hours' => ['required', 'integer', 'between:1,4'],
+            'racket_qty' => ['nullable', 'integer', 'between:0,12'],
+            'discount_amount' => ['nullable', 'integer', 'min:0'],
+            'except_id' => ['nullable', 'integer'],
+        ]);
+
+        // Query string selalu string → konversi eksplisit (strict_types).
+        $date = CarbonImmutable::parse($request->string('date')->toString());
+        $start = $request->integer('start_hour');
+        $duration = $request->integer('duration_hours');
+
+        $availability->assertWithinOperatingHours($start, $duration);
+
+        $quote = $pricing->quote($date, $start, $duration, $request->integer('racket_qty'), $request->integer('discount_amount'));
+
+        return response()->json([
+            ...$quote->toArray(),
+            'has_conflict' => $availability->hasCourtConflict(
+                $date,
+                $request->integer('court_id'),
+                $start,
+                $duration,
+                $request->filled('except_id') ? $request->integer('except_id') : null,
+            ),
+        ]);
+    }
+
+    public function store(StoreReservationRequest $request, CreateReservation $action): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $reservation = $action->handle($request->storePayload(), $user);
+
+        return $this->toast(__('Booking :code tersimpan — Rp :total', [
+            'code' => $reservation->code,
+            'total' => number_format($reservation->total_amount, 0, ',', '.'),
+        ]));
+    }
+
+    public function storeRecurring(StoreRecurringReservationsRequest $request, CreateRecurringReservations $action): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $result = $action->handle($request->storePayload(), $request->integer('weeks'), $user);
+        Inertia::flash('recurring_reservations', $result->toArray());
+        Inertia::flash('toast', [
+            'type' => $result->skipped === [] ? 'success' : 'warning',
+            'message' => sprintf('Booking berulang: %d dibuat, %d tanggal dilewati.', count($result->created), count($result->skipped)),
+        ]);
+
+        return back();
+    }
+
+    public function update(ReservationRequest $request, Reservation $reservation, UpdateReservation $action): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $action->handle($reservation, $request->payload(), $user);
+
+        return $this->toast(__('Booking :code diperbarui.', ['code' => $reservation->code]));
+    }
+
+    public function attendance(Request $request, Reservation $reservation, SetAttendance $action): RedirectResponse
+    {
+        $request->validate(['attendance' => ['present', 'nullable', Rule::enum(Attendance::class)]], [], ['attendance' => 'kehadiran']);
+        /** @var User $user */
+        $user = $request->user();
+        $action->handle($reservation, $request->enum('attendance', Attendance::class), $user);
+
+        return $this->toast(__('Kehadiran booking :code diperbarui.', ['code' => $reservation->code]));
+    }
+
+    public function payments(Reservation $reservation): JsonResponse
+    {
+        return response()->json(
+            $reservation->payments()->with('receiver')->orderBy('paid_at')->get()
+                ->map(ReservationPresenter::payment(...)),
+        );
+    }
+
+    public function storePayment(Request $request, Reservation $reservation, RecordReservationPayment $action): RedirectResponse
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'integer', 'min:1'],
+            'method' => ['required', Rule::enum(PaymentMethod::class)],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        $reservation = $action->handle($reservation, $data['amount'], PaymentMethod::from($data['method']), $user, $data['notes'] ?? null);
+
+        return $this->toast(__('Pembayaran tercatat — :status.', ['status' => $reservation->status->label()]));
+    }
+
+    public function cancel(Request $request, Reservation $reservation, CancelReservation $action): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+            'refund_amount' => ['required', 'integer', 'min:0'],
+            'refund_method' => ['nullable', Rule::enum(PaymentMethod::class)],
+        ], [], ['reason' => 'alasan', 'refund_amount' => 'nominal pengembalian']);
+
+        /** @var User $user */
+        $user = $request->user();
+        $action->handle(
+            $reservation,
+            $data['reason'],
+            $data['refund_amount'],
+            $user,
+            PaymentMethod::from($data['refund_method'] ?? PaymentMethod::Cash->value),
+        );
+
+        return $this->toast(__('Booking :code dibatalkan.', ['code' => $reservation->code]), 'info');
+    }
+
+    public function destroy(Request $request, Reservation $reservation, DeleteReservation $action): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $action->handle($reservation, $user);
+
+        return $this->toast(__('Booking :code dihapus.', ['code' => $reservation->code]), 'info');
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    private function abilities(Request $request): array
+    {
+        $user = $request->user();
+
+        return [
+            'create' => (bool) $user?->can('reservation.create'),
+            'update' => (bool) $user?->can('reservation.update'),
+            'cancel' => (bool) $user?->can('reservation.cancel'),
+            'delete' => (bool) $user?->can('reservation.delete'),
+        ];
+    }
+
+    private function toast(string $message, string $type = 'success'): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => $type, 'message' => $message]);
+
+        return back();
+    }
+}

@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Services\Deployment\FtpsReleaseUploader;
+use App\Services\Deployment\ReleaseBuilder;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Process\Process;
+
+function deploymentFixture(): string
+{
+    Storage::fake('deployment');
+    $disk = Storage::disk('deployment');
+    foreach ([
+        'vendor/autoload.php' => '<?php',
+        'vendor/composer/installed.json' => '{"dev":false,"packages":[]}',
+        'public/build/manifest.json' => '{}',
+        'public/index.php' => '<?php',
+        'public/.htaccess' => 'RewriteEngine On',
+        'public/uploads/photo.jpg' => 'persistent upload',
+        'public/hot' => 'http://localhost:5173',
+        'bootstrap/cache/config.php' => 'secret cache',
+        'storage/logs/laravel.log' => 'private log',
+        '.env' => 'APP_KEY=secret',
+        '.env.demo' => 'DB_PASSWORD=secret',
+        'database/migrations/example.php' => '<?php',
+        'database/backup.sql' => 'private database',
+        'artisan' => '<?php',
+        'composer.json' => '{}',
+        'composer.lock' => '{}',
+    ] as $path => $contents) {
+        $disk->put('project/'.$path, $contents);
+    }
+
+    return $disk->path('project');
+}
+
+it('packages only production files and preserves the source data', function (): void {
+    $project = deploymentFixture();
+    $output = $project.'/dist/release';
+    (new ReleaseBuilder)->build($project, $output);
+
+    $files = (new FtpsReleaseUploader)->validate($output);
+    expect($files)->toContain('public/.htaccess', 'private/database/migrations/example.php')
+        ->not->toContain('public/hot', 'public/uploads/photo.jpg', 'private/database/backup.sql', 'private/.env', 'private/bootstrap/cache/config.php');
+    expect(file_get_contents($output.'/public/index.php'))->toContain("dirname(__DIR__, 2).'/eloasis-team'");
+    expect(is_dir($output.'/private/storage/framework/views'))->toBeTrue();
+    expect(file_get_contents($project.'/.env'))->toBe('APP_KEY=secret');
+    expect(file_get_contents($project.'/public/uploads/photo.jpg'))->toBe('persistent upload');
+    $zip = new ZipArchive;
+    expect($zip->open($output.'.zip'))->toBeTrue();
+    expect($zip->locateName('public/.htaccess'))->not->toBeFalse();
+    expect($zip->locateName('private/.env'))->toBeFalse();
+    $zip->close();
+    expect(fn () => (new ReleaseBuilder)->build($project, $output))->toThrow(RuntimeException::class);
+});
+
+it('rejects development dependencies and output outside the build directory', function (): void {
+    $project = deploymentFixture();
+    expect(fn () => (new ReleaseBuilder)->build($project, $project.'/public/release'))->toThrow(RuntimeException::class);
+    file_put_contents($project.'/vendor/composer/installed.json', '{"dev":true}');
+    expect(fn () => (new ReleaseBuilder)->build($project, $project.'/dist/release'))->toThrow(RuntimeException::class);
+});
+
+it('rejects changed files extra secrets and unsafe manifest paths before connecting', function (): void {
+    $project = deploymentFixture();
+    $output = $project.'/dist/release';
+    (new ReleaseBuilder)->build($project, $output);
+    file_put_contents($output.'/public/index.php', 'tampered');
+    expect(fn () => (new FtpsReleaseUploader)->validate($output))->toThrow(RuntimeException::class);
+    $manifest = json_decode(file_get_contents($output.'/release.json'), true, flags: JSON_THROW_ON_ERROR);
+    $manifest['files']['public/index.php'] = hash_file('sha256', $output.'/public/index.php');
+    file_put_contents($output.'/release.json', json_encode($manifest, JSON_THROW_ON_ERROR));
+    file_put_contents($output.'/.env', 'secret');
+    expect(fn () => (new FtpsReleaseUploader)->validate($output))->toThrow(RuntimeException::class);
+    $manifest['files']['public/../../.env'] = 'invalid';
+    file_put_contents($output.'/release.json', json_encode($manifest, JSON_THROW_ON_ERROR));
+    expect(fn () => (new FtpsReleaseUploader)->upload($output, '', '', ''))->toThrow(RuntimeException::class);
+});
+
+it('uses the separate public root with fresh and cached configuration', function (): void {
+    Storage::fake('deployment-bootstrap');
+    $root = Storage::disk('deployment-bootstrap')->path('').DIRECTORY_SEPARATOR;
+    $public = $root.'web';
+    mkdir($public);
+    $environment = [
+        'APP_ENV' => 'testing', 'APP_PUBLIC_PATH' => $public,
+        'APP_CONFIG_CACHE' => str_replace(base_path().DIRECTORY_SEPARATOR, '', $root.'config.php'),
+    ];
+    $probe = <<<'PHP'
+    require 'vendor/autoload.php';
+    $app = require 'bootstrap/app.php';
+    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    echo json_encode([public_path(), config('filesystems.disks.public_uploads.root'), config('backup.backup.source.files.include'), config('backup.backup.source.files.relative_path')]);
+    PHP;
+    $fresh = new Process([PHP_BINARY, '-r', $probe], base_path(), $environment);
+    $fresh->mustRun();
+    $expected = [$public, $public.DIRECTORY_SEPARATOR.'uploads', [$public.DIRECTORY_SEPARATOR.'uploads'], dirname($public)];
+    expect(json_decode($fresh->getOutput(), true))->toBe($expected);
+    $cache = new Process([PHP_BINARY, 'artisan', 'config:cache'], base_path(), $environment);
+    $cache->mustRun();
+    $environment['APP_PUBLIC_PATH'] = false;
+    $cached = new Process([PHP_BINARY, '-r', $probe], base_path(), $environment);
+    $cached->mustRun();
+    expect(json_decode($cached->getOutput(), true))->toBe($expected);
+});

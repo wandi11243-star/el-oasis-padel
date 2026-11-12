@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Contracts\PostsToLedger;
+use App\Models\Concerns\HasFinancialPostings;
+use Carbon\CarbonImmutable;
+use Database\Factories\MembershipPeriodFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * @property int $id
+ * @property int $member_id
+ * @property CarbonImmutable $period_start
+ * @property CarbonImmutable $period_end
+ * @property int $amount
+ * @property string $kind
+ * @property bool $is_paid
+ * @property-read Member $member
+ */
+class MembershipPeriod extends Model implements PostsToLedger
+{
+    /** @use HasFactory<MembershipPeriodFactory> */
+    use HasFactory, HasFinancialPostings;
+
+    protected $fillable = ['member_id', 'period_start', 'period_end', 'amount', 'kind', 'is_paid', 'created_by'];
+
+    protected function casts(): array
+    {
+        return ['period_start' => 'immutable_date', 'period_end' => 'immutable_date', 'amount' => 'integer', 'is_paid' => 'boolean'];
+    }
+
+    /** @return BelongsTo<Member, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
+
+    public function financialSourceLabel(): string
+    {
+        return "Iuran member #{$this->member_id} · {$this->period_start->toDateString()}";
+    }
+}

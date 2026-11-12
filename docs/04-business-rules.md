@@ -1,0 +1,122 @@
+# 04 — Aturan Bisnis & Rumus
+
+Setiap aturan punya ID (`BR-xx`) agar bisa dirujuk dari task dan test. Rumus diambil dari prototype; perubahan dari prototype ditandai **[BARU]**.
+
+## Harga reservasi — `PricingService`
+
+- **BR-01 Slot jam.** Untuk jam `h`, slot = `price_slot` dengan `start_hour ≤ h < end_hour`. Jika tidak ada, pakai slot dengan `end_hour` terbesar (perilaku prototype).
+- **BR-02 Weekend.** Tanggal dianggap weekend jika Sabtu, Minggu, atau ada di `holidays` **[BARU]**.
+- **BR-03 Harga lapangan.** `court_amount = Σ (h = start .. start+durasi−1) harga(h)`, dengan `harga(h) = weekend ? weekend_price : weekday_price`. Booking yang melintasi slot (mis. 17:00 2 jam) dihitung per jam.
+- **BR-04 Raket.** `racket_amount = racket_qty × ClubSettings.racket_price`.
+- **BR-05 Total.** `total_amount = court_amount + racket_amount − discount_amount` (diskon tidak boleh > court + racket).
+- **BR-06 Snapshot.** Harga disimpan saat dibuat. Mengubah tarif tidak mengubah booking lama. Saat booking di-edit (tanggal/jam/durasi/lapangan/raket berubah), harga dihitung ulang.
+- **BR-07 Quote.** Frontend meminta preview harga ke `GET /reservations/quote` → `{court_amount, racket_amount, total_amount, slot_name, is_weekend, has_conflict}`. Teks preview: "Weekday · slot Sore → Sewa lapangan Rp 360.000 + raket Rp 70.000 = Rp 430.000".
+
+## Ketersediaan — `AvailabilityService`
+
+- **BR-10 Jam operasional.** `open_hour ≤ start_hour` dan `start_hour + duration ≤ close_hour`. Pesan: "Melebihi jam tutup (23:00)".
+- **BR-11 Bentrok lapangan.** Bentrok jika ada reservasi lain (status ≠ cancelled, id ≠ yang sedang diedit) di tanggal & lapangan sama dengan `start < r.start + r.dur && r.start < start + dur`. Juga bentrok dengan `court_blocks` **[BARU]**.
+- **BR-11a Blokir lapangan.** Blokir baru ditolak bila bertumpuk dengan booking aktif atau blokir lain pada tanggal dan lapangan sama (disetujui pengguna 2026-11-11). Jam mulai inklusif, jam selesai eksklusif; blokir yang hanya bersambung diperbolehkan. Jam bilangan bulat 0–24, mulai < selesai, dan alasan wajib. Reservasi batal tidak menghalangi blokir. Mutasi blokir membutuhkan `settings.operational` dan tercatat di log aktivitas.
+- **BR-12 Kunci DB [BARU].** Simpan reservasi di `DB::transaction`: hapus slot lama → insert `reservation_slots` per jam. Pelanggaran UNIQUE ditangkap (`UniqueConstraintViolationException`) → error validasi "Jadwal bentrok — pilih jam/lapangan lain".
+- **BR-13 Reservasi batal** tidak memblokir jadwal (slot dihapus) dan tidak dihitung omset/okupansi.
+- **BR-14 Bentrok coach.** Sesi coach bentrok jika coach sama, tanggal sama, status ≠ cancelled, dan rentang waktu (menit) overlap.
+- **BR-15 Sesi coach + lapangan [BARU].** Jika sesi coach memilih lapangan, sistem membuat reservasi lapangan terkait (`source = other`, catatan "Sesi coach {nama coach}", pelanggan = murid, durasi dibulatkan ke atas per jam). Sewa lapangan **ditagih terpisah dengan harga normal** BR-03 (ADR-008); reservasi dibuat berstatus DP dengan dibayar 0 sampai pelanggan membayar. Bentrok lapangan (BR-11/12) membatalkan penyimpanan sesi. Ubah jadwal/lapangan sesi → reservasi terkait ikut diperbarui. Batal sesi → reservasi terkait ikut batal.
+- **BR-16 Booking berulang mingguan.** Jumlah minggu 1–12 adalah total tanggal termasuk tanggal awal, selanjutnya berselisih 7 hari. Server membuat UUID `recurring_group` yang sama untuk semua booking dalam batch dan memanggil `CreateReservation` per tanggal agar harga, slot, posting, dan log mengikuti aturan biasa. Booking/blokir yang bentrok dilewati dan dikembalikan sebagai `skipped[{date, reason}]`; booking berhasil dikembalikan sebagai `created[]`. **Pembayaran awal hanya pada booking pertama yang berhasil dibuat**, meskipun tanggal awal dilewati; booking berikutnya memakai DP Rp 0 (disetujui pengguna 2026-11-11). Mode pengakuan omset BR-31 tetap berlaku. Validasi non-bentrok atau kegagalan tak terduga membatalkan seluruh batch; setiap konflik ditangani melalui savepoint sehingga tanggal valid tetap dapat dibuat. Tidak ada slot/pembayaran/posting untuk tanggal yang dilewati. Izin: `reservation.create`.
+- **BR-17 Kehadiran reservasi.** `SetAttendance` menerima `checked_in` (Hadir), `no_show` (Tidak Hadir), atau null untuk reset. Wajib `reservation.update`; reservasi batal ditolak di Action termasuk untuk Owner dan reset. Action mengunci dan membaca ulang reservasi; perubahan dicatat dengan aktor serta nilai sebelum/sesudah, permintaan nilai sama tidak menggandakan log. Kehadiran tidak mengubah slot, pembayaran, status pembayaran, harga, maupun buku besar. Jumlah no-show per pelanggan hanya mencakup reservasi non-batal dan non-terhapus; jika kemudian dibatalkan, kehadiran lama tetap disimpan sebagai riwayat tetapi tidak dihitung (disetujui pengguna 2026-11-11).
+
+## Status & pembayaran reservasi
+
+- **BR-20** Status `paid` jika `paid_amount ≥ total_amount`, `down_payment` jika belum, kecuali `cancelled`. Status dihitung ulang setiap ada pembayaran. `paid_amount = Σ payments.amount` (refund dicatat sebagai payment negatif bertipe refund).
+- **BR-21** Saat membuat reservasi, kasir memilih "Lunas" (otomatis buat 1 payment = total) atau "DP" (isi nominal DP, boleh 0).
+- **BR-22** Pembayaran boleh **bertahap, berapa kali pun** (DP → cicilan → pelunasan); setiap pembayaran = 1 record `payments`. Total pembayaran tidak boleh melebihi `total_amount`.
+- **BR-23 Pembatalan dengan pembayaran [BARU, ADR-015].** Jika `paid_amount > 0`, dialog batal meminta pilihan: **Dikembalikan** (buat payment refund negatif sebesar yang dikembalikan; boleh sebagian) atau **Hangus**. Kolom `forfeited_amount` = sisa dana yang tidak dikembalikan. Default pilihan: Dikembalikan.
+
+## Posting keuangan — `FinancePostingService`
+
+- **BR-30 Sinkronisasi.** `sync(Model $source, ?income, ?expense)`: hapus semua transaksi milik `source`, lalu buat ulang yang nominalnya > 0. Idempoten (boleh dipanggil berkali-kali). Dalam satu DB transaction.
+- **BR-31 Reservasi — pengakuan omset fleksibel (ADR-005).** Mode diambil dari `ClubSettings.revenue_recognition`:
+    - **`full`** (default, sama dengan prototype): status ≠ cancelled → income `court_rental` = court_amount − discount, income `racket_rental` = racket_amount, tanggal = **tanggal main**, berapa pun yang sudah dibayar.
+    - **`paid`**: satu pasang transaksi **per pembayaran** (bukan refund), tanggal = tanggal `paid_at`. Nominal pembayaran dialokasikan proporsional: `racket = round(amount × racket_amount / total_amount)`, `court = amount − racket`.
+    - Cancelled (kedua mode): semua transaksi reservasi dihapus, lalu bila `forfeited_amount > 0` dibuat income `forfeited_deposit` "DP hangus {kode}" bertanggal tanggal pembatalan.
+    - Dihapus permanen → sync kosong.
+    - Setiap pembayaran, refund, edit, atau pembatalan memanggil ulang `sync` untuk reservasi tsb.
+- **BR-31a Ganti mode.** Mengubah `revenue_recognition` di Pengaturan → job `ResyncReservationPostings` memanggil `sync` untuk semua reservasi (chunk 500, idempoten). UI menampilkan peringatan: "Angka omset periode lalu akan berubah sesuai mode baru." Perubahan dicatat di activity log.
+- **BR-32 Sesi coach.** Status `completed` → income `coach_booking` = rate_snapshot × jam, expense `coach_fee` = fee_snapshot × jam (jam = duration_minutes/60), tanggal = tanggal sesi. Status lain → sync kosong.
+- **BR-33 Event.** Aksi manual "Posting ke keuangan" (boleh diulang): income `event_registration` = registered_count × registration_fee, expense `event_cost` = actual_cost jika > 0, selain itu budget. Tanggal = start_date. Tolak jika keduanya 0.
+- **BR-34 Partnership.** Aksi manual: income `sponsorship` = contract_value, expense `marketing` = cost, tanggal = start_date. Deskripsi income "{nama} — {partner}".
+- **BR-35 Member.** Daftar dengan centang "catat iuran bulan pertama" → membership_period(registration) + income `membership`. Perpanjang → membership_period(renewal) + income `membership` bertanggal hari ini.
+- **BR-36 Payroll.** `RunPayroll(period)`: jumlah `monthly_salary` karyawan aktif; tolak jika 0 atau `period` sudah ada (**[BARU]** anti dobel). Buat `payroll_runs` + expense `salary` "Gaji bulan Jul 2026 (5 karyawan)".
+
+  Periode harus berformat `Y-m`; pengeluaran bertanggal hari pencatatan, bukan tanggal periode gaji. `details` menyimpan snapshot ID, nama, dan gaji seluruh karyawan aktif saat pencatatan. Perubahan/penghapusan master karyawan tidak mengubah snapshot atau pengeluaran lama. Payroll dan posting buku besar disimpan dalam satu transaksi; UNIQUE `payroll_runs.period` menjaga dua request bersamaan agar tidak menggandakan pengeluaran. Tidak ada endpoint edit/hapus payroll.
+- **BR-37** Transaksi dengan `source` tidak bisa diedit/dihapus dari menu Keuangan (tampil ikon 🔗 "otomatis dari modul X").
+- **BR-38** Menghapus sumber (event, partnership, sesi, reservasi) ikut menghapus transaksinya (konfirmasi: "Entri keuangan terkait juga dihapus").
+
+## Member
+
+- **BR-40** Daftar: `start_date` default hari ini, `end_date` default start + 1 bulan, `monthly_fee` default `ClubSettings.default_member_fee`.
+- **BR-41** Perpanjang 1 bulan: `base = end_date ≥ today ? end_date : today`; `end_date = base + 1 bulan`.
+- **BR-42** Status Aktif jika `end_date ≥ today`, selain itu Expired. "Potensi iuran/bulan" = Σ monthly_fee member aktif.
+
+Ketentuan Member yang disetujui (2026-11-11): penambahan satu bulan memakai tanggal akhir bulan berikutnya bila tanggal asal tidak tersedia (`addMonthNoOverflow`, contoh 31 Jan → 28/29 Feb). Edit pelanggan/iuran/tanggal member tidak mengubah snapshot `membership_periods` atau posting lama; perpanjangan berikutnya memakai iuran dan tanggal akhir terbaru. Hapus member menghapus seluruh periode beserta posting terkait (BR-38), tetapi menyimpan pelanggan. Member baru tanpa HP tetap disimpan sebagai pelanggan karena `customer_id` wajib; normalisasi/pencocokan HP tetap melalui `CustomerResolver`.
+
+## Coach
+
+- **BR-45** Peringatan (bukan blokir) jika `fee_per_hour > rate_per_hour`: "Fee coach lebih besar dari tarif customer (klub rugi per sesi)".
+- **BR-46** Coach yang punya riwayat sesi tidak bisa dihapus — hanya dinonaktifkan.
+- **BR-47** Statistik kartu coach "bulan ini": jumlah sesi & total jam (status ≠ cancelled) pada bulan berjalan.
+
+## Dashboard — `MetricsService`
+
+**Periode (`PeriodResolver`)** dari query `?period=daily|weekly|monthly|yearly&date=YYYY-MM-DD&month=1-12&year=YYYY`:
+
+- **BR-50** daily = tanggal itu; weekly = Senin–Minggu yang memuat tanggal; monthly = tgl 1 – akhir bulan; yearly = 1 Jan – 31 Des.
+- **BR-51** Default: monthly, bulan & tahun dari tanggal transaksi/reservasi terakhir (perilaku prototype); jika belum ada data → hari ini.
+
+**KPI (dalam rentang [a, b])**
+
+- **BR-52** Omset = Σ transactions income. Pengeluaran = Σ transactions expense. Profit = Omset − Pengeluaran. Margin = Profit / Omset.
+- **BR-53** Target (hanya periode monthly): `Omset / target_monthly_revenue`.
+- **BR-54** Booking lapangan = jumlah reservasi status ≠ cancelled.
+- **BR-55 Okupansi** = Σ duration_hours reservasi non-batal ÷ kapasitas; kapasitas = Σ per hari (jumlah lapangan aktif × (close − open)) − jam `court_blocks` **[BARU]**. Ditampilkan "X jam dari Y jam".
+
+  Pengurangan blokir hanya untuk lapangan aktif dan irisan jam operasional. Setiap jam dihitung sekali (termasuk bila ada data historis bertumpuk); kapasitas nol menghasilkan okupansi 0. KPI, ringkasan jadwal, dan grafik okupansi memakai perhitungan server yang sama.
+- **BR-56** Sesi coach = jumlah sesi non-batal di rentang. Member aktif = jumlah member `end_date ≥ today` (tidak tergantung periode).
+
+**Grafik & tabel**
+
+- **BR-57 Bucket.** Jika rentang ≤ 62 hari → per hari (label `d/m`); selain itu per bulan (label Jan..Des).
+- **BR-58** Tren: bar Omset + line Profit per bucket. Okupansi: line % per bucket (0–100).
+- **BR-59** Komposisi omset: donut per kategori income (hanya nilai > 0, urut terbesar). Pengeluaran: donut per kategori expense.
+- **BR-60** Sumber booking: per `source` → jumlah & Σ total_amount (non-batal). Pendapatan lain per kategori: income selain `court_rental` & `racket_rental`.
+- **BR-61** Event mendatang: `end_date ≥ today`, status ∉ {completed, cancelled}, urut start_date, maks 5. Promo aktif: partnership status active, maks 6.
+
+## BEP & ROI — `BreakEvenService` (tidak tergantung filter periode)
+
+- **BR-70** Akumulasi profit = Σ income − Σ expense **seluruh** transaksi.
+- **BR-71** Lama beroperasi (bulan) = `max(1, (thnSekarang − thnMulai) × 12 + (blnSekarang − blnMulai) + 1)` dari `operation_start_date`.
+- **BR-72** Rata-rata profit/bulan = akumulasi ÷ lama beroperasi.
+- **BR-73** Sisa menuju BEP = `max(0, investasi − akumulasi)`. Progress = `max(0, akumulasi / investasi × 100)` (bar dibatasi 100%).
+- **BR-74** Estimasi BEP: jika sisa ≤ 0 → "✅ Tercapai"; jika rata-rata ≤ 0 → "Belum profitabel"; selain itu "± ⌈sisa ÷ rata-rata⌉ bulan lagi".
+- **BR-75** ROI tahunan = rata-rata × 12 ÷ investasi × 100 (%).
+
+Ketentuan BEP yang disetujui pengguna (2026-11-11): investasi Rp 0 menampilkan "Investasi belum diatur"; sisa/progres/ROI/estimasi dikirim null dan tidak dihitung. Akumulasi serta rata-rata profit tetap tersedia. Rata-rata profit untuk tampilan dibulatkan ke Rupiah terdekat (HalfUp, pecahan tepat setengah menjauhi nol). Estimasi bulan memakai pecahan rata-rata asli melalui `ceil(sisa × bulan_operasi / akumulasi_profit)`, bukan nilai tampilan yang sudah dibulatkan. Semua nominal DTO tetap integer Rupiah; hanya persentase berupa float. BEP tersedia untuk yang berizin walaupun belum ada transaksi/data operasional.
+
+## Laporan
+
+- **BR-90** `report.view` untuk halaman; `report.export` untuk meminta/mengunduh. Tujuh sheet dasar tersedia melalui izin ekspor; sheet Member perlu `member.view`, Karyawan perlu `employee.view` (keputusan pengguna). Hanya pembuat boleh mengunduh, termasuk Owner. Job memeriksa akun aktif/izin ekspor dan mempersempit scope bila izin modul dicabut; unduhan memeriksa ulang seluruh scope file.
+- **BR-91** Rentang tanggal inklusif dan akhir tidak boleh sebelum awal. Reservasi/sesi/ledger mengikuti tanggal bisnis. Event/Promo/Member dicakup bila periode beririsan; akhir promo null berarti tanpa batas. Karyawan dicakup jika mulai bekerja paling lambat akhir rentang (keputusan pengguna). Data master merupakan nilai saat ekspor, bukan rekonstruksi historis.
+- **BR-92** Ringkasan bulanan memakai ledger (BR-52..54) dan reservasi non-batal/kapasitas (BR-55), dibatasi bagian bulan dalam rentang pilihan. Uang tetap angka integer, nol tetap ditulis, string tidak dieksekusi sebagai formula. Query detail diproses per chunk dengan urutan ID stabil. Berkas privat hanya siap setelah penulisan sukses; kegagalan worker tampil sebagai gagal, tanpa pesan internal. Nama file `El Oasis - Laporan {tanggal-akhir}.xlsx`.
+- **BR-93** PDF bulanan memakai `report.export`, bulan 1–12 dan tahun 2000–2100. KPI dan kategori mengikuti satu bulan penuh inklusif (BR-50, 52..56, 59); BEP/ROI mengikuti seluruh buku besar saat cetak (BR-70..75), bukan rekonstruksi posisi akhir bulan pilihan. Member aktif juga mengikuti tanggal cetak (BR-56). Dokumen memberi keterangan cakupan serta waktu cetak. Unduh langsung tanpa antrean/file publik, tercatat di activity log, dengan nominal integer Rupiah dan kondisi investasi nol tetap berlaku. Nama file `El Oasis - Laporan Bulanan YYYY-MM.pdf`.
+
+## Impor Prototype
+
+- **BR-94** Impor sekali ke data operasional kosong; master/akun awal boleh ada. Simpan semua modul/settings/posting/marker/audit secara atomik; simulasi memakai jalur yang sama lalu rollback. Snapshot lap/rk/total reservasi dipertahankan; Lunas menjadi paid + payment total, DP dibayar Rp 0, Batal tanpa slot/penerimaan/hangus. Konflik lapangan/coach termasuk reservasi sesi BR-15 menggagalkan seluruh impor. Event/promo diposting hanya jika ada link sumber; baris linked tidak disalin sebagai transaksi manual. Iuran/gaji tanpa link tetap manual agar tidak ganda. Tiga keputusan ini disetujui pengguna. Referensi/enum/nominal/tanggal invalid tidak boleh dilewati diam-diam. Tampilkan jumlah serta selisih omset prototype dan ledger baru; mode pengakuan omset target tetap berlaku. Metadata payment Lunas memakai tanggal main dan metode Lainnya dengan catatan metadata asli tidak tersedia, disetujui pengguna (ADR-038); lihat docs/12.
+
+## Notifikasi
+
+- **BR-95** Pengingat member tepat H-3 untuk akun aktif dengan member.view + member.renew; booking non-batal/non-terhapus dengan sisa tagihan pada tanggal main untuk reservation.view + reservation.update. Sekali per penerima/jenis/sumber/tanggal siklus, termasuk sesudah ditandai dibaca. Periode/tanggal baru dapat menghasilkan pesan baru. Jika sumber hilang/berubah, booking lunas/batal atau izin dicabut, pesan lama tidak tampil/tidak dihitung tanpa menghapus row. Semua keputusan audience/timing/relevansi disetujui pengguna. Inbox dan status baca hanya milik akun sendiri, termasuk Owner. ReportReady tetap mengikuti pemilik/izin export/sheet; source URL dibangun server. Tidak memengaruhi uang, slot atau status operasional. Pemeriksaan tiap jam tidak mengubah frekuensi satu pesan per siklus.
+
+## Format tampilan
+
+- **BR-80** Rupiah penuh: `Rp 1.500.000`. Ringkas: ≥ 1 M → `Rp 3,50 M`; ≥ 1 jt → `Rp 1,5 jt`; selain itu penuh.
+- **BR-81** Tanggal: `16 Jul 2026`; bulan singkat: Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des. Jam: `07:00`.

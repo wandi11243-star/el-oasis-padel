@@ -1,0 +1,57 @@
+export type CourtOption = { id: number; name: string };
+
+export type ReservationRow = {
+    id: number;
+    code: string;
+    date: string;
+    court_id: number;
+    court_name: string;
+    start_hour: number;
+    duration_hours: number;
+    customer_id: number | null;
+    customer_name: string;
+    customer_phone: string | null;
+    source: App.Enums.BookingSource;
+    racket_qty: number;
+    court_amount: number;
+    racket_amount: number;
+    discount_amount: number;
+    total_amount: number;
+    paid_amount: number;
+    remaining_amount: number;
+    forfeited_amount: number;
+    status: App.Enums.ReservationStatus;
+    attendance: App.Enums.Attendance | null;
+    cancelled_reason: string | null;
+    notes: string | null;
+};
+
+export type PaymentRow = {
+    id: number;
+    kind: App.Enums.PaymentKind;
+    amount: number;
+    method: App.Enums.PaymentMethod;
+    paid_at: string;
+    received_by: string | null;
+    notes: string | null;
+};
+
+export type ReservationAbilities = {
+    create: boolean;
+    update: boolean;
+    cancel: boolean;
+    delete: boolean;
+};
+
+/** Nilai awal form booking baru (dari klik sel kosong di jadwal). */
+export type NewBookingPreset = {
+    date: string;
+    court_id: number;
+    start_hour: number;
+};
+
+/** Aksi yang sedang dibuka di ReservationActionDialogs. */
+export type ReservationAction = {
+    type: 'pay' | 'cancel' | 'delete';
+    reservation: ReservationRow;
+} | null;

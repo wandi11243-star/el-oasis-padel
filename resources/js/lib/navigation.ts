@@ -1,0 +1,177 @@
+import {
+    CalendarDays,
+    Clock,
+    FileSpreadsheet,
+    GraduationCap,
+    Handshake,
+    History,
+    IdCard,
+    LayoutDashboard,
+    Receipt,
+    Settings,
+    ShieldCheck,
+    Ticket,
+    Trophy,
+    UserCog,
+    UserPlus,
+    Users,
+    Wallet,
+} from '@lucide/vue';
+import { dashboard } from '@/routes';
+import { index as activityLogIndex } from '@/routes/activity-log';
+import { show as clubSettingsShow } from '@/routes/club-settings';
+import { index as coachSessionsIndex } from '@/routes/coach-sessions';
+import { index as coachesIndex } from '@/routes/coaches';
+import { index as customersIndex } from '@/routes/customers';
+import { index as eventsIndex } from '@/routes/events';
+import { index as employeesIndex } from '@/routes/employees';
+import { index as membersIndex } from '@/routes/members';
+import { index as partnershipsIndex } from '@/routes/partnerships';
+import { index as financeIndex } from '@/routes/finance';
+import {
+    index as reservationIndex,
+    schedule as reservationSchedule,
+} from '@/routes/reservations';
+import { index as rolesIndex } from '@/routes/roles';
+import { index as reportsIndex } from '@/routes/reports';
+import { index as usersIndex } from '@/routes/users';
+import type { NavGroup } from '@/types';
+
+/**
+ * Menu sidebar lengkap (docs/05 §Navigasi). Item tampil bila user punya salah
+ * satu `permissions`. Modul yang belum dibangun diberi `soon` (label fase,
+ * lihat docs/07) → tampil non-aktif dengan badge "Segera".
+ * Saat modul selesai: ganti `href: '#'` dengan route Wayfinder & hapus `soon`.
+ */
+export const navigation: NavGroup[] = [
+    {
+        label: 'Utama',
+        items: [
+            {
+                title: 'Dashboard',
+                href: dashboard(),
+                icon: LayoutDashboard,
+                permissions: ['dashboard.view'],
+            },
+        ],
+    },
+    {
+        label: 'Operasional',
+        items: [
+            {
+                title: 'Jadwal Lapangan',
+                href: reservationSchedule(),
+                icon: CalendarDays,
+                permissions: ['reservation.view'],
+            },
+            {
+                title: 'Reservasi',
+                href: reservationIndex(),
+                icon: Ticket,
+                permissions: ['reservation.view'],
+            },
+            {
+                title: 'Pelanggan',
+                href: customersIndex(),
+                icon: Users,
+                permissions: ['customer.view'],
+            },
+            {
+                title: 'Member',
+                href: membersIndex(),
+                icon: IdCard,
+                permissions: ['member.view'],
+            },
+        ],
+    },
+    {
+        label: 'Coach & Event',
+        items: [
+            {
+                title: 'Coach',
+                href: coachesIndex(),
+                icon: GraduationCap,
+                permissions: ['coach.view'],
+            },
+            {
+                title: 'Sesi Coach',
+                href: coachSessionsIndex(),
+                icon: Clock,
+                permissions: [
+                    'coach-session.view-all',
+                    'coach-session.view-own',
+                ],
+            },
+            {
+                title: 'Event & Turnamen',
+                href: eventsIndex(),
+                icon: Trophy,
+                permissions: ['event.view'],
+            },
+            {
+                title: 'Promo & Partner',
+                href: partnershipsIndex(),
+                icon: Handshake,
+                permissions: ['partnership.view'],
+            },
+        ],
+    },
+    {
+        label: 'Keuangan',
+        items: [
+            {
+                title: 'Pendapatan',
+                href: financeIndex('income'),
+                icon: Wallet,
+                permissions: ['income.view', 'income.create-basic'],
+            },
+            {
+                title: 'Pengeluaran',
+                href: financeIndex('expenses'),
+                icon: Receipt,
+                permissions: ['expense.view'],
+            },
+            {
+                title: 'Karyawan',
+                href: employeesIndex(),
+                icon: UserCog,
+                permissions: ['employee.view'],
+            },
+            {
+                title: 'Laporan',
+                href: reportsIndex(),
+                icon: FileSpreadsheet,
+                permissions: ['report.view'],
+            },
+        ],
+    },
+    {
+        label: 'Sistem',
+        items: [
+            {
+                title: 'Pengaturan',
+                href: clubSettingsShow(),
+                icon: Settings,
+                permissions: ['settings.operational', 'settings.investment'],
+            },
+            {
+                title: 'Kelola User',
+                href: usersIndex(),
+                icon: UserPlus,
+                permissions: ['user.manage'],
+            },
+            {
+                title: 'Peran & Izin',
+                href: rolesIndex(),
+                icon: ShieldCheck,
+                permissions: ['role.manage'],
+            },
+            {
+                title: 'Log Aktivitas',
+                href: activityLogIndex(),
+                icon: History,
+                permissions: ['activity-log.view'],
+            },
+        ],
+    },
+];

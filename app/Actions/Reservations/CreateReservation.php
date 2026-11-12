@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Reservations;
+
+use App\Actions\Reservations\Concerns\ManagesReservationState;
+use App\Enums\BookingSource;
+use App\Enums\PaymentKind;
+use App\Enums\PaymentMethod;
+use App\Enums\ReservationStatus;
+use App\Models\Court;
+use App\Models\Reservation;
+use App\Models\User;
+use App\Services\AvailabilityService;
+use App\Services\PricingService;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Buat reservasi (docs/04 BR-01..06, BR-10..12, BR-20..22, BR-31).
+ */
+final class CreateReservation
+{
+    use ManagesReservationState;
+
+    public function __construct(
+        private readonly PricingService $pricing,
+        private readonly AvailabilityService $availability,
+    ) {}
+
+    /**
+     * @param  array{
+     *     date: string, court_id: int, start_hour: int, duration_hours: int,
+     *     customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null,
+     *     source: string, racket_qty?: int, discount_amount?: int, notes?: string|null,
+     *     payment_mode: 'full'|'dp', payment_amount?: int|null, payment_method?: string|null,
+     *     recurring_group?: string|null,
+     * }  $data
+     */
+    public function handle(array $data, User $by): Reservation
+    {
+        $date = CarbonImmutable::parse($data['date'])->startOfDay();
+        $start = (int) $data['start_hour'];
+        $duration = (int) $data['duration_hours'];
+
+        $this->availability->assertWithinOperatingHours($start, $duration);
+        $this->availability->assertCourtIsActive((int) $data['court_id']);
+
+        $quote = $this->pricing->quote($date, $start, $duration, (int) ($data['racket_qty'] ?? 0), (int) ($data['discount_amount'] ?? 0));
+
+        $initialPayment = $data['payment_mode'] === 'full'
+            ? $quote->total_amount
+            : (int) ($data['payment_amount'] ?? 0);
+
+        if ($initialPayment < 0 || $initialPayment > $quote->total_amount) {
+            throw ValidationException::withMessages([
+                'payment_amount' => __('Nominal DP harus antara 0 dan total tagihan.'),
+            ]);
+        }
+
+        return DB::transaction(function () use ($data, $by, $date, $start, $duration, $quote, $initialPayment): Reservation {
+            Court::query()->whereKey((int) $data['court_id'])->lockForUpdate()->firstOrFail();
+            [$customerId, $customerName] = $this->resolveCustomer($data);
+
+            $reservation = Reservation::query()->create([
+                'date' => $date->toDateString(),
+                'court_id' => (int) $data['court_id'],
+                'start_hour' => $start,
+                'duration_hours' => $duration,
+                'customer_id' => $customerId,
+                'customer_name' => $customerName,
+                'source' => BookingSource::from($data['source']),
+                'racket_qty' => (int) ($data['racket_qty'] ?? 0),
+                'court_amount' => $quote->court_amount,
+                'racket_amount' => $quote->racket_amount,
+                'discount_amount' => $quote->discount_amount,
+                'total_amount' => $quote->total_amount,
+                'status' => ReservationStatus::DownPayment,
+                'recurring_group' => $data['recurring_group'] ?? null,
+                'notes' => $data['notes'] ?? null,
+                'created_by' => $by->id,
+            ]);
+
+            $reservation->code = sprintf('RSV-%s-%04d', $date->format('Ymd'), $reservation->id);
+            $reservation->save();
+
+            $this->writeSlots($reservation);
+
+            if ($initialPayment > 0) {
+                $reservation->payments()->create([
+                    'kind' => PaymentKind::Payment,
+                    'amount' => $initialPayment,
+                    'method' => PaymentMethod::from($data['payment_method'] ?? PaymentMethod::Cash->value),
+                    'paid_at' => now(),
+                    'received_by' => $by->id,
+                ]);
+            }
+
+            $this->refreshPaymentState($reservation);
+            $this->post($reservation);
+
+            $this->logActivity($reservation, $by, 'created', 'Membuat reservasi '.$this->summary($reservation), [
+                'attributes' => [
+                    'status' => $reservation->status->label(),
+                    'paid_amount' => $reservation->paid_amount,
+                ],
+            ]);
+
+            return $reservation;
+        });
+    }
+}

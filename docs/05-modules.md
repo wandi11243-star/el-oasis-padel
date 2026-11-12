@@ -1,0 +1,175 @@
+# 05 — Modul, Halaman & Route
+
+Format: setiap modul berisi route (nama route Laravel), halaman Vue (`resources/js/pages/...`), isi halaman, aksi, permission. Aturan bisnis dirujuk dengan ID `BR-xx` dari [04](04-business-rules.md).
+
+## Navigasi sidebar (urutan, ikon lucide)
+
+| Menu             | Ikon              | Route                 | Muncul jika                                |
+| ---------------- | ----------------- | --------------------- | ------------------------------------------ |
+| Dashboard        | `LayoutDashboard` | dashboard             | dashboard.view                             |
+| Jadwal Lapangan  | `CalendarDays`    | reservations.schedule | reservation.view                           |
+| Reservasi        | `Ticket`          | reservations.index    | reservation.view                           |
+| Pelanggan        | `Users`           | customers.index       | customer.view                              |
+| Coach            | `GraduationCap`   | coaches.index         | coach.view                                 |
+| Sesi Coach       | `Clock`           | coach-sessions.index  | coach-session.view-all / view-own          |
+| Event & Turnamen | `Trophy`          | events.index          | event.view                                 |
+| Promo & Partner  | `Handshake`       | partnerships.index    | partnership.view                           |
+| Member           | `IdCard`          | members.index         | member.view                                |
+| Pendapatan       | `Wallet`          | incomes.index         | income.view / income.create-basic          |
+| Pengeluaran      | `Receipt`         | expenses.index        | expense.view                               |
+| Karyawan         | `UserCog`         | employees.index       | employee.view                              |
+| Laporan          | `FileSpreadsheet` | reports.index         | report.view                                |
+| Pengaturan       | `Settings`        | settings.club         | settings.operational / settings.investment |
+| Kelola User      | `UserPlus`        | users.index           | user.manage                                |
+| Peran & Izin     | `ShieldCheck`     | roles.index           | role.manage                                |
+| Log Aktivitas    | `History`         | activity-log.index    | activity-log.view                          |
+
+Footer sidebar: nama user, badge peran, tombol Keluar.
+
+---
+
+## M1 — Dashboard
+
+- **Route:** `GET /dashboard` → `DashboardController@index` → `pages/Dashboard.vue`
+- **Query:** `period`, `date`, `month`, `year` (BR-50, BR-51). Ganti filter = `router.get(..., {preserveState: true, preserveScroll: true})`.
+- **Props:** `filters`, `periodLabel`, `operations`, `financials`, `trend`, `revenueComposition`, `expenseByCategory`, `occupancy`, `bookingSources`, `otherIncomeByCategory`, `upcomingEvents`, `activePartnerships`, `breakEven`. Grafik/tabel memakai **Inertia deferred props**; detail keuangan di grup `financial-details`, aktivitas klub di `club-activity`, dan BEP di `break-even`.
+- **Isi:** Tabs periode (Harian/Mingguan/Bulanan/Tahunan) + Date picker / Select bulan / Select tahun + tombol "Unduh Laporan Excel"; 7 KPI card (BR-52..56); grid 2:1 tren + donut omset; grid 1:1 donut pengeluaran + okupansi; panel gelap BEP & ROI (BR-70..75) dengan progress bar; event mendatang & promo aktif; tabel sumber booking & pendapatan lain per kategori.
+- **Izin:** tanpa `dashboard.view-financials` → sembunyikan Omset/Pengeluaran/Profit, tren, donut, BEP, sumber booking (nilai Rp) — **dan jangan kirim datanya di props**.
+- **Empty state:** "Belum ada data. Mulai input di menu Reservasi."
+
+F3-01: tujuh KPI (termasuk Sesi Coach non-batal BR-56); dua donut dari buku besar dalam filter periode. Sumber booking memakai jumlah dan total tagihan reservasi non-batal, bukan nilai penerimaan pembayaran. Event dan promo mengikuti kondisi hari ini/status BR-61, tidak mengikuti filter periode. Kartu aktivitas hanya mengirim nama/jenis/tanggal/status/partner tanpa nilai finansial. Pengguna tanpa `dashboard.view-financials` menerima null untuk semua prop keuangan tersebut; server mengecek ulang izin pada setiap request deferred/partial. BEP ditambahkan F3-02; export mengikuti F3-03..04.
+
+F3-02: panel BEP & ROI bergradien gelap menampilkan investasi, akumulasi/rata-rata profit, sisa menuju BEP, ROI tahunan, lama operasi, estimasi, dan progress bar (maksimal 100%, angka progres dapat melebihi 100%). `breakEven` bertipe `App.Data.BreakEvenSummary`, hanya tersedia bila `dashboard.view-financials` dan tetap tampil saat data operasional kosong. Rumus hanya di `BreakEvenService`, memakai seluruh ledger tanpa filter tanggal/periode. Nilai investasi nol ditangani sesuai BR-73..75 di dokumen aturan bisnis. Export menyusul F3-03..04.
+
+## M2 — Reservasi
+
+| Route                       | Method                                        | Fungsi                                                                                         |
+| --------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| reservations.schedule       | GET `/reservations/schedule?date=`            | Grid jadwal + form booking (Sheet/Dialog)                                                      |
+| reservations.index          | GET `/reservations?mode=date                  | month                                                                                          | all&date=&month=&q=&status=` | Daftar booking, paginasi |
+| reservations.quote          | GET `/reservations/quote`                     | JSON preview harga + bentrok (BR-07)                                                           |
+| reservations.store          | POST                                          | CreateReservation (BR-01..06, 10..12, 21, 31)                                                  |
+| reservations.recurring.store | POST `/reservations/recurring`               | CreateRecurringReservations, total 1–12 minggu, hasil dibuat/dilewati (BR-16); `reservation.create` |
+| reservations.update         | PUT `/reservations/{reservation}`             | UpdateReservation                                                                              |
+| reservations.cancel         | POST `/reservations/{reservation}/cancel`     | alasan wajib (BR-13); jika sudah ada pembayaran: pilih Dikembalikan (nominal) / Hangus (BR-23) |
+| reservations.payments.store | POST `/reservations/{reservation}/payments`   | pembayaran berikutnya — cicilan/pelunasan, berapa kali pun (BR-22)                             |
+| reservations.attendance     | POST `/reservations/{reservation}/attendance` | Hadir / Tidak Hadir / reset null (BR-17); `reservation.update` |
+| reservations.destroy        | DELETE                                        | hanya owner/manager                                                                            |
+
+**Halaman Jadwal (`pages/Reservations/Schedule.vue`)**
+
+- Header: tanggal (date picker + tombol ‹ hari ini ›), label "16 Jul 2026 (Weekend)".
+- `ScheduleGrid`: baris = jam open..close−1, kolom = lapangan aktif. Sel kosong "+" (klik → buka form terisi tanggal/lapangan/jam). Sel terisi: nama pelanggan; hijau gradien = Lunas, kuning = DP, abu bergaris = court block. Klik → form edit.
+- Legenda: Hijau = Lunas, Kuning = DP.
+
+**Form booking (`components/app/ReservationForm.vue`)** — field: Tanggal, Lapangan, Jam Mulai (open..close−1), Durasi (1–4 jam), Pelanggan (Combobox cari customer by nama/HP, atau ketik nama baru → opsi "simpan sebagai pelanggan"), No. HP, Jumlah Raket (0–12), Sumber Booking, Pembayaran (Lunas / DP + nominal + metode), Diskon (opsional), Catatan, (Fase 2) Ulangi tiap minggu × N.
+Di bawah form: kotak preview harga (BR-07, debounce 300 ms) + peringatan merah "⚠️ Jadwal bentrok dengan booking lain" bila `has_conflict`.
+
+F2-09: mode buat menyediakan "Ulangi tiap minggu" (Sekali saja / 2–12 minggu, termasuk tanggal awal). Lebih dari satu minggu memakai endpoint berulang; form menjelaskan bahwa tanggal bentrok dilewati, harga dihitung per tanggal, dan pembayaran awal hanya pada booking pertama yang berhasil. Tanggal awal yang bentrok tidak menonaktifkan submit batch. Setelah selesai, dialog menampilkan setiap tanggal/kode/total/dibayar yang berhasil dan alasan setiap tanggal dilewati. Booking biasa dan edit tetap memakai endpoint semula.
+
+**Halaman Daftar (`pages/Reservations/Index.vue`)** — filter mode (Per tanggal / Per bulan / Semua), cari nama/kode, status; badge "N booking · omset Rp X". Kolom: Kode, Tanggal, Lap, Jam, Durasi, Raket, Pelanggan, Sumber, Total, Dibayar, Sisa, Status, aksi (Edit, Bayar, Batalkan, Hapus).
+
+**Detail / Sheet pembayaran** — riwayat pembayaran (tanggal, jenis, metode, nominal, diterima oleh), sisa tagihan, form "Tambah Pembayaran" (nominal default = sisa, metode, catatan).
+
+## M3 — Pelanggan
+
+`customers.index|store|update|destroy|show`. Daftar (nama, HP, jumlah booking, total belanja, status member). Detail: riwayat reservasi, sesi coach, membership. Hapus hanya jika tidak punya transaksi.
+
+F2-10: daftar Pelanggan menampilkan kolom "Tidak hadir", dihitung server melalui `CustomerMetricsService` dari reservasi non-batal dan non-terhapus (BR-17). Form detail reservasi menyediakan Hadir / Tidak Hadir / Reset kehadiran bagi pemilik permission update; menu aksi daftar menyediakan aksi yang sama. Status tampil di daftar, detail, dan badge pada sel awal booking di grid jadwal. Reservasi batal hanya menampilkan riwayat kehadiran tanpa aksi ubah. Field `attendance` wajib dikirim (boleh null) agar request kosong tidak mereset data.
+
+## M4 — Coach & Sesi Coach
+
+**Coach** — `coaches.index|store|update|destroy`. Halaman grid kartu (avatar inisial/foto, nama, badge Nonaktif, spesialisasi · level, tarif, fee, margin klub hijau, tersedia, "Bulan ini: N sesi · J jam" (BR-47), bio, kontak). Form di Dialog: nama, spesialisasi, level, HP, tarif/jam, fee/jam, hari tersedia, jam tersedia, bio, foto, status, akun user (opsional). BR-45, BR-46.
+
+**Sesi coach** — `coach-sessions.index|store|update|destroy`, `coach-sessions.complete` (POST).
+
+- Form: tanggal, jam mulai, durasi (1 / 1,5 / 2 / 3 jam), coach (aktif saja, tampil tarif), murid (combobox customer), lapangan (opsional "— tanpa lapangan"), status. Preview: "Customer bayar Rp X · fee coach Rp Y · margin klub Rp Z". Warning bentrok coach (BR-14).
+- Tabel filter bulan + coach; ringkasan "N sesi · omset · fee · margin" (dari sesi Selesai). Kolom: Tanggal, Jam, Durasi, Coach, Murid, Lap, Tarif, Fee, Margin, Status, aksi.
+- Catatan UI: "Saat status diubah ke Selesai, sistem otomatis mencatat pendapatan Coach Booking dan pengeluaran Fee Coach." (BR-32, BR-15)
+- Role coach: halaman yang sama ter-scope ke sesi miliknya, hanya aksi "Tandai Selesai".
+
+## M5 — Event & Turnamen
+
+`events.index|store|update|destroy`, `events.post-finance` (POST). Filter: Semua / Mendatang / Selesai. Kolom: Tanggal (s/d), Event + deskripsi, Jenis, Pendaftar (reg/target), Proyeksi Masuk, Biaya, Est. Profit, Sponsor, Status + ✅ jika sudah diposting, aksi 💵 Posting (Dialog konfirmasi menampilkan nominal, BR-33), Edit, Hapus (BR-38).
+
+## M6 — Promo & Partner
+
+`partnerships.index|store|update|destroy`, `partnerships.post-finance`. Filter status. Kolom: Program + deskripsi, Tipe, Partner, Periode, Nilai Masuk, Biaya, Net, Status + ✅, aksi. BR-34.
+
+## M7 — Member
+
+`members.index|store|update|destroy`, `members.renew` (POST). Badge "N aktif", "N total · potensi iuran Rp X/bln" (BR-42). Form: pelanggan (combobox/baru), HP, iuran/bulan, mulai, aktif sampai, centang "catat iuran bulan pertama ke pendapatan". Kolom: Nama, HP, Iuran/Bulan, Mulai, Aktif Sampai, Status (Aktif/Expired), aksi 🔄 Perpanjang (konfirmasi nominal, BR-41, BR-35), Edit, Hapus. Detail: riwayat periode.
+
+Pencarian pelanggan form member: `members.customer-search` (GET, `member.manage`), memakai controller pencarian bersama. Peran custom pengelola member tidak memerlukan `customer.view` untuk memilih pelanggan. Edit tidak mengubah periode/posting lama (ADR-026).
+
+## M8 — Keuangan (Pendapatan & Pengeluaran)
+
+`incomes.index|store|update|destroy`, `expenses.index|store|update|destroy` (satu `TransactionController` dengan parameter type juga boleh).
+
+- Filter bulan (default bulan ini), filter kategori; badge "Total: Rp X".
+- Form: tanggal, kategori (hanya kategori non-sistem + yang diizinkan; kasir hanya F&B / Kiosk & Pro Shop), deskripsi, jumlah.
+- Kolom: Tanggal, Kategori (pill) + 🔗 bila otomatis (tooltip "otomatis dari Reservasi RSV-…"), Deskripsi, Jumlah, aksi (disabled bila otomatis, BR-37).
+- Sub-judul pendapatan: "F&B/kiosk, pro shop & pendapatan manual lainnya. Coach, event, promo, member & reservasi otomatis dari modulnya."
+
+## M9 — Karyawan & Payroll
+
+`employees.index|store|update|destroy`, `payroll.store` (POST, pilih periode, BR-36). Tabel: Nama, Posisi, Gaji/Bulan, Mulai, Status, aksi + baris TOTAL GAJI (aktif). Tombol "📥 Catat gaji bulan ini ke Pengeluaran" (disabled + info jika periode sudah diposting). Riwayat payroll run.
+
+`GET /employees` membutuhkan `employee.view`, mutasi master membutuhkan `employee.manage`, dan `POST /payroll` membutuhkan `payroll.run` (terpisah). Periode default bulan ini; pemilihan periode lain tersedia. Konfirmasi menampilkan jumlah karyawan aktif dan total gaji dari server. Riwayat berisi periode, jumlah karyawan, total, pencatat, dan dialog rincian snapshot nama/gaji. Tidak tersedia aksi edit/hapus payroll; pengeluaran otomatis juga dilindungi BR-37.
+
+## M10 — Laporan
+
+`reports.index`, `reports.excel?from=&to=`, `reports.pdf?month=&year=`.
+Excel (`ElOasisReportExport`, satu sheet per kelas): Reservasi, Sesi Coach, Event, Promo & Partner, Member, Pendapatan, Pengeluaran, Karyawan, Ringkasan Bulanan (Bulan, Total Omset, Total Pengeluaran, Profit, Jam Terjual, Okupansi %). Nama file `El Oasis - Laporan YYYY-MM-DD.xlsx`. Export besar → queue + notifikasi unduh.
+PDF: laporan bulanan untuk investor (KPI, ringkasan per kategori, BEP).
+
+F3-04: `GET /reports/pdf?month=&year=` (`reports.pdf`, `report.export`) langsung mengunduh A4 melalui Dompdf + Blade `reports/monthly-investor.blade.php`. Halaman Laporan menyediakan pilihan bulan/tahun terpisah dari rentang Excel (default dari tanggal akhir filter). Isi: KPI operasional/keuangan, target/pencapaian, kategori pendapatan/pengeluaran dengan total, serta BEP/ROI seluruh buku besar pada tanggal cetak. Member aktif juga kondisi saat cetak; keterangannya tercetak. Tidak mencakup rincian pribadi Member/Karyawan. Tanpa antrean, migrasi/model baru, atau file publik; respons privat no-store dan aktivitas ekspor dicatat (BR-93/ADR-035). Seluruh agregasi memakai layanan dashboard yang sudah ada.
+
+F3-03: halaman `/reports` (`report.view`) menyediakan rentang tanggal dan riwayat 20 laporan milik pengguna, status diperbarui otomatis. `GET /reports/excel` (`report.export`) membuat permintaan antrean dan redirect ke halaman laporan; `GET /reports/{report:uuid}/download` (`reports.download`, `report.export`) mengunduh via tautan HTML biasa. Semua ukuran ekspor memakai job database queue dan notifikasi database ReportReady. Member/Karyawan hanya disertakan dengan izin modul; investor default tujuh sheet (BR-90..92/ADR-034). Tombol Excel dashboard meneruskan rentang hasil resolver server. File tidak tersedia di public dan tidak memerlukan symlink. PDF tersedia melalui unduhan langsung F3-04.
+
+## M11 — Pengaturan
+
+Tab (shadcn Tabs) di `pages/Settings/Club.vue`:
+
+1. **Operasional** — jam buka, jam tutup, harga raket, iuran member default, **mode pengakuan omset reservasi** (RadioGroup: "Penuh saat tanggal main" / "Sebesar yang sudah dibayar"; butuh `settings.revenue-recognition`; konfirmasi AlertDialog lalu jalankan resync BR-31a).
+2. **Lapangan** — CRUD courts (nama, tipe, aktif, urutan) + blokir lapangan (court_blocks).
+3. **Tarif** — tabel slot editable (nama, jam mulai, jam selesai, weekday, weekend). Validasi: slot berurutan, tidak overlap, menutup seluruh jam open..close.
+4. **Hari Libur** — daftar tanggal libur (harga weekend).
+5. **Kategori Transaksi** — tambah kategori non-sistem.
+6. **Investasi & Target** (settings.investment) — investasi awal, tanggal mulai operasi, target omset/bulan, target profit/bulan.
+
+Profil & password user sendiri: halaman settings bawaan starter kit.
+
+Blokir lapangan: `club-settings.court-blocks.store` (POST `/club-settings/court-blocks`) dan `club-settings.court-blocks.destroy` (DELETE `/club-settings/court-blocks/{block}`), keduanya `settings.operational`. Tab Lapangan menampilkan form tanggal/lapangan/jam mulai–selesai/alasan serta daftar dan konfirmasi hapus. Konflik ditolak sesuai BR-11a. Jadwal menampilkan sel abu bergaris dengan alasan dan tanpa tombol booking pada jam blokir; quote juga menandai bentrok. Penghapusan blokir mengembalikan jam tersedia dan kapasitas okupansi.
+
+## M12 — Kelola User
+
+`users.index|store|update`, `users.toggle-active`. Kolom: nama, email, HP, peran, status, login terakhir. Form: nama, email, HP, peran (Select dari semua peran, termasuk peran custom), password awal (atau kirim link reset). Tidak bisa menonaktifkan diri sendiri / owner terakhir.
+
+## M12b — Peran & Izin
+
+`roles.index|store|update|destroy`, `roles.reset` (POST, kembalikan peran sistem ke default). Butuh `role.manage`. Lihat ADR-014 & §02.
+
+- **Daftar:** nama peran, deskripsi, badge "Sistem", jumlah user, jumlah permission, aksi (Edit, Duplikat, Hapus — hapus disabled untuk peran sistem / peran yang masih dipakai).
+- **Form:** nama tampil, slug (otomatis, terkunci untuk peran sistem), deskripsi, "Duplikat dari" (opsional), lalu **checklist permission dikelompokkan per modul** (Card per grup: Dashboard, Reservasi, Pelanggan, Coach, Event, Partnership, Member, Keuangan, Karyawan, Laporan, Pengaturan, Sistem) dengan checkbox "pilih semua" per grup. Peran `owner` tampil read-only.
+- Perubahan permission langsung berlaku (reset cache permission) dan dicatat di activity log.
+
+## M13 — Log Aktivitas
+
+`activity-log.index` — filter user, modul, tanggal. Kolom: Waktu, User, Peran, Aktivitas, Detail (perubahan atribut). Dicatat: login/logout, semua create/update/delete/cancel/post-finance/renew/payroll, ubah pengaturan, export.
+
+## M14 — Import data prototype (CLI, Fase 3)
+
+`php artisan eloasis:import-legacy {path} {--dry-run}` — baca file "Download Backup (JSON)" prototype (kunci: `settings, tarif, employees, resv, income, expense, coaches, coachBookings, events, promos, members`). Pemetaan: `resv.status` Lunas→paid (payment = total), DP→down_payment (paid 0, karena prototype tidak menyimpan nominal DP), Batal→cancelled (forfeited 0); `src` → BookingSource; `nama` → customer by nama; income/expense dengan `link` diabaikan lalu diposting ulang lewat FinancePostingService dari modul sumbernya; income/expense tanpa `link` → transaksi manual (kategori dipetakan by nama). Laporan ringkas jumlah per entitas + selisih total omset sebelum/sesudah.
+
+F3-06: implementasi CLI menambahkan `--user=ID` (akun aktif dengan permission seluruh modul import), marker impor sekali dan lock, validasi JSON, dry-run atomik, snapshot reservasi, mapping ID/nama/enum, dan laporan jumlah/selisih. Panduan serta batasan di [12-legacy-import.md](12-legacy-import.md). Metadata payment Lunas memakai tanggal main + Lainnya sesuai keputusan pengguna (ADR-038). Tidak ada halaman/route HTTP atau menu baru.
+
+## M15 — Seeder data contoh
+
+`DemoDataSeeder` (hanya non-production): padanan "Muat Data Contoh" prototype — 1 Jun – 16 Jul 2026, 3 coach, ±9–20 booking/hari, F&B harian, biaya tetap bulanan, 4 event, 3 partnership, 10 member, 5 karyawan. Gunakan seed random tetap agar angka dashboard deterministik untuk test.
+
+F3-07: opt-in via `db:seed --class=DemoDataSeeder`, bukan otomatis. Action `LoadDemoData` menolak production/operasi terisi/master khusus, mempertahankan konteks clock/auth dan menjalankan semua mutasi atomik. Generator lokal Mt19937(20260601), aksi bisnis dan ledger native; Coach Rafa akun demo dipakai kembali. Profil `.env.demo`/DB `el_oasis_demo`/port 8001 disiapkan terpisah untuk mencoba. Angka acuan, dataset, batasan tanggal KPI dan cara menjalankan ada di [13-demo-data.md](13-demo-data.md). Tidak ada route/menu/model baru.
+
+## F3-08 — Notifikasi in-app
+
+Lonceng pribadi di header sidebar: badge belum dibaca, 20 pesan relevan terbaru, klik buka sumber/mark-read, dan tandai semua. GET notifications.index JSON; POST notifications.read/read-all berscope akun sendiri. Audience dan deduplikasi BR-95. Pengingat database langsung via `eloasis:send-reminders`, scheduler tiap jam; ReportReady yang sudah ada tampil di inbox yang sama. Tidak ada menu sidebar/permission/enum baru. Detail [14-notifications.md](14-notifications.md).

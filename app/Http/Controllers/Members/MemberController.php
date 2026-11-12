@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Members;
+
+use App\Actions\Members\DeleteMember;
+use App\Actions\Members\RegisterMember;
+use App\Actions\Members\RenewMember;
+use App\Actions\Members\UpdateMember;
+use App\Http\Controllers\Controller;
+use App\Models\Member;
+use App\Models\MembershipPeriod;
+use App\Models\User;
+use App\Services\Members\MemberMetricsService;
+use App\Settings\ClubSettings;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class MemberController extends Controller
+{
+    public function index(Request $request, ClubSettings $settings, MemberMetricsService $metrics): Response
+    {
+        $members = Member::query()->with(['customer', 'periods' => fn ($q) => $q->orderByDesc('id')])
+            ->orderByDesc('id')->get()->map(fn (Member $member): array => [
+                'id' => $member->id, 'customer_id' => $member->customer_id,
+                'name' => $member->customer->name, 'phone' => $member->customer->phone,
+                'monthly_fee' => $member->monthly_fee, 'start_date' => $member->start_date->toDateString(),
+                'end_date' => $member->end_date->toDateString(), 'is_active' => $member->isActive(),
+                'periods' => $member->periods->map(fn (MembershipPeriod $period): array => [
+                    'id' => $period->id, 'period_start' => $period->period_start->toDateString(),
+                    'period_end' => $period->period_end->toDateString(), 'amount' => $period->amount,
+                    'kind' => $period->kind, 'is_paid' => $period->is_paid,
+                ]),
+            ]);
+
+        return Inertia::render('members/Index', [
+            'members' => $members,
+            'summary' => $metrics->summary(),
+            'defaults' => ['monthly_fee' => $settings->default_member_fee, 'start_date' => today()->toDateString()],
+            'can' => ['manage' => (bool) $request->user()?->can('member.manage'),
+                'renew' => (bool) $request->user()?->can('member.renew')],
+        ]);
+    }
+
+    public function store(Request $request, RegisterMember $action): RedirectResponse
+    {
+        /** @var User $by */
+        $by = $request->user();
+        $action->handle($request->only(['customer_id', 'customer_name', 'customer_phone', 'monthly_fee', 'start_date', 'end_date', 'record_first_payment']), $by);
+
+        return $this->toast('Member terdaftar.');
+    }
+
+    public function update(Request $request, Member $member, UpdateMember $action): RedirectResponse
+    {
+        /** @var User $by */
+        $by = $request->user();
+        $action->handle($member, $request->only(['customer_id', 'customer_name', 'customer_phone', 'monthly_fee', 'start_date', 'end_date']), $by);
+
+        return $this->toast('Member diperbarui. Riwayat iuran tetap.');
+    }
+
+    public function renew(Request $request, Member $member, RenewMember $action): RedirectResponse
+    {
+        /** @var User $by */
+        $by = $request->user();
+        $action->handle($member, $by);
+
+        return $this->toast('Member diperpanjang satu bulan dan iuran tercatat.');
+    }
+
+    public function destroy(Request $request, Member $member, DeleteMember $action): RedirectResponse
+    {
+        /** @var User $by */
+        $by = $request->user();
+        $action->handle($member, $by);
+
+        return $this->toast('Member dan entri keuangan terkait dihapus.');
+    }
+
+    private function toast(string $message): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return back();
+    }
+}

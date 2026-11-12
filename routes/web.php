@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\Coaching\CoachController;
+use App\Http\Controllers\Coaching\CoachSessionController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\CustomerSearchController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Employees\EmployeeController;
+use App\Http\Controllers\Employees\PayrollController;
+use App\Http\Controllers\Events\ClubEventController;
+use App\Http\Controllers\Events\PartnershipController;
+use App\Http\Controllers\Finance\TransactionController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Members\MemberController;
+use App\Http\Controllers\Notifications\NotificationController;
+use App\Http\Controllers\Reports\ReportController;
+use App\Http\Controllers\ReservationController;
+use App\Http\Controllers\RoleController;
+use App\Http\Controllers\Settings\ClubMasterDataController;
+use App\Http\Controllers\Settings\ClubSettingsController;
+use App\Http\Controllers\Settings\CourtBlockController;
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Semua halaman butuh login (aplikasi internal, registrasi publik dimatikan).
+| Setiap route WAJIB punya middleware `can:<permission>` (docs/02, ADR-014).
+*/
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/', HomeController::class)->name('home');
+
+    Route::get('dashboard', DashboardController::class)
+        ->middleware('can:dashboard.view')
+        ->name('dashboard');
+
+    // M2 — Reservasi
+    Route::prefix('reservations')->name('reservations.')->group(function () {
+        Route::middleware('can:reservation.view')->group(function () {
+            Route::get('schedule', [ReservationController::class, 'schedule'])->name('schedule');
+            Route::get('/', [ReservationController::class, 'index'])->name('index');
+            Route::get('quote', [ReservationController::class, 'quote'])->name('quote');
+            Route::get('{reservation}/payments', [ReservationController::class, 'payments'])->name('payments.index');
+        });
+        Route::post('/', [ReservationController::class, 'store'])->middleware('can:reservation.create')->name('store');
+        Route::post('recurring', [ReservationController::class, 'storeRecurring'])->middleware('can:reservation.create')->name('recurring.store');
+        Route::put('{reservation}', [ReservationController::class, 'update'])->middleware('can:reservation.update')->name('update');
+        Route::post('{reservation}/attendance', [ReservationController::class, 'attendance'])->middleware('can:reservation.update')->name('attendance');
+        Route::post('{reservation}/payments', [ReservationController::class, 'storePayment'])->middleware('can:reservation.update')->name('payments.store');
+        Route::post('{reservation}/cancel', [ReservationController::class, 'cancel'])->middleware('can:reservation.cancel')->name('cancel');
+        Route::delete('{reservation}', [ReservationController::class, 'destroy'])->middleware('can:reservation.delete')->name('destroy');
+    });
+
+    // M3 — Pelanggan
+    Route::get('customers/search', CustomerSearchController::class)
+        ->middleware('can:customer.view')
+        ->name('customers.search');
+    Route::get('customers', [CustomerController::class, 'index'])->middleware('can:customer.view')->name('customers.index');
+    Route::middleware('can:customer.manage')->group(function () {
+        Route::post('customers', [CustomerController::class, 'store'])->name('customers.store');
+        Route::put('customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+        Route::delete('customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+    });
+
+    // M4 — Coach & sesi coach
+    Route::get('coaches', [CoachController::class, 'index'])->middleware('can:coach.view')->name('coaches.index');
+    Route::middleware('can:coach.manage')->group(function () {
+        Route::post('coaches', [CoachController::class, 'store'])->name('coaches.store');
+        Route::put('coaches/{coach}', [CoachController::class, 'update'])->name('coaches.update');
+        Route::delete('coaches/{coach}', [CoachController::class, 'destroy'])->name('coaches.destroy');
+    });
+    Route::get('coach-sessions', [CoachSessionController::class, 'index'])->name('coach-sessions.index'); // view-all | view-own (dicek controller)
+    Route::post('coach-sessions/{session}/complete', [CoachSessionController::class, 'complete'])->name('coach-sessions.complete'); // manage | complete-own
+    Route::middleware('can:coach-session.manage')->group(function () {
+        Route::post('coach-sessions', [CoachSessionController::class, 'store'])->name('coach-sessions.store');
+        Route::put('coach-sessions/{session}', [CoachSessionController::class, 'update'])->name('coach-sessions.update');
+        Route::delete('coach-sessions/{session}', [CoachSessionController::class, 'destroy'])->name('coach-sessions.destroy');
+    });
+
+    // M5 — Event & Turnamen
+    Route::get('events', [ClubEventController::class, 'index'])->middleware('can:event.view')->name('events.index');
+    Route::middleware('can:event.manage')->group(function () {
+        Route::post('events', [ClubEventController::class, 'store'])->name('events.store');
+        Route::put('events/{event}', [ClubEventController::class, 'update'])->name('events.update');
+        Route::delete('events/{event}', [ClubEventController::class, 'destroy'])->name('events.destroy');
+    });
+    Route::post('events/{event}/post-finance', [ClubEventController::class, 'post'])->middleware('can:event.post-finance')->name('events.post-finance');
+
+    // M6 — Promo & Partner
+    Route::get('partnerships', [PartnershipController::class, 'index'])->middleware('can:partnership.view')->name('partnerships.index');
+    Route::middleware('can:partnership.manage')->group(function () {
+        Route::post('partnerships', [PartnershipController::class, 'store'])->name('partnerships.store');
+        Route::put('partnerships/{partnership}', [PartnershipController::class, 'update'])->name('partnerships.update');
+        Route::delete('partnerships/{partnership}', [PartnershipController::class, 'destroy'])->name('partnerships.destroy');
+    });
+    Route::post('partnerships/{partnership}/post-finance', [PartnershipController::class, 'post'])->middleware('can:partnership.post-finance')->name('partnerships.post-finance');
+
+    // M7 — Member
+    Route::get('members/customer-search', CustomerSearchController::class)->middleware('can:member.manage')->name('members.customer-search');
+    Route::get('members', [MemberController::class, 'index'])->middleware('can:member.view')->name('members.index');
+    Route::middleware('can:member.manage')->group(function () {
+        Route::post('members', [MemberController::class, 'store'])->name('members.store');
+        Route::put('members/{member}', [MemberController::class, 'update'])->name('members.update');
+        Route::delete('members/{member}', [MemberController::class, 'destroy'])->name('members.destroy');
+    });
+    Route::post('members/{member}/renew', [MemberController::class, 'renew'])->middleware('can:member.renew')->name('members.renew');
+
+    // M8 — Keuangan (izin dicek TransactionPolicy). {kind}: income | expenses
+    Route::prefix('finance/{kind}')->whereIn('kind', ['income', 'expenses'])->name('finance.')->group(function () {
+        Route::get('/', [TransactionController::class, 'index'])->name('index');
+        Route::post('/', [TransactionController::class, 'store'])->name('store');
+        Route::put('{transaction}', [TransactionController::class, 'update'])->name('update');
+        Route::delete('{transaction}', [TransactionController::class, 'destroy'])->name('destroy');
+    });
+
+    // M9 — Karyawan & Payroll
+    Route::get('employees', [EmployeeController::class, 'index'])->middleware('can:employee.view')->name('employees.index');
+    Route::middleware('can:employee.manage')->group(function () {
+        Route::post('employees', [EmployeeController::class, 'store'])->name('employees.store');
+        Route::put('employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
+        Route::delete('employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
+    });
+    Route::post('payroll', [PayrollController::class, 'store'])->middleware('can:payroll.run')->name('payroll.store');
+
+    // M11 — Pengaturan klub
+    Route::get('club-settings', [ClubSettingsController::class, 'show'])->name('club-settings.show');
+
+    Route::middleware('can:settings.operational')->prefix('club-settings')->name('club-settings.')->group(function () {
+        Route::put('operational', [ClubSettingsController::class, 'updateOperational'])->name('operational');
+        Route::put('price-slots', [ClubSettingsController::class, 'updatePriceSlots'])->name('price-slots');
+
+        Route::post('courts', [ClubMasterDataController::class, 'storeCourt'])->name('courts.store');
+        Route::put('courts/{court}', [ClubMasterDataController::class, 'updateCourt'])->name('courts.update');
+        Route::delete('courts/{court}', [ClubMasterDataController::class, 'destroyCourt'])->name('courts.destroy');
+
+        Route::post('court-blocks', [CourtBlockController::class, 'store'])->name('court-blocks.store');
+        Route::delete('court-blocks/{block}', [CourtBlockController::class, 'destroy'])->name('court-blocks.destroy');
+
+        Route::post('holidays', [ClubMasterDataController::class, 'storeHoliday'])->name('holidays.store');
+        Route::delete('holidays/{holiday}', [ClubMasterDataController::class, 'destroyHoliday'])->name('holidays.destroy');
+
+        Route::post('categories', [ClubMasterDataController::class, 'storeCategory'])->name('categories.store');
+        Route::put('categories/{category}', [ClubMasterDataController::class, 'updateCategory'])->name('categories.update');
+        Route::delete('categories/{category}', [ClubMasterDataController::class, 'destroyCategory'])->name('categories.destroy');
+    });
+
+    Route::put('club-settings/investment', [ClubSettingsController::class, 'updateInvestment'])
+        ->middleware('can:settings.investment')
+        ->name('club-settings.investment');
+
+    // M12 — Kelola User & M12b — Peran & Izin
+    Route::middleware('can:user.manage')->prefix('users')->name('users.')->group(function () {
+        Route::get('/', [UserController::class, 'index'])->name('index');
+        Route::post('/', [UserController::class, 'store'])->name('store');
+        Route::put('{user}', [UserController::class, 'update'])->name('update');
+        Route::post('{user}/toggle-active', [UserController::class, 'toggleActive'])->name('toggle-active');
+    });
+    Route::middleware('can:role.manage')->prefix('roles')->name('roles.')->group(function () {
+        Route::get('/', [RoleController::class, 'index'])->name('index');
+        Route::post('/', [RoleController::class, 'store'])->name('store');
+        Route::put('{role}', [RoleController::class, 'update'])->name('update');
+        Route::post('{role}/reset', [RoleController::class, 'reset'])->name('reset');
+        Route::delete('{role}', [RoleController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::get('activity-log', [ActivityLogController::class, 'index'])
+        ->middleware('can:activity-log.view')
+        ->name('activity-log.index');
+});
+
+require __DIR__.'/settings.php';
+
+Route::middleware(['auth', 'verified'])->prefix('notifications')->name('notifications.')->group(function () {
+    Route::get('/', [NotificationController::class, 'index'])->name('index');
+    Route::post('read-all', [NotificationController::class, 'readAll'])->name('read-all');
+    Route::post('{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('read');
+});
+
+Route::middleware(['auth', 'verified', 'can:report.view'])->group(function () {
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+});
+Route::middleware(['auth', 'verified', 'can:report.export'])->group(function () {
+    Route::get('reports/excel', [ReportController::class, 'excel'])->name('reports.excel');
+    Route::get('reports/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
+    Route::get('reports/{report}/download', [ReportController::class, 'download'])->name('reports.download');
+});

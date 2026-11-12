@@ -1,0 +1,309 @@
+# 03 — Database
+
+Konvensi: `id` bigint auto increment, `timestamps()` di semua tabel, uang = `unsignedBigInteger` Rupiah, tanggal bisnis = `date`, jam = `unsignedTinyInteger` (0–24). Kolom `created_by` = FK `users.id` nullable `nullOnDelete`.
+
+## Diagram relasi (ringkas)
+
+```
+users 1─0..1 coaches
+customers 1─* reservations 1─* reservation_slots *─1 courts
+customers 1─* members 1─* membership_periods
+coaches 1─* coach_sessions *─0..1 reservations
+reservations / membership_periods ─* payments (morph payable)
+reservations / coach_sessions / club_events / partnerships / membership_periods / payroll_runs ─* transactions (morph source)
+transaction_categories 1─* transactions
+```
+
+## Master & pengaturan
+
+### `legacy_import_runs` (F3-06)
+
+`id` bigint, `source` string UNIQUE (nilai prototype), `sha256` char(64) checksum konten input yang dibaca, `user_id` FK nullable/nullOnDelete, `summary` JSON (jumlah modul/omset/selisih/link diabaikan), timestamps. Penanda impor sekali dibuat atomik bersama data impor; simulasi/failure tidak menyimpan marker. Tidak menyimpan file JSON atau PIN. Morph activity: `legacy_import_run`, model/factory tersedia. ID unik tetap melindungi impor ulang bila sumber kosong atau cache lock berakhir.
+
+### `report_exports` dan `notifications` (F3-03)
+
+`report_exports`: id bigint, uuid unique (route key), user_id FK cascadeOnDelete, from/to date inklusif, status string (`queued|processing|ready|failed`), sheets JSON (cakupan izin saat diminta/diproses), path nullable (disk local privat), finished_at nullable, timestamps; index user_id/created_at. Morph activity: `report_export`. UUID tidak dipakai sebagai subject_id activity log yang bertipe bigint. Model/factory tersedia.
+
+`notifications`: struktur Laravel database notification (UUID id, type, notifiable morph, data text, read_at nullable, timestamps). Notifiable memakai morph `user`. F3-03 menyimpan ReportReady; F3-08 menambahkan MemberExpiring/ReservationUnpaid dengan payload ID sumber dan tanggal siklus. Pengingat memakai UUIDv5 deterministik (user/jenis/ID/tanggal) dan UNIQUE primary key sebagai deduplikasi, tanpa migrasi/model/morph baru. read_at adalah state inbox pribadi; row tak relevan disaring, tidak dihapus. Lihat docs/14.
+
+### `users` (dari starter kit, ditambah)
+
+| Kolom         | Tipe                 | Catatan                          |
+| ------------- | -------------------- | -------------------------------- |
+| phone         | string(20) nullable  |                                  |
+| is_active     | boolean default true | user nonaktif ditolak saat login |
+| last_login_at | timestamp nullable   |                                  |
+
+### Peran & izin (spatie/laravel-permission)
+
+Tabel bawaan package: `roles`, `permissions`, `model_has_roles`, `role_has_permissions`. Tambahan kolom di `roles`:
+
+| Kolom       | Tipe            | Catatan                                                         |
+| ----------- | --------------- | --------------------------------------------------------------- |
+| label       | string          | nama tampil, mis. "Kasir"                                       |
+| description | string nullable |                                                                 |
+| is_system   | boolean         | 5 peran bawaan = true → tidak bisa dihapus/ganti slug (ADR-014) |
+
+Permission **tidak** dibuat lewat UI — hanya lewat `PermissionSeeder` (karena harus dicek di kode). Tiap permission punya `group` (modul) & `label` untuk tampilan checklist.
+
+### `ClubSettings` (spatie/laravel-settings, grup `club`)
+
+| Properti               | Tipe                   | Default                       |
+| ---------------------- | ---------------------- | ----------------------------- |
+| club_name              | string                 | "El Oasis Padel"              |
+| open_hour              | int                    | 6                             |
+| close_hour             | int                    | 23                            |
+| racket_price           | int                    | 35000                         |
+| default_member_fee     | int                    | 1500000                       |
+| investment_amount      | int                    | 3500000000                    |
+| operation_start_date   | string (Y-m-d)         | 2026-06-01                    |
+| target_monthly_revenue | int                    | 450000000                     |
+| target_monthly_profit  | int                    | 200000000                     |
+| revenue_recognition    | string (`full`/`paid`) | `full` — lihat BR-31, ADR-005 |
+
+### `courts`
+
+| Kolom      | Tipe                 | Catatan                                                    |
+| ---------- | -------------------- | ---------------------------------------------------------- |
+| name       | string               | "Lapangan 1"                                               |
+| type       | string nullable      | indoor/outdoor                                             |
+| is_active  | boolean default true | nonaktif = tidak tampil di grid & tidak dihitung kapasitas |
+| sort_order | unsignedSmallInteger |                                                            |
+
+### `price_slots`
+
+| Kolom         | Tipe    | Catatan                                |
+| ------------- | ------- | -------------------------------------- |
+| name          | string  | Pagi/Siang/Sore/Malam                  |
+| start_hour    | tinyint | inklusif                               |
+| end_hour      | tinyint | eksklusif                              |
+| weekday_price | bigint  | per jam per lapangan                   |
+| weekend_price | bigint  | Sabtu, Minggu, & tanggal di `holidays` |
+
+### `holidays`
+
+`date` (unique), `name`.
+
+### `court_blocks` (blokir lapangan untuk maintenance/event)
+
+`court_id`, `date`, `start_hour`, `end_hour`, `reason`, `created_by`. Jam terblokir tidak bisa dibooking dan dikurangi dari kapasitas okupansi.
+
+`court_id` FK restrictOnDelete; index `(court_id, date)` dan `date`. Jam unsignedTinyInteger, mulai inklusif dan selesai eksklusif; alasan string maksimal 255 karakter. Morph activity log: `court_block`. Action blokir dan Action create/update reservasi memakai row lock lapangan yang sama sebelum memeriksa konflik dan menulis, sehingga booking dan blokir baru tidak dapat saling melewati pemeriksaan saat request bersamaan (ADR-029).
+
+### `customers`
+
+| Kolom | Tipe                            | Catatan             |
+| ----- | ------------------------------- | ------------------- |
+| name  | string                          |                     |
+| phone | string(20) nullable, **unique** | dinormalisasi `08…` |
+| email | string nullable                 |                     |
+| notes | text nullable                   |                     |
+
+### `transaction_categories`
+
+| Kolom      | Tipe          | Catatan                                       |
+| ---------- | ------------- | --------------------------------------------- |
+| name       | string        |                                               |
+| slug       | string unique | dipakai kode untuk kategori sistem            |
+| type       | string        | `income` / `expense`                          |
+| is_system  | boolean       | kategori sistem tidak bisa dihapus/ganti slug |
+| sort_order | smallint      |                                               |
+
+Seed (slug → nama):
+
+- **income:** `court_rental` Sewa Lapangan*, `racket_rental` Sewa Raket*, `fnb` F&B / Kiosk, `pro_shop` Pro Shop, `coach_booking` Coach Booking*, `event_registration` Event Bulanan*, `membership` Membership*, `sponsorship` Sponsorship / Partnership*, `forfeited_deposit` DP Hangus*, `other_income` Lainnya
+- **expense:** `salary` Gaji Karyawan*, `utilities` Listrik & Air, `internet` Internet, `maintenance` Maintenance, `marketing` Marketing*, `land_rent` Sewa Lahan, `coach_fee` Fee Coach*, `equipment` Peralatan & Perlengkapan, `event_cost` Event (Biaya)*, `other_expense` Operasional Lain
+
+(* = `is_system`, dipakai posting otomatis)
+
+## Operasional
+
+### `reservations`
+
+| Kolom            | Tipe                                     | Catatan                              |
+| ---------------- | ---------------------------------------- | ------------------------------------ |
+| code             | string unique                            | `RSV-YYYYMMDD-<id 4 digit>` (ADR-018) |
+| date             | date, index                              |                                      |
+| court_id         | FK courts                                |                                      |
+| start_hour       | tinyint                                  |                                      |
+| duration_hours   | tinyint                                  | 1–4                                  |
+| customer_id      | FK customers nullable                    |                                      |
+| customer_name    | string                                   | snapshot / walk-in tanpa data        |
+| source           | string (enum `BookingSource`)            |                                      |
+| racket_qty       | tinyint default 0                        | 0–12                                 |
+| court_amount     | bigint                                   | snapshot harga                       |
+| racket_amount    | bigint                                   | snapshot                             |
+| discount_amount  | bigint default 0                         |                                      |
+| total_amount     | bigint                                   | court + racket − discount            |
+| paid_amount      | bigint default 0                         | Σ `payments.amount` (refund negatif) |
+| forfeited_amount | bigint default 0                         | dana hangus saat batal (BR-23)       |
+| status           | string (enum `ReservationStatus`), index |                                      |
+| attendance       | string nullable (enum `Attendance`)      | checked_in / no_show; null = belum dicatat (BR-17) |
+| cancelled_reason | string nullable                          |                                      |
+| recurring_group  | uuid nullable                            | booking berulang                     |
+| notes            | text nullable                            |                                      |
+| created_by       | FK users                                 |                                      |
+| softDeletes      |                                          |                                      |
+
+Index: `(date, court_id)`, `(date, status)`.
+
+F2-09 memakai kolom `recurring_group` yang sudah tersedia, tanpa tabel/migrasi baru. UUID dibuat server per batch mingguan dan tidak menerima nilai dari client (BR-16).
+
+### `reservation_slots` — kunci anti double-booking
+
+| Kolom          | Tipe               |
+| -------------- | ------------------ |
+| reservation_id | FK cascadeOnDelete |
+| court_id       | FK                 |
+| date           | date               |
+| hour           | tinyint            |
+
+**UNIQUE (`court_id`, `date`, `hour`)**. Satu baris per jam yang dipakai. Dihapus saat reservasi dibatalkan/dihapus.
+
+### `payments`
+
+| Kolom                     | Tipe                          | Catatan                                     |
+| ------------------------- | ----------------------------- | ------------------------------------------- |
+| payable_type / payable_id | morphs                        | Reservation, MembershipPeriod               |
+| kind                      | string (enum `PaymentKind`)   | `payment` / `refund`                        |
+| amount                    | bigInteger (signed)           | positif untuk payment, negatif untuk refund |
+| method                    | string (enum `PaymentMethod`) | cash, transfer, qris, ayo, other            |
+| paid_at                   | datetime                      |                                             |
+| received_by               | FK users                      |                                             |
+| notes                     | string nullable               |                                             |
+
+### `coaches`
+
+| Kolom           | Tipe                       | Catatan                        |
+| --------------- | -------------------------- | ------------------------------ |
+| user_id         | FK users nullable unique   | untuk login coach              |
+| name            | string                     |                                |
+| specialization  | string nullable            |                                |
+| level           | string (enum `CoachLevel`) |                                |
+| phone           | string nullable            |                                |
+| rate_per_hour   | bigint                     | tarif ke customer              |
+| fee_per_hour    | bigint                     | fee coach                      |
+| available_days  | string nullable            | teks bebas, mis. "Senin–Jumat" |
+| available_hours | string nullable            | mis. "16:00–21:00"             |
+| bio             | text nullable              |                                |
+| photo_path      | string nullable            |                                |
+| is_active       | boolean                    |                                |
+
+### `coach_sessions`
+
+| Kolom            | Tipe                               | Catatan                                 |
+| ---------------- | ---------------------------------- | --------------------------------------- |
+| date             | date, index                        |                                         |
+| start_hour       | tinyint                            |                                         |
+| duration_minutes | smallint                           | 60, 90, 120, 180                        |
+| coach_id         | FK coaches                         | `restrictOnDelete`                      |
+| customer_id      | FK nullable                        |                                         |
+| customer_name    | string                             |                                         |
+| court_id         | FK nullable                        |                                         |
+| reservation_id   | FK nullable                        | reservasi lapangan yang dibuat otomatis |
+| status           | string (enum `CoachSessionStatus`) |                                         |
+| rate_snapshot    | bigint                             | tarif/jam saat dibuat                   |
+| fee_snapshot     | bigint                             | fee/jam saat dibuat                     |
+| created_by       | FK users                           |                                         |
+
+### `club_events`
+
+| Kolom                 | Tipe                        |
+| --------------------- | --------------------------- |
+| name                  | string                      |
+| type                  | string (enum `EventType`)   |
+| start_date / end_date | date                        |
+| target_participants   | unsignedInteger default 0   |
+| registration_fee      | bigint default 0            |
+| registered_count      | unsignedInteger default 0   |
+| budget                | bigint default 0            |
+| actual_cost           | bigint default 0            |
+| sponsor               | string nullable             |
+| description           | text nullable               |
+| status                | string (enum `EventStatus`) |
+| created_by            | FK users                    |
+
+### `partnerships`
+
+| Kolom          | Tipe                              |
+| -------------- | --------------------------------- |
+| name           | string                            |
+| type           | string (enum `PartnershipType`)   |
+| partner_name   | string nullable                   |
+| start_date     | date                              |
+| end_date       | date nullable                     |
+| contract_value | bigint default 0                  |
+| cost           | bigint default 0                  |
+| description    | text nullable                     |
+| status         | string (enum `PartnershipStatus`) |
+| created_by     | FK users                          |
+
+### `members`
+
+| Kolom       | Tipe         | Catatan                        |
+| ----------- | ------------ | ------------------------------ |
+| customer_id | FK customers, restrictOnDelete | Pelanggan tetap ada setelah member dihapus |
+| monthly_fee | bigint       |                                |
+| start_date  | date         |                                |
+| end_date    | date, index  | Aktif jika `end_date >= today` |
+| created_by  | FK users     |                                |
+
+### `membership_periods`
+
+`member_id`, `period_start`, `period_end`, `amount`, `kind` (`registration`/`renewal`), `is_paid` boolean, `created_by`.
+
+`member_id` cascadeOnDelete; posting polimorfik seluruh periode dibersihkan lewat `DeleteMember` + `FinancePostingService` sebelum penghapusan. Periode merupakan snapshot dan tidak diubah saat profil member diedit (ADR-026).
+
+### `employees`
+
+`name`, `position`, `monthly_salary` bigint, `start_date`, `is_active`.
+
+`monthly_salary` unsignedBigInteger (integer Rupiah), `start_date` date, `is_active` boolean default true. Mutasi master dicatat di activity log (morph `employee`).
+
+### `payroll_runs`
+
+| Kolom          | Tipe               | Catatan                                |
+| -------------- | ------------------ | -------------------------------------- |
+| period         | char(7) **unique** | `2026-07`                              |
+| total_amount   | bigint             |                                        |
+| employee_count | smallint           |                                        |
+| details        | json               | snapshot [{employee_id, name, salary}] |
+| posted_by      | FK users           |                                        |
+
+`posted_by` nullable/nullOnDelete. Model sumber buku besar menggunakan morph `payroll_run`. Rincian JSON merupakan snapshot; tidak ada FK ke master karyawan di dalam snapshot. Mengubah/menghapus karyawan tidak mengubah riwayat payroll atau pengeluaran yang telah diposting.
+
+## Keuangan
+
+### `transactions` — buku besar tunggal
+
+| Kolom                   | Tipe                        | Catatan             |
+| ----------------------- | --------------------------- | ------------------- |
+| type                    | string (`income`/`expense`) |                     |
+| date                    | date                        |                     |
+| category_id             | FK transaction_categories   |                     |
+| description             | string                      |                     |
+| amount                  | bigint                      | selalu positif      |
+| source_type / source_id | nullableMorphs              | null = input manual |
+| created_by              | FK users                    |                     |
+
+Index: `(type, date)`, `(category_id, date)`, `(source_type, source_id)`.
+
+## Enum (PHP backed string, masing-masing punya `label()` Bahasa Indonesia & `color()` untuk badge)
+
+| Enum                 | Nilai → Label                                                                                                                                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ReservationStatus`  | `down_payment` DP · `paid` Lunas · `cancelled` Batal                                                                                                                                                             |
+| `BookingSource`      | `ayo_app` Ayo App · `whatsapp` WhatsApp · `walk_in` Walk-in · `instagram` Instagram · `other` Lainnya                                                                                                            |
+| `Attendance`         | `checked_in` Hadir · `no_show` Tidak Hadir                                                                                                                                                                       |
+| `PaymentMethod`      | `cash` Tunai · `transfer` Transfer · `qris` QRIS · `ayo` Ayo · `other` Lainnya                                                                                                                                   |
+| `PaymentKind`        | `payment` Pembayaran · `refund` Pengembalian                                                                                                                                                                     |
+| `RevenueRecognition` | `full` Penuh saat tanggal main · `paid` Sebesar yang dibayar                                                                                                                                                     |
+| `CoachLevel`         | `beginner` Beginner · `intermediate` Intermediate · `advanced` Advanced · `all` Semua Level                                                                                                                      |
+| `CoachSessionStatus` | `scheduled` Terjadwal · `completed` Selesai · `cancelled` Batal                                                                                                                                                  |
+| `EventType`          | `tournament` Turnamen · `competition` Kompetisi · `fun_games` Fun Games · `coaching_clinic` Coaching Clinic · `community_day` Community Day · `other` Lainnya                                                    |
+| `EventStatus`        | `planned` Direncanakan · `registration_open` Buka Pendaftaran · `ongoing` Berlangsung · `completed` Selesai · `cancelled` Batal                                                                                  |
+| `PartnershipType`    | `discount_promo` Promo Diskon · `brand_collab` Kolaborasi Brand · `sponsorship` Sponsorship · `endorsement` Endorse Pemain/Tim · `media_partner` Media Partner · `community` Program Komunitas · `other` Lainnya |
+| `PartnershipStatus`  | `draft` Draft · `active` Aktif · `completed` Selesai · `cancelled` Batal                                                                                                                                         |
+| `TransactionType`    | `income` Pendapatan · `expense` Pengeluaran                                                                                                                                                                      |
+
+Warna badge (ikut prototype): hijau = Lunas/Aktif/Selesai; kuning = DP/Terjadwal/Buka Pendaftaran; merah = Batal/Expired/Nonaktif; abu = Draft/Direncanakan; biru = Berlangsung.
