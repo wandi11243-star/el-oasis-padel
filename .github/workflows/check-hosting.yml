@@ -2,12 +2,19 @@ name: Check hosting FTPS (manual)
 
 on:
   workflow_dispatch:
+    inputs:
+      transport:
+        description: 'Periksa koneksi saja, tanpa mengubah hosting'
+        type: choice
+        options: [ftps, ssh]
+        default: ftps
 
 permissions:
   contents: read
 
 jobs:
   connection:
+    if: inputs.transport != 'ssh'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -27,3 +34,20 @@ jobs:
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: php scripts/check-team-ftps.php
+  ssh-connection:
+    if: inputs.transport == 'ssh'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Periksa SSH, SFTP dan runtime (tanpa mutasi)
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: bash scripts/check-team-ssh.sh

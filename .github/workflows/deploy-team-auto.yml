@@ -1,0 +1,103 @@
+name: Deploy team (automatic)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-team
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-password
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: el_oasis_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pci-password"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      APP_ENV: testing
+      APP_URL: https://team.eloasispadel.com
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: el_oasis_test
+      DB_USERNAME: root
+      DB_PASSWORD: ci-password
+      DB_URL: ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Batasi deploy ke main
+        if: github.ref != 'refs/heads/main'
+        run: echo 'Deploy hanya diperbolehkan dari main.' >&2; exit 1
+      - name: PHP 8.4 (sesuai target hosting)
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, tokenizer, xml, zip
+          tools: composer:v2
+          coverage: none
+      - name: Node (hanya runner build)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Siapkan aplikasi dan database client pengujian
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mysql-client
+          cp .env.example .env
+          composer install --prefer-dist --no-interaction
+          composer check-platform-reqs
+          php artisan key:generate
+          php artisan wayfinder:generate --with-form
+          npm ci
+      - name: Gerbang kualitas
+        run: |
+          php vendor/bin/pint --parallel --test
+          php vendor/bin/phpstan analyse --memory-limit=1G
+          php artisan test
+          npm run check
+          npm run types:check
+          npm test
+          npm run build
+      - name: Periksa script deploy
+        run: |
+          sudo apt-get install -y shellcheck
+          bash -n scripts/deploy-team-ssh.sh scripts/prepare-team-ssh.sh scripts/activate-team-ssh.sh scripts/check-team-ssh.sh
+          shellcheck scripts/deploy-team-ssh.sh scripts/prepare-team-ssh.sh scripts/activate-team-ssh.sh scripts/check-team-ssh.sh
+      - name: Siapkan vendor production dan file rilis (tanpa ZIP)
+        run: |
+          composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --no-scripts
+          composer check-platform-reqs --no-dev
+          php scripts/build-team-release.php --no-archive
+      - name: Pasang dan aktifkan website melalui SSH
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          latest_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$latest_sha" != "$GITHUB_SHA" ]; then
+            echo 'Commit ini sudah digantikan main terbaru; hentikan agar tidak memasang kode lama.' >&2
+            exit 1
+          fi
+          bash scripts/deploy-team-ssh.sh

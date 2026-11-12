@@ -12,7 +12,7 @@ use ZipArchive;
 
 final class ReleaseBuilder
 {
-    public function build(string $project, string $output): void
+    public function build(string $project, string $output, bool $archive = true): void
     {
         $project = realpath($project) ?: throw new RuntimeException('Root proyek tidak ditemukan.');
         $output = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $output);
@@ -61,6 +61,9 @@ PHP;
         }
         ksort($files);
         file_put_contents($output.'/release.json', json_encode(['format' => 1, 'target' => 'team.eloasispadel.com', 'files' => $files], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+        if (! $archive) {
+            return;
+        }
         $zip = new ZipArchive;
         if ($zip->open($output.'.zip', ZipArchive::CREATE | ZipArchive::EXCL) !== true) {
             throw new RuntimeException('ZIP output sudah ada atau tidak dapat dibuat.');
