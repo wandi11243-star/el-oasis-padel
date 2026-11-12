@@ -7,6 +7,13 @@ on:
         description: 'Unggah ke team.eloasispadel.com setelah build dan pemeriksaan lulus'
         type: boolean
         default: false
+      upload_mode:
+        description: 'ZIP privat untuk ekstraksi via Terminal, atau salin seluruh file langsung'
+        type: choice
+        options:
+          - zip
+          - files
+        default: zip
 
 permissions:
   contents: read
@@ -97,4 +104,5 @@ jobs:
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_UPLOAD_MODE: ${{ inputs.upload_mode }}
         run: php scripts/upload-team-release.php

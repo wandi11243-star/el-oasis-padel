@@ -9,9 +9,93 @@ use FilesystemIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
+use ZipArchive;
 
 final class FtpsReleaseUploader
 {
+    /** @return array{path: string, sha256: string} */
+    public function archiveMetadata(string $root): array
+    {
+        $allowed = array_fill_keys($this->validate($root), true);
+        $archive = $root.'.zip';
+        if (! is_file($archive) || is_link($archive)) {
+            throw new RuntimeException('ZIP release tidak tersedia.');
+        }
+        $zip = new ZipArchive;
+        if ($zip->open($archive, ZipArchive::RDONLY) !== true) {
+            throw new RuntimeException('ZIP release tidak dapat dibaca.');
+        }
+        try {
+            $manifest = json_decode((string) file_get_contents($root.'/release.json'), true, flags: JSON_THROW_ON_ERROR);
+            $seen = [];
+            for ($index = 0; $index < $zip->numFiles; $index++) {
+                $name = $zip->getNameIndex($index);
+                if (! is_string($name) || str_contains($name, '..') || str_contains($name, '\\') || str_starts_with($name, '/')) {
+                    throw new RuntimeException('Path ZIP tidak diizinkan.');
+                }
+                $system = 0;
+                $attributes = 0;
+                if (! $zip->getExternalAttributesIndex($index, $system, $attributes) || ($system === ZipArchive::OPSYS_UNIX && (($attributes >> 16) & 0170000) === 0120000)) {
+                    throw new RuntimeException('Symlink atau atribut ZIP tidak diizinkan.');
+                }
+                if (str_ends_with($name, '/')) {
+                    if ((! str_starts_with($name, 'private/') && ! str_starts_with($name, 'public/')) || ! is_dir($root.'/'.$name)) {
+                        throw new RuntimeException('Direktori ZIP tidak diizinkan.');
+                    }
+
+                    continue;
+                }
+                $contents = $zip->getFromIndex($index);
+                if (! is_string($contents) || isset($seen[$name])) {
+                    throw new RuntimeException('Entri ZIP tidak valid.');
+                }
+                $seen[$name] = true;
+                if ($name === 'release.json') {
+                    if ($contents !== file_get_contents($root.'/release.json')) {
+                        throw new RuntimeException('Manifest ZIP tidak sesuai.');
+                    }
+                } elseif (! isset($allowed[$name]) || hash('sha256', $contents) !== $manifest['files'][$name]) {
+                    throw new RuntimeException('Isi ZIP tidak sesuai manifest.');
+                }
+            }
+            if (! isset($seen['release.json'])) {
+                throw new RuntimeException('Manifest ZIP tidak ditemukan.');
+            }
+            unset($seen['release.json']);
+            if (array_diff_key($allowed, $seen) !== []) {
+                throw new RuntimeException('ZIP release tidak lengkap.');
+            }
+        } finally {
+            $zip->close();
+        }
+        $checksum = hash_file('sha256', $archive);
+        if (! is_string($checksum)) {
+            throw new RuntimeException('Checksum ZIP gagal dihitung.');
+        }
+
+        return ['path' => 'eloasis-team/releases/'.substr($checksum, 0, 12).'/team-release.zip', 'sha256' => $checksum];
+    }
+
+    /** @return array{path: string, sha256: string} */
+    public function uploadArchive(string $root, string $host, string $username, string $password): array
+    {
+        $metadata = $this->archiveMetadata($root);
+        if (! preg_match('/^[a-zA-Z0-9.-]+$/D', $host) || $username === '' || $password === '') {
+            throw new RuntimeException('Secret FTPS belum valid.');
+        }
+        $curl = curl_init();
+        if ($curl === false) {
+            throw new RuntimeException('cURL tidak tersedia.');
+        }
+        try {
+            $this->transfer($curl, $host, $username, $password, '/'.$metadata['path'], $root.'.zip');
+        } finally {
+            curl_close($curl);
+        }
+
+        return $metadata;
+    }
+
     /** @return list<string> */
     public function validate(string $root): array
     {

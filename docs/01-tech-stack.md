@@ -66,10 +66,10 @@ Produksi berjalan di shared hosting cPanel (ADR-017). Semua kode harus jalan den
 | Domain dan cara deploy | Pengguna memilih `team.eloasispadel.com` dan GitHub Actions **Run workflow**; workflow disiapkan, belum dijalankan remote |
 | Paket Rumahweb | Belum diketahui; jangan menganggap SSH/Terminal/Git tersedia |
 | PHP web | Screenshot MultiPHP Manager menunjukkan PHP 8.4 ea-php84 inherited; pengguna memilih mempertahankannya. Belum menguji runtime aplikasi di hosting |
-| PHP CLI, ekstensi, memori hosting | Belum diverifikasi; CLI cron harus dicocokkan dengan target 8.4 |
+| PHP CLI, ekstensi, memori hosting | Terminal tersedia, screenshot PHP CLI 8.4.27; modul dari pengguna mencakup bcmath/ctype/curl/dom/fileinfo/gd/intl/mbstring/openssl/pdo_mysql/tokenizer/xml/xmlreader/xmlwriter/zip dan kebutuhan core. memory_limit 256M. Konfigurasi web/runtime aplikasi tetap perlu smoke test |
 | MySQL/MariaDB, mysqldump hosting | Belum diverifikasi |
 | FTPS/TLS | Explicit TLS hostname masiwang.iixcp.rumahweb.net terverifikasi; ftp.howandichandra.com gagal verifikasi sertifikat. Akun deploy_oasis@eloasispadel.com root /home/howy8856. Run GitHub 43178893650 success: TLS/login/root dan listing kedua direktori tujuan terverifikasi, tanpa mutasi. Hak tulis belum diuji |
-| Cron Jobs | Belum diverifikasi; syarat operasi tanpa SSH |
+| Cron Jobs | Pengguna menunda cron rutin (pengingat/worker Excel/backup). Setup awal via Terminal; tidak mensyaratkan cron sementara |
 | DNS, subdomain dan SSL | Screenshot pengguna menunjukkan subdomain/root public_html/team.eloasispadel.com dan penerbitan Let's Encrypt sukses; DNS publik pernah terverifikasi ke 103.247.10.150. Belum smoke test aplikasi |
 | Database dan folder privat | Wizard pengguna menunjukkan howy8856_eloasis_team dengan user howy8856_oasis_team terhubung; pengguna membuat home/eloasis-team dan .env. Tidak menyimpan password di repo; koneksi aplikasi belum diuji |
 | Repository GitHub | Pengguna membuat wandi11243-star/el-oasis-padel; visibilitas diubah menjadi Private atas persetujuan pengguna. Origin HTTPS dihubungkan; commit awal/push dan hasil CI dicatat di docs/10 |

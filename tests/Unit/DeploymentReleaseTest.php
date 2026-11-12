@@ -62,6 +62,36 @@ it('rejects development dependencies and output outside the build directory', fu
     expect(fn () => (new ReleaseBuilder)->build($project, $project.'/dist/release'))->toThrow(RuntimeException::class);
 });
 
+it('checks ZIP contents before allowing archive upload', function (): void {
+    $project = deploymentFixture();
+    $output = $project.'/dist/release';
+    (new ReleaseBuilder)->build($project, $output);
+    $uploader = new FtpsReleaseUploader;
+    $metadata = $uploader->archiveMetadata($output);
+    expect($metadata['sha256'])->toBe(hash_file('sha256', $output.'.zip'));
+    $zip = new ZipArchive;
+    $zip->open($output.'.zip');
+    $zip->addFromString('private/.env', 'secret');
+    $zip->close();
+    expect(fn () => $uploader->archiveMetadata($output))->toThrow(RuntimeException::class);
+});
+
+it('rejects corrupted or incomplete archive snapshots', function (string $kind): void {
+    $project = deploymentFixture();
+    $output = $project.'/dist/release';
+    (new ReleaseBuilder)->build($project, $output);
+    $zip = new ZipArchive;
+    $zip->open($output.'.zip');
+    match ($kind) {
+        'missing file' => $zip->deleteName('private/vendor/autoload.php'),
+        'missing manifest' => $zip->deleteName('release.json'),
+        'changed file' => $zip->addFromString('private/vendor/autoload.php', 'tampered'),
+        'symlink' => $zip->setExternalAttributesName('private/vendor/autoload.php', ZipArchive::OPSYS_UNIX, (0120000 | 0777) << 16),
+    };
+    $zip->close();
+    expect(fn () => (new FtpsReleaseUploader)->archiveMetadata($output))->toThrow(RuntimeException::class);
+})->with(['missing file', 'missing manifest', 'changed file', 'symlink']);
+
 it('rejects changed files extra secrets and unsafe manifest paths before connecting', function (): void {
     $project = deploymentFixture();
     $output = $project.'/dist/release';
