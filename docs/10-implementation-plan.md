@@ -1,5 +1,7 @@
 # 10 — Implementation Plan & Serah Terima (Handoff)
 
+> **Deploy otomatis terverifikasi 2026-11-12:** PR #2 dan perbaikan transfer PR #3 di-merge sesuai instruksi pengguna. Run 43241912245 sukses; 450 Pest/2848 assertions dan seluruh gerbang hijau, aktivasi selesai, login HTTP 200. Active release ca65239e138243d595fd4459a6e0e30ea8670258; SHA-256 ScheduleService dan aset Schedule cocok. F6-03 selesai. Alur selanjutnya PR → merge → deploy otomatis; tidak perlu ZIP, rsync atau perintah Terminal per rilis. Belum melakukan smoke login Owner/booking riil pada produksi.
+
 > Pilihan deploy terbaru: pengguna meminta PR, merge, lalu website otomatis berubah tanpa ZIP. F6-03 memakai workflow deploy-team-auto.yml dan SSH/SCP; lihat [docs/17](17-auto-deployment.md). Public key Authorized; fingerprint dicocokkan dengan Terminal cPanel, SSH/SFTP lokal berhasil (PHP 8.4.27, cp dan flock tersedia). Lima secrets SSH dipasang; pemeriksaan SSH/SFTP/runtime/folder dari GitHub runner lulus (43238902794) tanpa mutasi. PR #2 sudah di-merge, deploy pertama 43240205598 dibatalkan pada transfer staging SCP karena terlalu lambat; belum aktivasi. Perbaikan memakai streaming tar langsung lewat SSH (tanpa file arsip), diuji biner/checksum pada staging terpisah. Menunggu PR perbaikan dan deploy ulang. rsync tidak tersedia, tidak diperlukan. Jangan menganggap otomatisasi siap sebelum uji nyata lulus. Cron rutin tetap ditunda.
 
 > Dokumen ini untuk **agent AI / developer yang melanjutkan proyek**. Baca ini dulu, lalu dokumen 00–09 sesuai kebutuhan.
