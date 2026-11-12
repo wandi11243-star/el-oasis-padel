@@ -26,6 +26,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property CoachLevel $level
  * @property string|null $phone
  * @property int $rate_per_hour
+ * @property int|null $rate_per_participant_session
  * @property int $fee_per_hour
  * @property string|null $available_days
  * @property string|null $available_hours
@@ -43,7 +44,7 @@ class Coach extends Model
 
     protected $fillable = [
         'user_id', 'name', 'specialization', 'level', 'phone', 'rate_per_hour', 'fee_per_hour',
-        'available_days', 'available_hours', 'bio', 'photo_path', 'is_active',
+        'available_days', 'available_hours', 'bio', 'photo_path', 'is_active', 'rate_per_participant_session',
     ];
 
     protected function casts(): array
@@ -51,6 +52,7 @@ class Coach extends Model
         return [
             'level' => CoachLevel::class,
             'rate_per_hour' => 'integer',
+            'rate_per_participant_session' => 'integer',
             'fee_per_hour' => 'integer',
             'is_active' => 'boolean',
         ];
@@ -94,7 +96,7 @@ class Coach extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('coach')
-            ->logOnly(['name', 'level', 'rate_per_hour', 'fee_per_hour', 'is_active', 'user_id'])
+            ->logOnly(['name', 'level', 'rate_per_hour', 'rate_per_participant_session', 'fee_per_hour', 'is_active', 'user_id'])
             ->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 }

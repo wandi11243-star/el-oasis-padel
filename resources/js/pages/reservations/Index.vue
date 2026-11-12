@@ -11,6 +11,7 @@ import ReservationActionDialogs from '@/components/app/reservations/ReservationA
 import ReservationFormSheet from '@/components/app/reservations/ReservationFormSheet.vue';
 import type {
     CourtOption,
+    CoachingCoachOption,
     ReservationAbilities,
     ReservationAction,
     ReservationRow,
@@ -43,6 +44,7 @@ const props = defineProps<{
     };
     summary: { count: number; revenue: number };
     courts: CourtOption[];
+    coachingOptions: CoachingCoachOption[];
     can: ReservationAbilities;
 }>();
 
@@ -124,6 +126,13 @@ const columns: ColumnDef<ReservationRow, unknown>[] = [
             ),
     },
     { header: 'Lap', cell: ({ row }) => row.original.court_name },
+    {
+        header: 'Coaching',
+        cell: ({ row }) =>
+            row.original.coaching
+                ? `${row.original.coaching.coach_name}${row.original.coaching.booking_managed ? ` · ${row.original.coaching.participant_count} peserta` : ''}`
+                : 'Tanpa coaching',
+    },
     {
         header: 'Jam',
         cell: ({ row }) =>
@@ -348,6 +357,7 @@ const selectClass =
         </div>
 
         <ReservationFormSheet
+            :coaching-options="coachingOptions"
             v-model:open="sheetOpen"
             :courts="courts"
             :open-hour="openHour"

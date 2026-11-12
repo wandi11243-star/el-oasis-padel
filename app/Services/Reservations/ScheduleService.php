@@ -41,7 +41,7 @@ final class ScheduleService
         $blocks = CourtBlock::query()->whereBetween('date', $bounds)
             ->orderBy('date')->orderBy('start_hour')->orderBy('court_id')->get();
         $blocksByDate = $blocks->groupBy(fn (CourtBlock $block): string => $block->date->toDateString());
-        $query->with(['court', 'customer'])->orderBy('date')->orderBy('start_hour')->orderBy('court_id');
+        $query->with(['court', 'customer', 'coachSession.coach'])->orderBy('date')->orderBy('start_hour')->orderBy('court_id');
 
         $calendarStart = $type === 'monthly' ? $period->start->startOfWeek(CarbonImmutable::MONDAY) : $period->start;
         $calendarEnd = $type === 'monthly' ? $period->end->endOfWeek(CarbonImmutable::SUNDAY)->startOfDay() : $period->end;

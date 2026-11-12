@@ -39,6 +39,39 @@ defineProps<{
             >
         </div>
         <div
+            v-if="quote?.coaching_label"
+            class="rounded-lg border bg-card p-3 text-sm"
+            data-test="coaching-price-preview"
+        >
+            <p class="font-semibold">Coaching · {{ quote.coaching_label }}</p>
+            <p
+                v-if="quote.rate_per_participant_session !== null"
+                class="text-muted-foreground"
+            >
+                {{ quote.participant_count }} peserta ·
+                {{ formatRupiah(quote.rate_per_participant_session) }} per
+                peserta per sesi
+            </p>
+            <p>
+                Biaya coaching: <b>{{ formatRupiah(quote.coaching_amount) }}</b>
+            </p>
+            <p class="mt-1 border-t pt-1 font-semibold">
+                Total lapangan/raket + coaching:
+                {{ formatRupiah(quote.booking_total_amount) }}
+            </p>
+            <p class="mt-1 text-xs text-muted-foreground">
+                Pembayaran lapangan/raket dan coaching terpisah. Lunas/DP di
+                bawah hanya untuk lapangan/raket.
+            </p>
+        </div>
+        <div
+            v-if="quote?.coach_has_conflict"
+            role="alert"
+            class="rounded-lg border border-destructive bg-danger-soft p-3 text-sm text-destructive"
+        >
+            Coach sudah memiliki sesi pada jadwal ini.
+        </div>
+        <div
             v-if="quote?.has_conflict"
             class="flex items-center gap-2 rounded-lg border-[1.5px] border-destructive bg-danger-soft px-4 py-2 text-sm font-semibold text-destructive"
             role="alert"

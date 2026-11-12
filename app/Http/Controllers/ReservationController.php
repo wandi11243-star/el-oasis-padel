@@ -6,11 +6,10 @@ namespace App\Http\Controllers;
 
 use App\Actions\Reservations\CancelReservation;
 use App\Actions\Reservations\CreateRecurringReservations;
-use App\Actions\Reservations\CreateReservation;
 use App\Actions\Reservations\DeleteReservation;
 use App\Actions\Reservations\RecordReservationPayment;
+use App\Actions\Reservations\SaveBooking;
 use App\Actions\Reservations\SetAttendance;
-use App\Actions\Reservations\UpdateReservation;
 use App\Enums\Attendance;
 use App\Enums\PaymentMethod;
 use App\Enums\ReservationStatus;
@@ -23,6 +22,7 @@ use App\Models\CourtBlock;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Services\AvailabilityService;
+use App\Services\Coaching\BookingCoachingService;
 use App\Services\PricingService;
 use App\Services\Reservations\ScheduleService;
 use App\Settings\ClubSettings;
@@ -69,6 +69,7 @@ class ReservationController extends Controller
             'reservations' => $rows instanceof LengthAwarePaginator ? [] : $rows->map(ReservationPresenter::row(...)),
             'tableReservations' => $rows instanceof LengthAwarePaginator ? $rows->through(ReservationPresenter::row(...)) : null,
             'can' => $this->abilities($request),
+            'coachingOptions' => $request->user()?->can('coach-session.manage') ? app(BookingCoachingService::class)->options() : [],
         ]);
     }
 
@@ -102,7 +103,7 @@ class ReservationController extends Controller
             ->selectRaw('COALESCE(SUM(CASE WHEN status != ? THEN total_amount ELSE 0 END), 0) as revenue', [ReservationStatus::Cancelled->value])
             ->first();
 
-        $reservations = $query->with(['court', 'customer'])
+        $reservations = $query->with(['court', 'customer', 'coachSession.coach'])
             ->orderBy('date')->orderBy('start_hour')->orderBy('court_id')
             ->paginate(25)->withQueryString()
             ->through(ReservationPresenter::row(...));
@@ -113,11 +114,12 @@ class ReservationController extends Controller
             'summary' => ['count' => (int) ($summary->count ?? 0), 'revenue' => (int) ($summary->revenue ?? 0)],
             'courts' => Court::query()->active()->ordered()->get(['id', 'name']),
             'can' => $this->abilities($request),
+            'coachingOptions' => $request->user()?->can('coach-session.manage') ? app(BookingCoachingService::class)->options() : [],
         ]);
     }
 
     /** BR-07: preview harga + cek bentrok (JSON, dipanggil saat form diisi). */
-    public function quote(Request $request, PricingService $pricing, AvailabilityService $availability): JsonResponse
+    public function quote(Request $request, PricingService $pricing, AvailabilityService $availability, BookingCoachingService $coaching): JsonResponse
     {
         $request->validate([
             'date' => ['required', 'date_format:Y-m-d'],
@@ -127,6 +129,9 @@ class ReservationController extends Controller
             'racket_qty' => ['nullable', 'integer', 'between:0,12'],
             'discount_amount' => ['nullable', 'integer', 'min:0'],
             'except_id' => ['nullable', 'integer'],
+            'coaching_enabled' => ['nullable', 'boolean'],
+            'coach_id' => ['required_if:coaching_enabled,1,true', 'nullable', 'integer', 'exists:coaches,id'],
+            'participant_count' => ['required_if:coaching_enabled,1,true', 'nullable', 'integer', 'between:1,65535'],
         ]);
 
         // Query string selalu string → konversi eksplisit (strict_types).
@@ -140,6 +145,13 @@ class ReservationController extends Controller
 
         return response()->json([
             ...$quote->toArray(),
+            ...$coaching->quote(
+                $request->user(), $date, $start, $duration, $quote->total_amount,
+                $request->has('coaching_enabled') && $request->input('coaching_enabled') !== null ? $request->boolean('coaching_enabled') : null,
+                $request->filled('coach_id') ? $request->integer('coach_id') : null,
+                $request->filled('participant_count') ? $request->integer('participant_count') : null,
+                $request->filled('except_id') ? $request->integer('except_id') : null,
+            ),
             'has_conflict' => $availability->hasCourtConflict(
                 $date,
                 $request->integer('court_id'),
@@ -150,11 +162,11 @@ class ReservationController extends Controller
         ]);
     }
 
-    public function store(StoreReservationRequest $request, CreateReservation $action): RedirectResponse
+    public function store(StoreReservationRequest $request, SaveBooking $action): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
-        $reservation = $action->handle($request->storePayload(), $user);
+        $reservation = $action->create($request->storePayload(), $user);
 
         return $this->toast(__('Booking :code tersimpan — Rp :total', [
             'code' => $reservation->code,
@@ -176,11 +188,11 @@ class ReservationController extends Controller
         return back();
     }
 
-    public function update(ReservationRequest $request, Reservation $reservation, UpdateReservation $action): RedirectResponse
+    public function update(ReservationRequest $request, Reservation $reservation, SaveBooking $action): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
-        $action->handle($reservation, $request->payload(), $user);
+        $action->update($reservation, $request->payload(), $user);
 
         return $this->toast(__('Booking :code diperbarui.', ['code' => $reservation->code]));
     }
@@ -257,6 +269,7 @@ class ReservationController extends Controller
 
         return [
             'create' => (bool) $user?->can('reservation.create'),
+            'coaching' => (bool) $user?->can('coach-session.manage'),
             'update' => (bool) $user?->can('reservation.update'),
             'cancel' => (bool) $user?->can('reservation.cancel'),
             'delete' => (bool) $user?->can('reservation.delete'),

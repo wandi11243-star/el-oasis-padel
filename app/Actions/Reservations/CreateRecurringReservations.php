@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 
 final class CreateRecurringReservations
 {
-    public function __construct(private readonly CreateReservation $create) {}
+    public function __construct(private readonly SaveBooking $create) {}
 
     /**
      * @param array{
@@ -22,6 +22,7 @@ final class CreateRecurringReservations
      *     customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null,
      *     source: string, racket_qty?: int, discount_amount?: int, notes?: string|null,
      *     payment_mode: 'full'|'dp', payment_amount?: int|null, payment_method?: string|null,
+     *     coaching_enabled?: bool|null, coach_id?: int|null, participant_count?: int|null,
      * } $data
      */
     public function handle(array $data, int $weeks, User $by): RecurringReservationResult
@@ -46,8 +47,8 @@ final class CreateRecurringReservations
                 }
 
                 try {
-                    // Setiap tanggal memiliki savepoint via transaksi CreateReservation.
-                    $reservation = $this->create->handle($input, $by);
+                    // Booking dan coaching setiap tanggal memakai savepoint yang sama.
+                    $reservation = $this->create->create($input, $by);
                     $created[] = ['id' => $reservation->id, 'code' => (string) $reservation->code,
                         'date' => $reservation->date->toDateString(), 'total_amount' => $reservation->total_amount,
                         'paid_amount' => $reservation->paid_amount];

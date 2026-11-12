@@ -22,7 +22,7 @@ const emit = defineEmits<{
 }>();
 const clock = useScheduleClock();
 const scroll = ref<HTMLElement>();
-const rowHeight = 96;
+const rowHeight = 112;
 const hours = computed(() =>
     Array.from(
         { length: props.closeHour - props.openHour },
@@ -183,6 +183,16 @@ onMounted(() => {
                             }}</b>
                         </button>
                         <ScheduleLiveBadge :reservation-id="booking.id" />
+                        <span
+                            v-if="booking.coaching"
+                            class="truncate text-[10px] font-semibold text-sky-800"
+                            >Coaching · {{ booking.coaching.coach_name
+                            }}{{
+                                booking.coaching.booking_managed
+                                    ? ` · ${booking.coaching.participant_count} peserta`
+                                    : ''
+                            }}</span
+                        >
                         <div class="flex flex-wrap items-center gap-1">
                             <ScheduleContact
                                 :reservation-id="booking.id"

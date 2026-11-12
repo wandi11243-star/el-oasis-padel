@@ -25,13 +25,17 @@ final class CompleteCoachSession
         }
 
         return DB::transaction(function () use ($session, $by): CoachSession {
-            $session->update(['status' => CoachSessionStatus::Completed]);
-            $this->save->post($session);
+            $locked = CoachSession::query()->lockForUpdate()->findOrFail($session->id);
+            if ($locked->status === CoachSessionStatus::Cancelled || ($locked->booking_managed && (! $locked->reservation || $locked->reservation->isCancelled()))) {
+                throw ValidationException::withMessages(['status' => __('Sesi yang batal tidak bisa ditandai selesai.')]);
+            }
+            $locked->update(['status' => CoachSessionStatus::Completed]);
+            $this->save->post($locked);
 
-            activity('coach')->performedOn($session)->causedBy($by)->event('completed')
-                ->log("Menandai selesai sesi coach #{$session->id} — {$session->customer_name}");
+            activity('coach')->performedOn($locked)->causedBy($by)->event('completed')
+                ->log("Menandai selesai sesi coach #{$locked->id} — {$locked->customer_name}");
 
-            return $session;
+            return $locked;
         });
     }
 }

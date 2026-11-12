@@ -24,9 +24,12 @@ final class DeleteCoachSession
     public function handle(CoachSession $session, User $by): void
     {
         DB::transaction(function () use ($session, $by): void {
+            if ($session->booking_managed) {
+                $session = CoachSession::query()->lockForUpdate()->findOrFail($session->id);
+            }
             $session->load(['reservation', 'coach']);
 
-            if ($session->reservation && ! $session->reservation->isCancelled()) {
+            if (! $session->booking_managed && $session->reservation && ! $session->reservation->isCancelled()) {
                 $this->cancelReservation->handle(
                     $session->reservation,
                     __('Sesi coach #:id dihapus', ['id' => $session->id]),

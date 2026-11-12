@@ -24,6 +24,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useEnums } from '@/composables/useEnums';
 import { useSettingsHours } from '@/composables/useSettingsHours';
+import { useCoachSessionQuote } from '@/composables/useCoachSessionQuote';
 import {
     formatDate,
     formatHour,
@@ -54,6 +55,9 @@ type Row = {
     status: App.Enums.CoachSessionStatus;
     notes: string | null;
     amount: number;
+    booking_managed: boolean;
+    participant_count: number;
+    participant_rate_snapshot: number | null;
     fee: number;
     can_complete: boolean;
 };
@@ -118,24 +122,11 @@ const activeCoaches = computed(() =>
         (c) => c.is_active || c.id === editing.value?.coach_id,
     ),
 );
-const selectedCoach = computed(() =>
-    props.coaches.find((c) => c.id === form.coach_id),
-);
-const preview = computed(() => {
-    const c = selectedCoach.value;
-
-    if (!c) {
-        return null;
-    }
-
-    const hours = form.duration_minutes / 60;
-
-    return {
-        pay: c.rate_per_hour * hours,
-        fee: c.fee_per_hour * hours,
-        margin: (c.rate_per_hour - c.fee_per_hour) * hours,
-    };
-});
+const { quote: preview, error: quoteError } = useCoachSessionQuote(() => ({
+    coach_id: form.coach_id,
+    duration_minutes: form.duration_minutes,
+    except_id: editing.value?.id ?? null,
+}));
 const hours = computed(() =>
     Array.from(
         { length: closeHour.value - openHour.value },
@@ -190,6 +181,13 @@ function confirmDelete(): void {
 }
 
 const columns: ColumnDef<Row, unknown>[] = [
+    {
+        header: 'Jenis tarif',
+        cell: ({ row }) =>
+            row.original.booking_managed
+                ? `${row.original.participant_count} peserta · per sesi`
+                : 'Per jam',
+    },
     {
         header: 'Tanggal',
         cell: ({ row }) =>
@@ -368,15 +366,30 @@ const selectClass =
                     class="grid gap-3 sm:grid-cols-2"
                     @submit.prevent="submit"
                 >
+                    <p
+                        v-if="editing?.booking_managed"
+                        class="rounded-lg border bg-muted/30 p-3 text-sm sm:col-span-2"
+                    >
+                        Coaching terhubung booking
+                        {{ editing.reservation_code }}. Coach, peserta dan
+                        jadwal diubah melalui Reservasi; status dan catatan
+                        dapat diubah di sini.
+                    </p>
                     <div class="grid gap-1.5">
                         <Label for="s_date">Tanggal</Label>
-                        <Input id="s_date" v-model="form.date" type="date" />
+                        <Input
+                            id="s_date"
+                            v-model="form.date"
+                            type="date"
+                            :disabled="editing?.booking_managed"
+                        />
                         <InputError :message="form.errors.date" />
                     </div>
                     <div class="grid gap-1.5">
                         <Label for="s_coach">Coach</Label>
                         <select
                             id="s_coach"
+                            :disabled="editing?.booking_managed"
                             v-model.number="form.coach_id"
                             :class="selectClass"
                         >
@@ -396,6 +409,7 @@ const selectClass =
                         <Label for="s_start">Jam mulai</Label>
                         <select
                             id="s_start"
+                            :disabled="editing?.booking_managed"
                             v-model.number="form.start_hour"
                             :class="selectClass"
                         >
@@ -409,6 +423,7 @@ const selectClass =
                         <Label for="s_dur">Durasi</Label>
                         <select
                             id="s_dur"
+                            :disabled="editing?.booking_managed"
                             v-model.number="form.duration_minutes"
                             :class="selectClass"
                         >
@@ -416,12 +431,14 @@ const selectClass =
                             <option :value="90">1,5 jam</option>
                             <option :value="120">2 jam</option>
                             <option :value="180">3 jam</option>
+                            <option :value="240">4 jam</option>
                         </select>
                         <InputError :message="form.errors.duration_minutes" />
                     </div>
                     <div class="grid gap-1.5">
                         <Label for="s_customer">Murid</Label>
                         <CustomerCombobox
+                            :disabled="editing?.booking_managed"
                             id="s_customer"
                             v-model:customer-id="form.customer_id"
                             v-model:name="form.customer_name"
@@ -433,6 +450,7 @@ const selectClass =
                         <Label for="s_court">Lapangan</Label>
                         <select
                             id="s_court"
+                            :disabled="editing?.booking_managed"
                             v-model="form.court_id"
                             :class="selectClass"
                         >
@@ -461,6 +479,7 @@ const selectClass =
                                 {{ o.label }}
                             </option>
                         </select>
+                        <InputError :message="form.errors.status" />
                     </div>
                     <div class="grid gap-1.5 sm:col-span-2">
                         <Label for="s_notes">Catatan</Label>
@@ -475,6 +494,12 @@ const selectClass =
                         margin klub
                         <b>{{ formatRupiah(preview.margin) }}</b>
                     </div>
+                    <p
+                        v-if="quoteError"
+                        class="text-sm text-destructive sm:col-span-2"
+                    >
+                        {{ quoteError }}
+                    </p>
                 </form>
                 <DialogFooter>
                     <Button variant="outline" @click="open = false"
@@ -493,7 +518,11 @@ const selectClass =
         <ConfirmDialog
             :open="deleting !== null"
             title="Hapus sesi ini?"
-            description="Entri keuangan sesi ikut dihapus dan reservasi lapangan terkait dibatalkan."
+            :description="
+                deleting?.booking_managed
+                    ? 'Coaching dan entri keuangannya dihapus. Booking lapangan tetap tersimpan.'
+                    : 'Entri keuangan sesi ikut dihapus dan reservasi lapangan terkait dibatalkan.'
+            "
             confirm-text="Hapus"
             destructive
             @update:open="(v) => !v && (deleting = null)"

@@ -42,8 +42,9 @@ const result = defineModel<App.Data.RecurringReservationResult | null>(
                             {{ booking.code }}</b
                         >
                         <p>
-                            Total {{ formatRupiah(booking.total_amount) }} ·
-                            dibayar {{ formatRupiah(booking.paid_amount) }}
+                            Lapangan/raket
+                            {{ formatRupiah(booking.total_amount) }} · dibayar
+                            {{ formatRupiah(booking.paid_amount) }}
                         </p>
                     </div>
                 </section>

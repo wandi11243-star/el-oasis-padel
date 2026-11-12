@@ -13,6 +13,7 @@ import ScheduleCalendar from '@/components/app/reservations/ScheduleCalendar.vue
 import ScheduleTable from '@/components/app/reservations/ScheduleTable.vue';
 import type {
     CourtOption,
+    CoachingCoachOption,
     NewBookingPreset,
     ReservationAbilities,
     ReservationAction,
@@ -35,6 +36,7 @@ const props = defineProps<{
     range: ScheduleRange;
     days: ScheduleDay[];
     courts: CourtOption[];
+    coachingOptions: CoachingCoachOption[];
     openHour: number;
     closeHour: number;
     reservations: ReservationRow[];
@@ -134,6 +136,8 @@ const polling = usePoll(30000, {
         'live',
         'days',
         'today',
+        'coachingOptions',
+        'can',
     ],
 });
 watch(
@@ -376,6 +380,7 @@ function onAction(type: 'pay' | 'cancel' | 'delete', r: ReservationRow): void {
             :reservation="editing"
             :preset="preset"
             :can="can"
+            :coaching-options="coachingOptions"
             @pay="(r) => onAction('pay', r)"
             @cancel="(r) => onAction('cancel', r)"
             @delete="(r) => onAction('delete', r)"

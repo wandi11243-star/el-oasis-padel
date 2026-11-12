@@ -59,6 +59,10 @@ final class UpdateReservation
             /** @var Reservation $locked */
             $locked = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
 
+            if ($locked->isCancelled()) {
+                throw ValidationException::withMessages(['status' => __('Reservasi yang sudah batal tidak bisa diubah.')]);
+            }
+
             if ($quote->total_amount < $locked->paid_amount) {
                 throw ValidationException::withMessages([
                     'discount_amount' => __('Total baru (Rp :total) lebih kecil dari yang sudah dibayar (Rp :paid).', [

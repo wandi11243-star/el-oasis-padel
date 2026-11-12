@@ -11,9 +11,20 @@ export type QuoteInput = {
     racket_qty: number;
     discount_amount: number;
     except_id?: number | null;
+    coaching_enabled?: boolean;
+    coach_id?: number | null;
+    participant_count?: number;
 };
 
-export type QuoteResult = App.Data.PriceQuote & { has_conflict: boolean };
+export type QuoteResult = App.Data.PriceQuote & {
+    has_conflict: boolean;
+    coaching_amount: number;
+    booking_total_amount: number;
+    coach_has_conflict: boolean;
+    coaching_label: string | null;
+    participant_count: number | null;
+    rate_per_participant_session: number | null;
+};
 
 /**
  * Preview harga live (BR-07). Harga SELALU dihitung server — frontend tidak
@@ -47,6 +58,13 @@ export function usePriceQuote(source: WatchSource<QuoteInput>) {
 
         if (input.except_id) {
             query.except_id = String(input.except_id);
+        }
+        if (input.coaching_enabled !== undefined) {
+            query.coaching_enabled = input.coaching_enabled ? '1' : '0';
+            if (input.coaching_enabled) {
+                if (input.coach_id) query.coach_id = String(input.coach_id);
+                query.participant_count = String(input.participant_count ?? 1);
+            }
         }
 
         try {

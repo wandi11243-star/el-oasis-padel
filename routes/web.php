@@ -75,6 +75,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('coach-sessions', [CoachSessionController::class, 'index'])->name('coach-sessions.index'); // view-all | view-own (dicek controller)
     Route::post('coach-sessions/{session}/complete', [CoachSessionController::class, 'complete'])->name('coach-sessions.complete'); // manage | complete-own
     Route::middleware('can:coach-session.manage')->group(function () {
+        Route::get('coach-sessions/quote', [CoachSessionController::class, 'quote'])->name('coach-sessions.quote');
         Route::post('coach-sessions', [CoachSessionController::class, 'store'])->name('coach-sessions.store');
         Route::put('coach-sessions/{session}', [CoachSessionController::class, 'update'])->name('coach-sessions.update');
         Route::delete('coach-sessions/{session}', [CoachSessionController::class, 'destroy'])->name('coach-sessions.destroy');

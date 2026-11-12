@@ -27,6 +27,9 @@ class CoachSessionFactory extends Factory
             'status' => CoachSessionStatus::Scheduled,
             'rate_snapshot' => 300000,
             'fee_snapshot' => 200000,
+            'booking_managed' => false,
+            'participant_count' => 1,
+            'participant_rate_snapshot' => null,
         ];
     }
 }

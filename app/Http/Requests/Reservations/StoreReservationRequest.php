@@ -27,6 +27,7 @@ class StoreReservationRequest extends ReservationRequest
      *     customer_id: int|null, customer_name: string|null, customer_phone: string|null,
      *     source: string, racket_qty: int, discount_amount: int, notes: string|null,
      *     payment_mode: 'full'|'dp', payment_amount: int|null, payment_method: string,
+     *     coaching_enabled: bool|null, coach_id: int|null, participant_count: int|null,
      * }
      */
     public function storePayload(): array

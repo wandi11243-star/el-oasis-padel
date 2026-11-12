@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Contracts\PostsToLedger;
 use App\Enums\Attendance;
 use App\Enums\BookingSource;
+use App\Enums\CoachSessionStatus;
 use App\Enums\ReservationStatus;
 use App\Models\Concerns\HasFinancialPostings;
 use Database\Factories\ReservationFactory;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -51,6 +53,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
  * @property-read Court $court
+ * @property-read CoachSession|null $coachSession
  * @property-read Customer|null $customer
  */
 class Reservation extends Model implements PostsToLedger
@@ -99,6 +102,12 @@ class Reservation extends Model implements PostsToLedger
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    /** @return HasOne<CoachSession, $this> */
+    public function coachSession(): HasOne
+    {
+        return $this->hasOne(CoachSession::class)->where('status', '!=', CoachSessionStatus::Cancelled)->latest('id');
     }
 
     /**
