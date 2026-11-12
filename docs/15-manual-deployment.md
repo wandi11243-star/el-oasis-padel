@@ -95,6 +95,14 @@ cd /home/CPANEL_USER/eloasis-team && PHP84_CLI artisan optimize >> storage/logs/
 
 Key hanya pada pemasangan pertama tanpa key. EssentialDataSeeder hanya untuk pemasangan awal/data master yang memang disetujui; jangan reset tarif/master pada upgrade. Tidak ada endpoint web untuk menjalankan Artisan. Akun demo tidak dibuat pada production; provisioning akun Owner riil adalah bagian F5-06 dan perlu diselesaikan sebelum login operasional.
 
+### Owner awal saat Tinker tidak tersedia
+
+EssentialDataSeeder sudah dikonfirmasi DONE di Terminal pengguna. Percobaan `php artisan tinker` gagal karena `shell_exec` dinonaktifkan hosting; tidak mengaktifkan fungsi tersebut atau mengubah pengamanan hosting. Gunakan [blok Bash setup Owner](../scripts/bootstrap-owner-cli.sh) melalui Terminal biasa (prompt `$`, bukan PsySH `>`): salin seluruh isi blok dan tempel utuh, lalu isi nama/email/password/konfirmasi saat diminta. Alternatif bila file sudah diunggah ke folder privat: `bash /home/howy8856/eloasis-team/bootstrap-owner-cli.sh`.
+
+Blok memakai `read -s` milik Bash untuk menyembunyikan password, lalu PHP CLI langsung bootstrap Laravel. Nilai kredensial diteruskan lewat environment subshell sementara, bukan literal command/history atau file; environment berakhir setelah blok selesai. Validasi mengikuti password rules aplikasi, nama/email, dan konfirmasi; hanya untuk database yang belum memiliki akun. Pembuatan awal + penetapan role via SaveUser dilakukan dalam satu transaksi, password hashed oleh model dan role dicatat activity. Tidak membaca atau mengganti password akun yang sudah ada. Setelah berhasil, akun berikutnya dikelola melalui UI.
+
+Verifikasi lokal: operasi pembuatan diuji di el_oasis_test dengan shell_exec dinonaktifkan dan transaksi luar di-rollback; Owner aktif/role/hash serta guard pengulangan terverifikasi. Sintaks Bash/PHP diperiksa. Tidak membuat akun di development atau hosting dari agent; input dan eksekusi production dilakukan pengguna. Ini helper pemasangan sekali, bukan endpoint web atau scheduler.
+
 `storage` dan `bootstrap/cache` harus writable oleh PHP sesuai konfigurasi ownership hosting; jangan memakai chmod 777. Verifikasi `.env`, `vendor`, `storage` dan source privat tidak dapat diakses melalui HTTP. Jangan menjalankan `storage:link` atau memindahkan seluruh source ke public_html.
 
 ## 4. Upgrade, cron dan pemeriksaan akhir

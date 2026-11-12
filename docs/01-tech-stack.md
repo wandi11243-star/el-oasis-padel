@@ -70,6 +70,7 @@ Produksi berjalan di shared hosting cPanel (ADR-017). Semua kode harus jalan den
 | MySQL/MariaDB, mysqldump hosting | Belum diverifikasi |
 | FTPS/TLS | Explicit TLS hostname masiwang.iixcp.rumahweb.net terverifikasi; ftp.howandichandra.com gagal verifikasi sertifikat. Akun deploy_oasis@eloasispadel.com root /home/howy8856. Run GitHub 43178893650 success: TLS/login/root dan listing kedua direktori tujuan terverifikasi, tanpa mutasi. Hak tulis belum diuji |
 | Cron Jobs | Pengguna menunda cron rutin (pengingat/worker Excel/backup). Setup awal via Terminal; tidak mensyaratkan cron sementara |
+| Fungsi PHP dibatasi | Tinker gagal memanggil shell_exec pada hosting. Setup Owner memakai PHP CLI biasa + input tersembunyi Bash, tidak mengaktifkan fungsi yang dibatasi. Kebutuhan proc_open/mysqldump backup belum diuji karena backup rutin ditunda |
 | DNS, subdomain dan SSL | Screenshot pengguna menunjukkan subdomain/root public_html/team.eloasispadel.com dan penerbitan Let's Encrypt sukses; DNS publik pernah terverifikasi ke 103.247.10.150. Belum smoke test aplikasi |
 | Database dan folder privat | Wizard pengguna menunjukkan howy8856_eloasis_team dengan user howy8856_oasis_team terhubung; pengguna membuat home/eloasis-team dan .env. Tidak menyimpan password di repo; koneksi aplikasi belum diuji |
 | Repository GitHub | Pengguna membuat wandi11243-star/el-oasis-padel; visibilitas diubah menjadi Private atas persetujuan pengguna. Origin HTTPS dihubungkan; commit awal/push dan hasil CI dicatat di docs/10 |
