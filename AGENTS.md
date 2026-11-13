@@ -5,7 +5,7 @@
 # El Oasis Padel — Sistem Manajemen
 
 Aplikasi web manajemen klub padel **El Oasis** (reservasi lapangan, coach, event, member, keuangan, dashboard investor BEP/ROI).
-Dibangun ulang dari prototype single-file `El Oasis Padel - Sistem Monitoring.html` (acuan logika & tampilan — jangan dihapus).
+Dibangun ulang dari prototype single-file `El Oasis Padel - Sistem Monitoring.html` (acuan historis; dua file HTML prototype dihapus dari repository sesuai permintaan pengguna 13 November 2026, versi lama tetap tersedia melalui riwayat Git).
 
 ## Baca dulu sebelum mengerjakan apa pun
 

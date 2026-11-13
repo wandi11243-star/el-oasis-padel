@@ -1,6 +1,6 @@
 # 18 — Inventaris & El Oasis Academy
 
-Permintaan pengguna 13 November 2026: inventaris umum di Team, seluruh fitur `el-oasis-academy.html` menjadi Academy dengan tema Team, sekali login Team–Academy, dan kelas otomatis memblokir lapangan Team. Prototype asli tetap disimpan sebagai referensi.
+Permintaan pengguna 13 November 2026: inventaris umum di Team, seluruh fitur `el-oasis-academy.html` menjadi Academy dengan tema Team, sekali login Team–Academy, dan kelas otomatis memblokir lapangan Team. Dua file HTML prototype kemudian dihapus dari repository sesuai permintaan pengguna 13 November 2026; acuan historis tersedia di riwayat Git.
 
 ## Preview lokal
 

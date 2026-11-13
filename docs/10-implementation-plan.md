@@ -1,5 +1,9 @@
 # 10 — Implementation Plan & Serah Terima (Handoff)
 
+> **Status terbaru:** F6-22 sudah produksi melalui merge PR #14 (71f3d1a), deployment 43417753741 sukses. Migrasi, ketiga build publik, layanan dashboard/inbox dan smoke browser publik lulus; total transaksi, jumlah murid dan permintaan lama tetap sama. Scheduler kosong sesuai pilihan pengguna. Backup database privat sebelum deployment tersedia.
+
+> **F6-23:** laporan HTML mandiri laporan-fitur-el-oasis.html dibuat mengikuti contoh HRIS dengan gambar demo lokal; dua file prototype dihapus dari Git sesuai instruksi terbaru pengguna. Laporan dan penghapusan diajukan melalui branch docs/feature-report-and-retire-prototypes.
+
 > **F6-22 lokal selesai:** revisi review operasional, tarif coach per peserta per sesi. 568 Pest / 3.603 assertions, 17 Vitest, Pint/PHPStan/lint/types/build lulus. Browser inbox/filter, alokasi event, keuangan aktual dan mobile lulus. Detail perubahan dan batas migrasi produksi di bagian F6-22 paling bawah.
 
 > **F6-21 pembersihan legacy selesai:** pengguna meminta website lama dihapus. Setelah backup/path/hash terverifikasi, index.html, dua gambar sheet dan 17 aset legacy di folder assets lama dihapus dari document root utama; folder kosong juga dihapus. Aset aktif website/assets identik dan tetap utuh. Main HTTP 200, index lama 404; browser main/www/Academy/mobile/form lulus. Backup privat dan log daftar penghapusan dipertahankan, detail docs/20. Tidak mengubah aplikasi, database, konfigurasi PHP/TLS atau rilis aktif.
@@ -42,7 +46,7 @@
 
 ## 1. Ringkasan proyek
 
-Aplikasi web manajemen klub padel **El Oasis** (Laravel 13 + Inertia 3 + Vue 3 + shadcn-vue + Tailwind 4), dibangun ulang dari prototype `El Oasis Padel - Sistem Monitoring.html` (acuan logika & tampilan — jangan dihapus). Produksi: shared hosting Rumahweb (cPanel). Bahasa UI Indonesia, kode Inggris.
+Aplikasi web manajemen klub padel **El Oasis** (Laravel 13 + Inertia 3 + Vue 3 + shadcn-vue + Tailwind 4), dibangun ulang dari prototype `El Oasis Padel - Sistem Monitoring.html` (acuan historis; dua file HTML prototype dihapus dari repository sesuai permintaan pengguna 13 November 2026, versi lama tetap tersedia melalui riwayat Git). Produksi: shared hosting Rumahweb (cPanel). Bahasa UI Indonesia, kode Inggris.
 
 Sumber kebenaran:
 
@@ -336,3 +340,5 @@ Pengukuran lokal demo yang sama (9 murid/32 sesi): workspace lengkap 85 ? 47 que
 Validasi akhir F6-22: 568 Pest (3.603 assertions), 17 Vitest, Pint bersih, PHPStan level 7 nol, lint/types/build lulus. Browser lokal inbox/filter status, form alokasi event, dialog transaksi aktual dan mobile tanpa error JavaScript/overflow. Tidak mengirim WhatsApp atau mengubah data produksi. Import prototype mempertahankan snapshot posting sebagai source club_event lama (butuh rekonsiliasi), demo memakai contoh penerimaan/biaya aktual; tidak mengubah nilai historis migrasi.
 
 CI F6-22: dua run awal menemukan satu tes RNG demo yang dipengaruhi destructor Faker dari tes sebelumnya (reseeding global saat GC). Bukti lokal dengan objek Faker siklik: gc_collect_cycles mengubah hasil mt_rand meskipun generator aplikasi tidak dipanggil. Tes sekarang mengumpulkan sisa objek sebelum menetapkan seed dan mengukur Action langsung; assertion RNG dan seluruh snapshot bisnis tetap dipertahankan.
+
+Validasi F6-23: 42 Pest terkait packaging/import JSON lulus (178 assertions). Lint/format seluruh proyek lulus; browser laporan offline memeriksa 54 baris fitur, 21 gambar tertanam, anchor, zoom/Escape, cetak, PDF A4 dan ponsel tanpa overflow/JS error. Tidak mengulang seluruh suite backend lokal karena tidak mengubah aturan bisnis; CI PR tetap menjalankan gerbang standar. Contoh laporan HRIS tetap tidak disertakan dalam commit.
