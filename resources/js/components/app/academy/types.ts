@@ -1,3 +1,4 @@
+import type { AcademyCalendarData, SharedEvent } from './calendar';
 export type Program = {
     id: number;
     slug: string;
@@ -126,6 +127,7 @@ export type Standing = {
     points: number;
 };
 export type Tournament = {
+    club_event_id: number | null;
     id: number;
     name: string;
     format: string;
@@ -209,6 +211,9 @@ export type Player = {
     rating: number;
 };
 export type Workspace = {
+    calendar: AcademyCalendarData;
+    events: SharedEvent[];
+    canManageEvents: boolean;
     staff: boolean;
     ownStudentId: number | null;
     can: {
@@ -265,6 +270,7 @@ export const DAYS = [
     'Sabtu',
 ];
 export const LABELS: Record<string, string> = {
+    draft: 'Direncanakan',
     initial: 'Penilaian awal',
     middle: 'Evaluasi tengah',
     final: 'Evaluasi akhir',

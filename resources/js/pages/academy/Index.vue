@@ -9,6 +9,12 @@ import {
     Users,
     Trophy,
 } from '@lucide/vue';
+import AcademyCalendar from '@/components/app/academy/AcademyCalendar.vue';
+import SharedEventDialog from '@/components/app/academy/SharedEventDialog.vue';
+import type {
+    CalendarEntry,
+    SharedEvent,
+} from '@/components/app/academy/calendar';
 import AcademyCatalogDialog from '@/components/app/academy/AcademyCatalogDialog.vue';
 import AcademyLessonDialog from '@/components/app/academy/AcademyLessonDialog.vue';
 import AcademyAssessmentDialog from '@/components/app/academy/AcademyAssessmentDialog.vue';
@@ -48,13 +54,13 @@ const section = computed(
         'overview',
 );
 const titles: Record<string, string> = {
-    overview: props.staff ? 'Ikhtisar Academy' : 'Academy kamu',
+    overview: props.staff ? 'Dashboard Academy' : 'Academy kamu',
     schedule: 'Jadwal latihan',
     classes: 'Kelas & siklus',
     students: 'Murid Academy',
     assessments: 'Evaluasi perkembangan',
     performance: 'Performa & rating',
-    tournaments: 'Turnamen Academy',
+    tournaments: 'Event & Turnamen',
     packages: 'Paket & pembayaran',
     programs: 'Program & kurikulum',
     settings: 'Pengaturan Academy',
@@ -71,7 +77,10 @@ const evaluationOpen = ref(false);
 const evaluation = ref<Assessment | null>(null);
 const profile = ref<Student | null>(null);
 const cancelledClass = ref<number | null>(null);
-const chosenDate = ref(props.today);
+const calendarEvent = ref<SharedEvent | null>(null);
+const editingEvent = ref<SharedEvent | null>(null);
+const eventFormOpen = ref(false);
+const setupEvent = ref<SharedEvent | null>(null);
 const command = useForm({
     id: 0,
     student_id: null as number | null,
@@ -82,11 +91,6 @@ const command = useForm({
 });
 const ownStudent = computed(() =>
     props.students.find((s) => s.id === props.ownStudentId),
-);
-const ownEnrollment = computed(() =>
-    props.enrollments.find(
-        (e) => e.student_id === props.ownStudentId && e.status === 'active',
-    ),
 );
 const upcoming = computed(() =>
     props.sessions.filter(
@@ -114,6 +118,7 @@ function edit(
     value: CatalogResource,
     selected: CatalogRecord | null = null,
 ): void {
+    setupEvent.value = null;
     resource.value = value;
     record.value = selected;
     catalogOpen.value = true;
@@ -152,10 +157,36 @@ function playerNames(ids: number[]): string {
 function dateLabel(value: string): string {
     return formatDate(value.slice(0, 10));
 }
-function shiftDate(days: number): void {
-    const d = new Date(`${chosenDate.value}T12:00:00`);
-    d.setDate(d.getDate() + days);
-    chosenDate.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function selectCalendar(entry: CalendarEntry): void {
+    if (entry.session_id)
+        lesson.value =
+            props.sessions.find((s) => s.id === entry.session_id) ?? null;
+    else
+        calendarEvent.value =
+            props.events.find((e) => e.id === entry.event_id) ?? null;
+}
+function editEvent(event: SharedEvent | null = null): void {
+    editingEvent.value = event;
+    calendarEvent.value = null;
+    eventFormOpen.value = true;
+}
+function setupCompetition(event: SharedEvent): void {
+    setupEvent.value = event;
+    record.value = null;
+    resource.value = 'tournaments';
+    calendarEvent.value = null;
+    catalogOpen.value = true;
+}
+function requestLeave(id: number): void {
+    lesson.value = null;
+    operation.value = { mode: 'request', type: 'leave', sessionId: id };
+}
+function showCompetition(id: number): void {
+    calendarEvent.value = null;
+    router.visit(
+        index({ query: { section: 'tournaments' } }).url + '#tournament-' + id,
+        { preserveScroll: false },
+    );
 }
 function showPreferences(
     field: 'partner_opt_in' | 'video_consent',
@@ -185,6 +216,12 @@ function showPreferences(
                 'Latihan terarah, progres terlihat, punya teman bermain.'
             "
         >
+            <Button
+                v-if="canManageEvents && section === 'tournaments'"
+                variant="outline"
+                @click="editEvent()"
+                ><Plus />Buat event</Button
+            >
             <Button
                 v-if="can.manage && section === 'students'"
                 class="bg-brand-gradient"
@@ -406,97 +443,7 @@ function showPreferences(
         </template>
 
         <template v-else-if="section === 'schedule'">
-            <div class="flex flex-wrap items-center gap-3">
-                <Button variant="outline" @click="shiftDate(-7)"
-                    >← Minggu sebelumnya</Button
-                ><Input
-                    v-model="chosenDate"
-                    type="date"
-                    aria-label="Tanggal jadwal"
-                    class="w-auto"
-                /><Button variant="outline" @click="shiftDate(7)"
-                    >Minggu berikutnya →</Button
-                ><Button variant="ghost" @click="chosenDate = today"
-                    >Hari ini</Button
-                >
-            </div>
-            <p class="text-sm text-muted-foreground">
-                Jadwal tujuh hari mulai {{ dateLabel(chosenDate) }}. Jam
-                ditampilkan dalam WIB.
-            </p>
-            <div class="grid gap-3">
-                <article
-                    v-for="s in sessions.filter(
-                        (s) =>
-                            s.date.slice(0, 10) >= chosenDate &&
-                            s.date.slice(0, 10) <
-                                (() => {
-                                    const d = new Date(
-                                        `${chosenDate}T12:00:00`,
-                                    );
-                                    d.setDate(d.getDate() + 7);
-                                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                                })(),
-                    )"
-                    :key="s.id"
-                    class="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-4"
-                >
-                    <div class="flex items-center gap-4">
-                        <span
-                            class="rounded-lg bg-primary/10 p-3 text-sm font-bold text-primary"
-                            >{{ s.start_time }}</span
-                        >
-                        <div>
-                            <h2 class="font-bold">{{ s.theme }}</h2>
-                            <p class="text-sm text-muted-foreground">
-                                {{ dateLabel(s.date) }} ·
-                                {{ className(s.class_id) }} · M{{ s.week }}
-                                {{
-                                    s.mode === 'learn' ? 'Belajar' : 'Terapkan'
-                                }}
-                            </p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <span class="text-xs text-muted-foreground">{{
-                            LABELS[s.status]
-                        }}</span
-                        ><Button
-                            variant="outline"
-                            size="sm"
-                            @click="lesson = s"
-                            >{{
-                                staff ? 'Buka sesi' : 'Rencana latihan'
-                            }}</Button
-                        ><Button
-                            v-if="
-                                !staff &&
-                                ownEnrollment?.class_id === s.class_id &&
-                                s.status === 'scheduled' &&
-                                s.date.slice(0, 10) >= today
-                            "
-                            size="sm"
-                            variant="ghost"
-                            @click="
-                                operation = {
-                                    mode: 'request',
-                                    type: 'leave',
-                                    sessionId: s.id,
-                                }
-                            "
-                            >Izin</Button
-                        >
-                    </div>
-                </article>
-                <p
-                    v-if="
-                        !sessions.some((s) => s.date.slice(0, 10) >= chosenDate)
-                    "
-                    class="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground"
-                >
-                    Belum ada sesi pada periode ini.
-                </p>
-            </div>
+            <AcademyCalendar :calendar="calendar" @select="selectCalendar" />
         </template>
 
         <template v-else-if="section === 'classes'">
@@ -845,6 +792,67 @@ function showPreferences(
 
         <template v-else-if="section === 'tournaments' || section === 'play'">
             <section
+                v-if="events.some((e) => !e.academy_tournament_id)"
+                class="grid gap-3 rounded-xl border bg-card p-5"
+            >
+                <h2 class="font-bold">Agenda bersama Team</h2>
+                <p class="text-sm text-muted-foreground">
+                    Event yang sama tampil di Team dan Academy. Kompetisi yang
+                    sudah diatur di Academy tersedia pada daftar turnamen di
+                    bawah.
+                </p>
+                <article
+                    v-for="event in events.filter(
+                        (e) => !e.academy_tournament_id,
+                    )"
+                    :key="event.id"
+                    class="flex flex-wrap items-center justify-between gap-3 border-t py-3"
+                >
+                    <div>
+                        <h3 class="font-semibold">{{ event.name }}</h3>
+                        <p class="text-xs text-muted-foreground">
+                            {{ event.type_label }} ·
+                            {{ dateLabel(event.start_date)
+                            }}<template
+                                v-if="event.end_date !== event.start_date"
+                            >
+                                – {{ dateLabel(event.end_date) }}</template
+                            >
+                            · {{ event.status_label }}
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            @click="calendarEvent = event"
+                            >Detail</Button
+                        ><Button
+                            v-if="event.can_manage"
+                            size="sm"
+                            variant="ghost"
+                            @click="editEvent(event)"
+                            >Ubah event</Button
+                        ><Button
+                            v-if="
+                                can.manage &&
+                                event.can_manage &&
+                                ['tournament', 'competition'].includes(
+                                    event.type,
+                                ) &&
+                                ['planned', 'registration_open'].includes(
+                                    event.status,
+                                )
+                            "
+                            size="sm"
+                            variant="outline"
+                            @click="setupCompetition(event)"
+                            >Atur kompetisi</Button
+                        >
+                    </div>
+                </article>
+            </section>
+            <section
                 v-if="section === 'play' && ownStudent"
                 class="grid gap-4 rounded-xl border bg-card p-5"
             >
@@ -886,6 +894,7 @@ function showPreferences(
                 <article
                     v-for="t in tournaments"
                     :key="t.id"
+                    :id="`tournament-${t.id}`"
                     class="grid gap-4 rounded-xl border bg-card p-5"
                 >
                     <div
@@ -1427,14 +1436,103 @@ function showPreferences(
         :workspace="$props"
         :resource="resource"
         :record="record"
+        :event="setupEvent"
     />
-    <AcademyLessonDialog v-model:selected="lesson" :workspace="$props" />
+    <AcademyLessonDialog
+        v-model:selected="lesson"
+        :workspace="$props"
+        @request-leave="requestLeave"
+    />
     <AcademyAssessmentDialog
         v-model:open="evaluationOpen"
         :workspace="$props"
         :assessment="evaluation"
     />
     <AcademyOperationDialog v-model:selected="operation" :workspace="$props" />
+    <SharedEventDialog
+        v-model:open="eventFormOpen"
+        :event="editingEvent"
+        :today="today"
+    />
+    <Dialog
+        :open="!!calendarEvent"
+        @update:open="
+            (value) => {
+                if (!value) calendarEvent = null;
+            }
+        "
+        ><DialogContent
+            ><DialogHeader
+                ><DialogTitle>{{
+                    calendarEvent?.name
+                }}</DialogTitle></DialogHeader
+            >
+            <div v-if="calendarEvent" class="grid gap-4">
+                <p class="text-sm text-muted-foreground">
+                    {{ calendarEvent.type_label }} ·
+                    {{ calendarEvent.status_label }}
+                </p>
+                <p class="text-sm">
+                    {{ dateLabel(calendarEvent.start_date)
+                    }}<template
+                        v-if="
+                            calendarEvent.end_date !== calendarEvent.start_date
+                        "
+                    >
+                        – {{ dateLabel(calendarEvent.end_date) }}</template
+                    ><span v-if="calendarEvent.start_time">
+                        · {{ calendarEvent.start_time }} WIB</span
+                    >
+                </p>
+                <p
+                    v-if="calendarEvent.description"
+                    class="text-sm leading-relaxed"
+                >
+                    {{ calendarEvent.description }}
+                </p>
+                <p class="text-sm">
+                    Biaya daftar:
+                    {{
+                        calendarEvent.registration_fee === null
+                            ? 'Belum ditetapkan'
+                            : formatRupiah(calendarEvent.registration_fee)
+                    }}
+                </p>
+                <p class="text-sm">
+                    {{ calendarEvent.registered_count }} pendaftar
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <Button
+                        v-if="calendarEvent.can_manage"
+                        variant="outline"
+                        @click="editEvent(calendarEvent)"
+                        >Ubah event</Button
+                    ><Button
+                        v-if="calendarEvent.academy_tournament_id"
+                        class="bg-brand-gradient"
+                        @click="
+                            showCompetition(calendarEvent.academy_tournament_id)
+                        "
+                        >Lihat kompetisi</Button
+                    ><Button
+                        v-else-if="
+                            can.manage &&
+                            calendarEvent.can_manage &&
+                            ['tournament', 'competition'].includes(
+                                calendarEvent.type,
+                            ) &&
+                            ['planned', 'registration_open'].includes(
+                                calendarEvent.status,
+                            )
+                        "
+                        variant="outline"
+                        @click="setupCompetition(calendarEvent)"
+                        >Atur kompetisi</Button
+                    >
+                </div>
+            </div></DialogContent
+        ></Dialog
+    >
     <Dialog
         :open="!!profile"
         @update:open="

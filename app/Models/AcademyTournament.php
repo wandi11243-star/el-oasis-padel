@@ -11,6 +11,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * @property int $id
+ * @property int|null $club_event_id
  * @property string $name
  * @property string $format
  * @property Carbon $date

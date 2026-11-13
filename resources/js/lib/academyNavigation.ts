@@ -16,7 +16,11 @@ import type { NavGroup } from '@/types';
 export function academyNavigation(staff: boolean): NavGroup[] {
     const items = staff
         ? [
-              { section: 'overview', title: 'Ikhtisar', icon: LayoutDashboard },
+              {
+                  section: 'overview',
+                  title: 'Dashboard',
+                  icon: LayoutDashboard,
+              },
               {
                   section: 'schedule',
                   title: 'Jadwal Latihan',
@@ -38,7 +42,11 @@ export function academyNavigation(staff: boolean): NavGroup[] {
                   title: 'Performa & Rating',
                   icon: ChartNoAxesCombined,
               },
-              { section: 'tournaments', title: 'Turnamen', icon: Trophy },
+              {
+                  section: 'tournaments',
+                  title: 'Event & Turnamen',
+                  icon: Trophy,
+              },
               {
                   section: 'packages',
                   title: 'Paket & Pembayaran',

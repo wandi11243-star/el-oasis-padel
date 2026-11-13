@@ -90,3 +90,11 @@ Owner menghubungkan akun dan profil murid. Peran custom diberi izin melalui Team
 Satu Laravel/users/APP_KEY/database sessions, dua folder publik. Panduan DNS/SSL/cookie dan aktivasi ada di [19-academy-hosting.md](19-academy-hosting.md). Preview lokal bukan bukti produksi sudah aktif.
 
 Satuan inventaris dikunci setelah pergerakan pertama agar saldo dan riwayat tidak berubah makna; perbedaan satuan menggunakan barang baru. Saldo tidak bisa ditimpa melalui form master.
+
+## Penyelarasan kalender dan event (F6-11/F6-12)
+
+Ikhtisar berganti label menjadi **Dashboard**. Jadwal Latihan memakai kalender Hari/Minggu/Bulan, navigasi server, warna tetap per kelas dan kategori kegiatan, lajur jam untuk sesi beririsan, serta detail saat kartu diklik. Portal murid tetap dapat mengajukan izin dari detail sesi. Event multi-hari muncul pada setiap tanggalnya, dan turnamen yang tertaut tidak digandakan dalam kalender.
+
+**Event & Turnamen** menjadi agenda yang sama di dua portal. Gunakan **Buat event** untuk kegiatan umum, atau **Buat turnamen** untuk event sekaligus pengaturan kompetisi. Event Team berjenis turnamen/kompetisi dapat diberi pengaturan melalui **Atur kompetisi**, tanpa membuat event kedua. Saat mengatur kompetisi dari event yang sudah ada, metadata mengikuti event; ubah melalui **Ubah event**. Jumlah pendaftar event tertaut mengikuti registrasi Academy. Tanggal/biaya terkunci setelah pertandingan terbentuk dan mulai turnamen wajib melalui Academy. Pengelola boleh membatalkan melalui status event bersama; skor/riwayat dipertahankan, tidak bisa diubah saat batal dan tidak dihitung dalam rating.
+
+Kedua portal terverifikasi memakai koneksi/database MySQL yang sama, termasuk preview `el_oasis_demo`. Database test terpisah hanya untuk lingkungan pengujian, bukan database Academy. Tidak memigrasikan data ke database kedua. Anggaran/realisasi/sponsor dan posting keuangan tetap dikelola Team, tanpa posting otomatis/ganda oleh Academy. Data privat anggaran tidak dikirim ke portal murid.

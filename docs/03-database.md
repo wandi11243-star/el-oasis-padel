@@ -340,3 +340,5 @@ Semua ber-timestamps, semua FK operasional RESTRICT; created_by dapat null saat 
 Migration additive 2026_11_16_020000 memberi academy_packages.seed_key nullable UNIQUE untuk identitas default yang stabil. Seed ulang tidak membuat ulang nama paket lama setelah pengguna mengganti nama/harga. Field ini tidak dapat ditulis melalui form katalog.
 
 Migration 2026_11_16_030000 menormalkan key aspek penilaian prototype menjadi control/serve/glass/positioning/decisions/teamwork sambil mempertahankan nilai/rubrik. Teks UI tetap Indonesia.
+
+Migration `2026_11_17_000000`: `academy_tournaments.club_event_id` nullable UNIQUE FK RESTRICT ke `club_events`; Action selalu memasang hubungan saat membuat turnamen. Turnamen lama diberi event bersama satu per record, tanpa pencocokan nama yang berisiko mencampur histori dan tanpa posting uang. `club_events.registration_fee` menjadi unsignedBigInteger nullable untuk mempertahankan nilai “belum ditetapkan” dari Academy. Salinan metadata kompatibilitas di tournament disinkronkan Action/Service; event menjadi identitas bersama. Tidak menambah koneksi atau database baru.

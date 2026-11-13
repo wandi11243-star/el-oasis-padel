@@ -23,7 +23,8 @@ final class AcademyCompetitionService
             $base = ['start' => 900, 'play' => 1100, 'ready' => 1300, 'kids' => 900][$student->starting_level] ?? 1000;
             $ratings[$student->id] = ['rating' => (float) $base, 'start' => $base, 'played' => 0, 'won' => 0, 'lost' => 0, 'drawn' => 0, 'points_for' => 0, 'points_against' => 0, 'winners' => 0, 'errors' => 0, 'history' => [], 'log' => []];
         }
-        $ordered = $matches->filter(fn (AcademyMatch $m): bool => $m->score_a !== null && $m->score_b !== null)->sortBy(fn (AcademyMatch $m): string => $m->date->toDateString().sprintf('%03d-%012d', $m->round, $m->id));
+        $cancelled = AcademyTournament::query()->where('status', 'cancelled')->pluck('id')->all();
+        $ordered = $matches->filter(fn (AcademyMatch $m): bool => $m->score_a !== null && $m->score_b !== null && ! in_array($m->tournament_id, $cancelled, true))->sortBy(fn (AcademyMatch $m): string => $m->date->toDateString().sprintf('%03d-%012d', $m->round, $m->id));
         foreach ($ordered as $match) {
             /** @var list<int> $a */
             $a = array_values(array_filter(array_map('intval', $match->team_a), fn (int $id): bool => isset($ratings[$id])));

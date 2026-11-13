@@ -9,22 +9,28 @@ use App\Actions\Academy\AcademyOperations;
 use App\Actions\Academy\SaveAcademyCatalog;
 use App\Models\AcademyClass;
 use App\Models\User;
+use App\Services\Academy\AcademyCalendar;
 use App\Services\Academy\AcademyWorkspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class AcademyController extends Controller
 {
-    public function index(Request $request, AcademyWorkspace $workspace): Response
+    public function index(Request $request, AcademyWorkspace $workspace, AcademyCalendar $calendar): Response
     {
         Gate::authorize('viewAny', AcademyClass::class);
         /** @var User $by */
         $by = $request->user();
 
-        return Inertia::render('academy/Index', $workspace->for($by));
+        $filters = $request->validate(['date' => ['nullable', 'date_format:Y-m-d'], 'period' => ['nullable', Rule::in(['daily', 'weekly', 'monthly'])]]);
+
+        return Inertia::render('academy/Index', $workspace->for($by) + [
+            'calendar' => $calendar->for($by, $filters['date'] ?? today()->toDateString(), $filters['period'] ?? 'weekly'),
+        ]);
     }
 
     public function store(Request $request, string $resource, SaveAcademyCatalog $save): RedirectResponse

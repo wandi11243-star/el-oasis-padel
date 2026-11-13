@@ -16,6 +16,7 @@ import { action } from '@/routes/academy';
 import { formatDate } from '@/lib/format';
 import type { Lesson, Workspace } from './types';
 const selected = defineModel<Lesson | null>('selected', { default: null });
+const emit = defineEmits<{ requestLeave: [sessionId: number] }>();
 const props = defineProps<{ workspace: Workspace }>();
 const classInfo = computed(() =>
     props.workspace.classes.find((c) => c.id === selected.value?.class_id),
@@ -108,6 +109,21 @@ function name(id: number): string {
                     {{ selected.start_time }} WIB · Sesi {{ selected.number }},
                     minggu {{ selected.week }}</DialogDescription
                 ></DialogHeader
+            >
+            <Button
+                v-if="
+                    !workspace.staff &&
+                    selected?.status === 'scheduled' &&
+                    selected.date.slice(0, 10) >= workspace.today &&
+                    workspace.enrollments.some(
+                        (e) =>
+                            e.class_id === selected?.class_id &&
+                            e.status === 'active',
+                    )
+                "
+                variant="outline"
+                @click="emit('requestLeave', selected!.id)"
+                >Izin tidak hadir</Button
             >
             <form class="grid gap-5" @submit.prevent="save()">
                 <div

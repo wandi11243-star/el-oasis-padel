@@ -102,3 +102,6 @@ Progres berikutnya: Terminal/CLI 8.4.27, ekstensi dan memori 256M terkonfirmasi;
 - [x] **F6-09** Academy seluruh alur prototype dengan tema Team, identitas/sesi bersama, portal/calon, kelas/blokir Team, paket/absensi/makeup/evaluasi/rating/turnamen dan posting pembayaran. Implementasi dan preview lokal selesai; aktivasi produksi menunggu review/konfigurasi subdomain. 124 Pest terkait, statis/build dan browser lokal lulus, bukan deploy produksi.
 
 - [x] **F6-10** Branding Academy bernuansa biru pada sidebar/menu aktif/badge; tulisan ACADEMY lebih besar dari EL OASIS, termasuk header halaman calon. Tema Team tetap. Lint/types/build dan smoke desktop/mobile lulus; lokal saja.
+
+- [x] **F6-11** Ikhtisar menjadi Dashboard; kalender latihan Hari/Minggu/Bulan, warna kelas/kegiatan, lajur sesi beririsan, detail dan izin dari sesi. Scope coach/murid tetap server; preview desktop/mobile lokal lulus.
+- [x] **F6-12** Event dan turnamen Team–Academy memakai satu event bersama dalam database yang sama, sinkronisasi atomik, tautan pengaturan kompetisi dan migrasi data lama. 96 Pest terkait/505 assertions, Pint/PHPStan, lint/types/build dan smoke alur lintas portal lulus. Migrasi hanya demo/test; belum push/deploy.

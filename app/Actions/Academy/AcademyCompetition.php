@@ -6,9 +6,9 @@ namespace App\Actions\Academy;
 
 use App\Models\AcademyMatch;
 use App\Models\AcademyStudent;
-use App\Models\AcademyTournament;
 use App\Models\User;
 use App\Services\Academy\AcademyCompetitionService;
+use App\Services\Events\SharedEventService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -34,13 +34,12 @@ final class AcademyCompetition
                 return;
             }
             $d = Validator::make($data, ['id' => ['required', 'integer']])->validate();
-            $tournament = AcademyTournament::query()->lockForUpdate()->findOrFail((int) $d['id']);
+            $tournament = app(SharedEventService::class)->lockTournament((int) $d['id']);
             $matches = AcademyMatch::query()->where('tournament_id', $tournament->id)->get();
             if ($operation === 'finish-tournament') {
-                if ($tournament->status !== 'running' || $matches->isEmpty() || $matches->whereNull('score_a')->isNotEmpty() || ($tournament->format === 'mexicano' && (int) $matches->max('round') < $tournament->rounds)) {
-                    throw ValidationException::withMessages(['tournament' => 'Selesaikan semua ronde dan skor sebelum menutup turnamen.']);
-                }
+                app(SharedEventService::class)->assertCanComplete($tournament);
                 $tournament->update(['status' => 'completed']);
+                app(SharedEventService::class)->fromAcademy($tournament);
 
                 return;
             }
@@ -73,6 +72,7 @@ final class AcademyCompetition
                 }
                 $tournament->status = 'running';
                 $tournament->save();
+                app(SharedEventService::class)->fromAcademy($tournament);
             } elseif ($operation === 'next-round') {
                 if ($tournament->format !== 'mexicano' || $tournament->status !== 'running' || $matches->whereNull('score_a')->isNotEmpty() || (int) $matches->max('round') >= $tournament->rounds) {
                     throw ValidationException::withMessages(['tournament' => 'Lengkapi skor ronde berjalan; ronde berikutnya hanya untuk Mexicano.']);
@@ -95,7 +95,7 @@ final class AcademyCompetition
     private function register(array $data, User $by): void
     {
         $d = Validator::make($data, ['id' => ['required', 'integer'], 'student_id' => ['nullable', 'integer'], 'join' => ['required', 'boolean']])->validate();
-        $tournament = AcademyTournament::query()->lockForUpdate()->findOrFail((int) $d['id']);
+        $tournament = app(SharedEventService::class)->lockTournament((int) $d['id']);
         $student = $by->can('academy.manage') && isset($d['student_id'])
             ? AcademyStudent::query()->findOrFail((int) $d['student_id'])
             : AcademyStudent::query()->where('user_id', $by->id)->firstOrFail();
@@ -109,6 +109,7 @@ final class AcademyCompetition
             throw ValidationException::withMessages(['registrations' => 'Maksimal 64 peserta per turnamen.']);
         }
         $tournament->update(['registrations' => $ids]);
+        app(SharedEventService::class)->fromAcademy($tournament);
     }
 
     /** @param array<string, mixed> $data */
@@ -126,9 +127,15 @@ final class AcademyCompetition
         if (count(array_unique($players)) !== 4 || (int) $d['score_a'] + (int) $d['score_b'] === 0 || array_diff(array_map('intval', array_keys((array) $d['stats'])), $players) !== []) {
             throw ValidationException::withMessages(['score_a' => 'Empat pemain harus berbeda, statistik sesuai peserta, dan total poin harus lebih dari nol.']);
         }
-        $match = isset($d['id']) ? AcademyMatch::query()->lockForUpdate()->findOrFail((int) $d['id']) : new AcademyMatch;
-        if ($match->exists && $match->tournament_id) {
-            $tournament = AcademyTournament::query()->lockForUpdate()->findOrFail($match->tournament_id);
+        $match = isset($d['id']) ? AcademyMatch::query()->findOrFail((int) $d['id']) : new AcademyMatch;
+        $tournament = $match->tournament_id ? app(SharedEventService::class)->lockTournament($match->tournament_id) : null;
+        if ($match->exists) {
+            $match = AcademyMatch::query()->lockForUpdate()->findOrFail($match->id);
+        }
+        if ($tournament) {
+            if ($tournament->status === 'cancelled') {
+                throw ValidationException::withMessages(['score_a' => 'Turnamen dibatalkan; skor tidak dapat diubah.']);
+            }
             if ($match->team_a != $d['team_a'] || $match->team_b != $d['team_b'] || $match->date->toDateString() !== $d['date'] || (int) $d['score_a'] + (int) $d['score_b'] !== $tournament->points) {
                 throw ValidationException::withMessages(['score_a' => 'Peserta dan tanggal mengikuti jadwal. Total skor harus '.$tournament->points.' poin.']);
             }

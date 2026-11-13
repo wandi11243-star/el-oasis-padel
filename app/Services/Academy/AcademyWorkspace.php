@@ -16,8 +16,10 @@ use App\Models\AcademySession;
 use App\Models\AcademySetting;
 use App\Models\AcademyStudent;
 use App\Models\AcademyTournament;
+use App\Models\ClubEvent;
 use App\Models\Court;
 use App\Models\User;
+use App\Services\Events\EventCatalogue;
 
 final class AcademyWorkspace
 {
@@ -47,7 +49,7 @@ final class AcademyWorkspace
         $allStudents = AcademyStudent::query()->get();
         $matches = AcademyMatch::query()->orderBy('date')->get();
         $ratings = $this->competition->ratings($allStudents, $matches);
-        $tournaments = AcademyTournament::query()->orderByDesc('date')->get();
+        $tournaments = AcademyTournament::query()->when(! $view && ! $by->can('event.view'), fn ($q) => $q->where('status', '!=', 'draft'))->orderByDesc('date')->get();
         $publicPlayers = $allStudents->map(fn (AcademyStudent $s): array => ['id' => $s->id, 'name' => $s->name, 'program_id' => $s->program_id, 'side' => $s->side, 'partner_opt_in' => $s->partner_opt_in, 'rating' => $ratings[$s->id]['rating'] ?? 1000]);
         $partners = $own ? $publicPlayers->filter(fn (array $p): bool => $p['id'] !== $own->id && $p['partner_opt_in'] && $allStudents->firstWhere('id', $p['id'])?->is_active === true)->sortBy(fn (array $p): int => abs($p['rating'] - ($ratings[$own->id]['rating'] ?? 1000)))->take(12)->values() : [];
         $requests = AcademyRequest::query()->when(! $view, fn ($q) => $q->where('created_by', $by->id))->latest('id')->get();
@@ -89,6 +91,9 @@ final class AcademyWorkspace
             'teachers' => $teachers, 'courts' => Court::query()->where('is_active', true)->get(['id', 'name']),
             'accounts' => $by->can('user.manage') ? User::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'email']) : [],
             'aspects' => AcademyRules::ASPECTS, 'tests' => AcademyRules::TESTS,
+            'events' => app(EventCatalogue::class)->visible($by)->orderByDesc('start_date')->get()
+                ->map(fn (ClubEvent $event): array => app(EventCatalogue::class)->row($event, $by)),
+            'canManageEvents' => $by->can('event.manage'),
         ];
     }
 }

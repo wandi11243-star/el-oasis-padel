@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import type { SharedEvent } from './calendar';
 import { useForm } from '@inertiajs/vue3';
-import { watch, toRaw } from 'vue';
+import { watch, toRaw, computed } from 'vue';
 import MoneyInput from '@/components/app/MoneyInput.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,7 +33,11 @@ const props = defineProps<{
     workspace: Workspace;
     resource: CatalogResource;
     record: CatalogRecord | null;
+    event?: SharedEvent | null;
 }>();
+const linkingEvent = computed(
+    () => props.resource === 'tournaments' && !!props.event && !props.record,
+);
 const titles = {
     students: 'Murid',
     classes: 'Kelas',
@@ -42,6 +47,7 @@ const titles = {
     settings: 'Pengaturan Academy',
 };
 const form = useForm({
+    club_event_id: null as number | null,
     name: '',
     slug: '',
     audience: '',
@@ -128,6 +134,13 @@ watch(open, (value) => {
             form.policyText = settings.policies.join('\n');
         }
     }
+    if (props.resource === 'tournaments' && props.event && !props.record) {
+        form.club_event_id = props.event.id;
+        form.name = props.event.name;
+        form.date = props.event.start_date;
+        form.fee = props.event.registration_fee;
+        form.description = props.event.description ?? '';
+    }
     form.joined_on = form.joined_on.slice(0, 10);
     form.start_date = form.start_date.slice(0, 10);
     form.date = form.date.slice(0, 10);
@@ -168,6 +181,13 @@ const selectClass =
                     >Data disimpan bersama sistem El Oasis.</DialogDescription
                 ></DialogHeader
             >
+            <p
+                v-if="linkingEvent"
+                class="rounded-lg border bg-muted/30 p-3 text-sm"
+            >
+                Nama, tanggal, biaya daftar, dan deskripsi mengikuti event
+                bersama. Gunakan Ubah event untuk mengubah detailnya.
+            </p>
             <form class="grid gap-4" @submit.prevent="save">
                 <div
                     v-if="Object.keys(form.errors).length"
@@ -183,6 +203,7 @@ const selectClass =
                         >Nama {{ titles[resource].toLowerCase() }}</Label
                     ><Input
                         id="academy-name"
+                        :disabled="linkingEvent"
                         v-model="form.name"
                         required
                         maxlength="150"
@@ -494,6 +515,7 @@ const selectClass =
                             <Label for="tourney-date">Tanggal</Label
                             ><Input
                                 id="tourney-date"
+                                :disabled="linkingEvent"
                                 v-model="form.date"
                                 type="date"
                                 required
@@ -545,7 +567,11 @@ const selectClass =
                         <div class="grid gap-1.5">
                             <Label for="tourney-fee"
                                 >Biaya daftar (opsional)</Label
-                            ><MoneyInput id="tourney-fee" v-model="form.fee" />
+                            ><MoneyInput
+                                id="tourney-fee"
+                                :disabled="linkingEvent"
+                                v-model="form.fee"
+                            />
                         </div>
                     </div>
                     <p class="text-xs text-muted-foreground">
@@ -560,6 +586,7 @@ const selectClass =
                     <Label for="academy-description">Deskripsi</Label
                     ><Textarea
                         id="academy-description"
+                        :disabled="linkingEvent"
                         v-model="form.description"
                     />
                 </div>
