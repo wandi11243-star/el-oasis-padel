@@ -29,23 +29,6 @@ export function formatRupiah(value: number | null | undefined): string {
     return `${sign}Rp ${rupiahFormatter.format(Math.abs(n))}`;
 }
 
-/** ≥ 1 M → "Rp 3,50 M"; ≥ 1 jt → "Rp 1,5 jt"; selain itu penuh. */
-export function formatRupiahShort(value: number | null | undefined): string {
-    const n = value ?? 0;
-    const abs = Math.abs(n);
-    const sign = n < 0 ? '-' : '';
-
-    if (abs >= 1e9) {
-        return `${sign}Rp ${(abs / 1e9).toFixed(2).replace('.', ',')} M`;
-    }
-
-    if (abs >= 1e6) {
-        return `${sign}Rp ${(abs / 1e6).toFixed(1).replace('.', ',')} jt`;
-    }
-
-    return formatRupiah(n);
-}
-
 /** Angka biasa dengan pemisah ribuan: 1234 → "1.234". */
 export function formatNumber(value: number | null | undefined): string {
     return rupiahFormatter.format(value ?? 0);

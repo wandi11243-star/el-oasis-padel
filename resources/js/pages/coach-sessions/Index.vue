@@ -25,12 +25,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useEnums } from '@/composables/useEnums';
 import { useSettingsHours } from '@/composables/useSettingsHours';
 import { useCoachSessionQuote } from '@/composables/useCoachSessionQuote';
-import {
-    formatDate,
-    formatHour,
-    formatRupiah,
-    formatRupiahShort,
-} from '@/lib/format';
+import { formatDate, formatHour, formatRupiah } from '@/lib/format';
 import {
     complete,
     destroy,
@@ -338,9 +333,9 @@ const selectClass =
                     class="ml-auto rounded-full bg-info-soft px-3 py-0.5 text-xs font-bold text-info"
                 >
                     {{ summary.count }} sesi · omset
-                    {{ formatRupiahShort(summary.revenue) }} · fee
-                    {{ formatRupiahShort(summary.fee) }} · margin
-                    {{ formatRupiahShort(summary.margin) }}
+                    {{ formatRupiah(summary.revenue) }} · fee
+                    {{ formatRupiah(summary.fee) }} · margin
+                    {{ formatRupiah(summary.margin) }}
                 </span>
             </div>
             <DataTable

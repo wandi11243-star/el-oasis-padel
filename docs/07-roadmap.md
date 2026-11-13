@@ -111,3 +111,5 @@ Progres berikutnya: Terminal/CLI 8.4.27, ekstensi dan memori 256M terkonfirmasi;
 - [x] **F6-14** Rekonstruksi website utama HTML menjadi Laravel/Inertia/Vue dengan desain/aset asli dan Academy publik terintegrasi. Preview lokal, katalog/form bersama, redirect/host/flag serta persiapan salinan tiga document root selesai. Penggantian website lama belum diaktifkan; panduan docs/20.
 
 - [x] **F6-15** Perbaikan karakter rusak pada formulir publik: contoh nomor WhatsApp menjadi teks jelas, pemisah jumlah sesi/pengganti dinormalisasi UTF-8. Lokal saja, tanpa perubahan alur pengajuan.
+
+- [x] **F6-16** Seluruh nominal ditampilkan Rupiah penuh tanpa jt/M pada dashboard/target, ringkasan dan grafik. Formatter ringkas dihapus, kartu responsif disesuaikan. 17 Vitest, lint/types/build dan browser dashboard tahunan desktop/mobile lulus; lokal saja.

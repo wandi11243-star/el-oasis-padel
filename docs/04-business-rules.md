@@ -124,7 +124,7 @@ Ketentuan BEP yang disetujui pengguna (2026-11-11): investasi Rp 0 menampilkan "
 
 ## Format tampilan
 
-- **BR-80** Rupiah penuh: `Rp 1.500.000`. Ringkas: ≥ 1 M → `Rp 3,50 M`; ≥ 1 jt → `Rp 1,5 jt`; selain itu penuh.
+- **BR-80** Semua nominal Rupiah ditampilkan penuh dengan pemisah ribuan titik, misalnya `Rp 1.500.000` dan `Rp 3.500.000.000`, termasuk kartu dashboard, target, ringkasan dan grafik. Tidak memakai singkatan jt/M atau membulatkan ke jutaan; angka negatif memakai `-Rp 1.500.000`. Nilai transaksi/rumus tidak berubah.
 - **BR-81** Tanggal: `16 Jul 2026`; bulan singkat: Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des. Jam: `07:00`.
 
 ## Inventaris dan Academy (13 November 2026)

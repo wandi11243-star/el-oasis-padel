@@ -23,7 +23,7 @@ F3-04: `tests/Feature/Reports/MonthlyPdfTest.php` menguji BR-93 dan penggunaan B
 | Booking Jumat 17:00 2 jam = 180.000 + 250.000                                                  | BR-03 (lintas slot) |
 | Tanggal di `holidays` dihitung weekend                                                         | BR-02               |
 | Raket 2 × 35.000 ditambahkan; diskon dikurangi; diskon > subtotal ditolak                      | BR-04, BR-05        |
-| `formatRupiahShort`: 3.500.000.000 → "Rp 3,50 M", 1.500.000 → "Rp 1,5 jt"                      | BR-80               |
+| `formatRupiah`: juta/miliar/negatif tetap nominal penuh, tanpa singkatan atau pembulatan jutaan | BR-80               |
 | PeriodResolver: weekly dari Rabu → Senin..Minggu; bucket ≤ 62 hari per hari, tahunan per bulan | BR-50, BR-57        |
 | BreakEvenService: belum profitabel, tercapai, ± N bulan, ROI                                   | BR-70..75           |
 | Perpanjang member aktif vs expired                                                             | BR-41               |

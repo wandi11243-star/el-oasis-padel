@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import {
-    formatDate,
-    formatDateTime,
-    formatHour,
-    formatRupiah,
-    formatRupiahShort,
-} from './format';
+import { formatDate, formatDateTime, formatHour, formatRupiah } from './format';
 
 // docs/04 BR-80, BR-81 · docs/08 Unit
 describe('formatRupiah', () => {
@@ -20,18 +14,14 @@ describe('formatRupiah', () => {
     });
 });
 
-describe('formatRupiahShort', () => {
-    it('miliar → M dengan 2 desimal', () => {
-        expect(formatRupiahShort(3500000000)).toBe('Rp 3,50 M');
+describe('nominal penuh tanpa singkatan', () => {
+    it('menampilkan juta tanpa pembulatan ke satu desimal', () => {
+        expect(formatRupiah(374649999)).toBe('Rp 374.649.999');
+        expect(formatRupiah(-2400123)).toBe('-Rp 2.400.123');
     });
-
-    it('juta → jt dengan 1 desimal', () => {
-        expect(formatRupiahShort(1500000)).toBe('Rp 1,5 jt');
-        expect(formatRupiahShort(-2400000)).toBe('-Rp 2,4 jt');
-    });
-
-    it('di bawah 1 juta → penuh', () => {
-        expect(formatRupiahShort(350000)).toBe('Rp 350.000');
+    it('menampilkan miliar dan nominal kecil secara penuh', () => {
+        expect(formatRupiah(3500000000)).toBe('Rp 3.500.000.000');
+        expect(formatRupiah(350000)).toBe('Rp 350.000');
     });
 });
 

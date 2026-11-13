@@ -18,7 +18,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { formatDate, formatRupiahShort } from '@/lib/format';
+import { formatDate, formatRupiah } from '@/lib/format';
 import { destroy, index, store, update } from '@/routes/finance';
 import type { Paginated } from '@/types';
 
@@ -316,7 +316,7 @@ const selectClass =
                             : 'bg-danger-soft text-destructive'
                     "
                 >
-                    Total: {{ formatRupiahShort(total) }}
+                    Total: {{ formatRupiah(total) }}
                 </span>
             </div>
 
