@@ -11,6 +11,7 @@ use App\Models\Concerns\HasFinancialPostings;
 use Database\Factories\ClubEventFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -24,7 +25,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property Carbon $start_date
  * @property Carbon $end_date
  * @property int $target_participants
- * @property int $registration_fee
+ * @property int|null $registration_fee
  * @property int $registered_count
  * @property int $budget
  * @property int $actual_cost
@@ -45,6 +46,12 @@ class ClubEvent extends Model implements PostsToLedger
         'registered_count', 'budget', 'actual_cost', 'sponsor', 'description', 'status', 'created_by',
     ];
 
+    /** @return HasOne<AcademyTournament, $this> */
+    public function academyTournament(): HasOne
+    {
+        return $this->hasOne(AcademyTournament::class);
+    }
+
     protected function casts(): array
     {
         return [
@@ -63,7 +70,7 @@ class ClubEvent extends Model implements PostsToLedger
     /** Proyeksi masuk = pendaftar × biaya (BR-33). */
     public function projectedIncome(): int
     {
-        return $this->registered_count * $this->registration_fee;
+        return $this->registered_count * ($this->registration_fee ?? 0);
     }
 
     /** Biaya = realisasi bila ada, selain itu budget (BR-33). */

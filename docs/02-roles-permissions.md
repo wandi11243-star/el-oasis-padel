@@ -18,7 +18,7 @@ Jadwal Lapangan: seluruh kombinasi Hari/Minggu/Bulan dan Lapangan/Tabel memakai 
 
 ## Peran dinamis (ADR-014)
 
-- 5 peran di atas adalah **peran sistem** (`is_system = true`): tidak bisa dihapus atau diganti slug. Permission peran sistem selain `owner` **boleh** diubah Owner (default dari matriks di bawah; ada tombol "Kembalikan ke default").
+- Peran di atas, ditambah Murid Academy (F6-09), adalah **peran sistem** (`is_system = true`): tidak bisa dihapus atau diganti slug. Permission peran sistem selain `owner` **boleh** diubah Owner (default dari matriks di bawah; ada tombol "Kembalikan ke default").
 - Owner bisa **membuat peran baru** (mis. Akuntan, Supervisor, Marketing) di halaman _Peran & Izin_: isi nama + deskripsi, centang permission per modul. Bisa juga "Duplikat dari peran …" sebagai titik awal.
 - Peran `owner` selalu punya semua akses dan tidak bisa diedit.
 - Peran non-sistem yang masih dipakai user tidak bisa dihapus (pindahkan user dulu).
@@ -95,3 +95,9 @@ Jadwal Lapangan: seluruh kombinasi Hari/Minggu/Bulan dan Lapangan/Tabel memakai 
 Follow-up WhatsApp manual pada Jadwal (BR-19): route tetap reservation.view, server hanya mengirim tautan draf kepada pemilik reservation.update. Tidak memeriksa nama peran, tidak ada permission baru. Akun lihat-saja tidak mendapat payload tautan. Tidak mengirim pesan dari aplikasi atau menjanjikan nomor terdaftar di WhatsApp.
 
 F6-05/BR-17: create/update coaching pada booking membutuhkan coach-session.manage bersama izin reservation.create/update pada route. Action juga memeriksa izin itu saat menambah/menghapus/mengubah coaching; bukan nama peran. Actor tanpa izin coaching tidak menerima daftar pilihan coach, tetapi dapat membaca rincian harga coaching booking yang sudah boleh dilihatnya. Quote Sesi Coach baru memakai coach-session.manage. Pembatalan booking yang sah tetap membatalkan coaching tambahannya sebagai aturan konsistensi, tanpa memerlukan izin terpisah dari actor pembatalan.
+
+## Tambahan Inventaris dan Academy (F6-08/F6-09)
+
+Peran sistem keenam: student, label Murid Academy. Default hanya academy.access dan academy.portal; tidak memberi akses operasional Team. Owner tetap semua izin. Manager mendapat izin Academy/inventaris selain portal personal; Kasir bisa melihat Academy/mencatat pembayaran dan melihat/mencatat inventaris; Coach mengajar kelas sendiri. Semua peran sistem mendapat academy.access; peran custom tetap diatur Owner melalui izin.
+
+Katalog baru: inventory.view, inventory.manage, inventory.move, academy.access, academy.view, academy.manage, academy.teach, academy.finance, academy.portal. Matriks lengkap dan scope server ada di [18-inventory-academy.md](18-inventory-academy.md#izin). Halaman calon murid adalah pengecualian publik yang tidak membuat akun. Tidak mengecek nama peran di Action/Controller.

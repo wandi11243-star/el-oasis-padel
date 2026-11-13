@@ -188,3 +188,9 @@ Lonceng pribadi di header sidebar: badge belum dibaca, 20 pesan relevan terbaru,
 F6-05: GET coach-sessions/quote (coach-session.manage) menghasilkan preview tarif/fee/margin di server. Sesi booking_managed menampilkan peserta dan tarif per sesi, identitas/jadwal di modal terkunci; status/catatan tetap dapat diedit. Hapus sesi coaching tambahan menjaga booking lapangan, berbeda dari sesi per jam lama yang memiliki reservasinya sendiri.
 
 F6-06: GET reservations/{reservation}/bill (reservation.view) membuka bil cetak/PDF dari data tersimpan. Tombol Cetak bil / PDF ada pada detail booking. Pilihan Gabung berisi lapangan/raket dan coaching; Pisah menghasilkan satu halaman per bil. Tidak mengubah pembayaran atau ledger; nominal dihasilkan ReservationBillService, bukan rumus Vue. PDF memakai dialog cetak browser. Bil batal diberi penanda dan tidak menyatakan coaching lunas.
+
+## M13 Inventaris dan M14 Academy
+
+M13: /inventory, POST /inventory, PUT /inventory/{item}, POST /inventory/{item}/movements. Permission inventory.view/manage/move. Daftar/filter stok, master umum, mutasi dan riwayat paginasi server.
+
+M14: /academy memakai layout/sidebar/tema Team, /academy/start halaman calon publik, POST /academy/apply pengajuan dengan throttle. POST /academy/{resource}, PUT /academy/{resource}/{record} memerlukan academy.manage. POST /academy/actions/{operation} memerlukan academy.access dan izin spesifik/kepemilikan dalam Action. Resource whitelist: programs/packages/students/classes/tournaments/settings. Operasi paket, sesi, makeup, evaluasi, pembayaran, permintaan, promosi, pembatalan kelas, pendaftaran turnamen, ronde dan skor. Root pada host Academy memilih halaman calon atau workspace sesuai login; Team tetap landing sesuai permission. Fitur lengkap di [18](18-inventory-academy.md), hosting di [19](19-academy-hosting.md).

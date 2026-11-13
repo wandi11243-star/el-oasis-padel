@@ -12,12 +12,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { useEnums } from '@/composables/useEnums';
 import { usePriceQuote } from '@/composables/usePriceQuote';
@@ -156,6 +156,25 @@ const hours = computed(() =>
     ),
 );
 
+const endHour = computed({
+    get: () =>
+        (form.start_hour ?? props.openHour) + Number(form.duration_hours),
+    set: (value: number) => {
+        form.duration_hours = value - (form.start_hour ?? props.openHour);
+    },
+});
+const endHours = computed(() =>
+    Array.from(
+        {
+            length: Math.max(
+                0,
+                props.closeHour - (form.start_hour ?? props.openHour),
+            ),
+        },
+        (_, i) => (form.start_hour ?? props.openHour) + i + 1,
+    ),
+);
+
 const { quote, error, loading } = usePriceQuote(() => ({
     date: form.date,
     court_id: form.court_id,
@@ -215,10 +234,10 @@ const selectClass =
 </script>
 
 <template>
-    <Sheet v-model:open="open">
-        <SheetContent class="w-full overflow-y-auto sm:max-w-xl">
-            <SheetHeader>
-                <SheetTitle class="flex items-center gap-2">
+    <Dialog v-model:open="open">
+        <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+            <DialogHeader>
+                <DialogTitle class="flex items-center gap-2">
                     {{
                         isEdit ? `Booking ${reservation?.code}` : 'Booking Baru'
                     }}
@@ -227,11 +246,11 @@ const selectClass =
                         enum-key="reservationStatus"
                         :value="reservation.status"
                     />
-                </SheetTitle>
-                <SheetDescription>
+                </DialogTitle>
+                <DialogDescription>
                     Harga dihitung otomatis dari tarif di Pengaturan.
-                </SheetDescription>
-            </SheetHeader>
+                </DialogDescription>
+            </DialogHeader>
 
             <div
                 v-if="reservation"
@@ -290,21 +309,34 @@ const selectClass =
                         <InputError :message="form.errors.start_hour" />
                     </div>
                     <div class="grid gap-1.5">
-                        <Label for="duration_hours">Durasi</Label>
+                        <Label for="end_hour">Jam selesai</Label>
                         <select
-                            id="duration_hours"
+                            id="end_hour"
+                            v-model.number="endHour"
                             :disabled="coachingLocked"
-                            v-model.number="form.duration_hours"
                             :class="selectClass"
                         >
-                            <option
-                                v-for="d in [1, 2, 3, 4]"
-                                :key="d"
-                                :value="d"
-                            >
-                                {{ d }} jam
+                            <option v-for="h in endHours" :key="h" :value="h">
+                                {{ formatHour(h) }}
                             </option>
                         </select>
+                    </div>
+                    <div class="grid gap-1.5 sm:col-span-2">
+                        <Label for="duration_hours">Durasi (jam)</Label>
+                        <Input
+                            id="duration_hours"
+                            v-model.number="form.duration_hours"
+                            :disabled="coachingLocked"
+                            type="number"
+                            min="1"
+                            :max="closeHour - (form.start_hour ?? openHour)"
+                            step="1"
+                            required
+                        />
+                        <p class="text-xs text-muted-foreground">
+                            Isi durasi atau pilih jam selesai. Bisa lebih dari 4
+                            jam, selama masih dalam jam operasional.
+                        </p>
                         <InputError :message="form.errors.duration_hours" />
                     </div>
                     <div class="grid gap-1.5">
@@ -701,7 +733,7 @@ const selectClass =
                     </Button>
                 </div>
             </form>
-        </SheetContent>
-    </Sheet>
+        </DialogContent>
+    </Dialog>
     <RecurringReservationResultDialog v-model:result="recurringResult" />
 </template>

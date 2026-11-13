@@ -28,7 +28,7 @@ class ReservationRequest extends FormRequest
             'date' => ['required', 'date_format:Y-m-d'],
             'court_id' => ['required', 'integer', Rule::exists('courts', 'id')],
             'start_hour' => ['required', 'integer', 'between:0,23'],
-            'duration_hours' => ['required', 'integer', 'between:1,4'],
+            'duration_hours' => ['required', 'integer', 'between:1,24'],
             'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')],
             'customer_name' => ['required_without:customer_id', 'nullable', 'string', 'max:100'],
             'customer_phone' => ['nullable', 'string', 'max:20'],

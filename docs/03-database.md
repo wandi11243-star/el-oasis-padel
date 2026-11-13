@@ -313,3 +313,32 @@ Index: `(type, date)`, `(category_id, date)`, `(source_type, source_id)`.
 | `TransactionType`    | `income` Pendapatan · `expense` Pengeluaran                                                                                                                                                                      |
 
 Warna badge (ikut prototype): hijau = Lunas/Aktif/Selesai; kuning = DP/Terjadwal/Buka Pendaftaran; merah = Batal/Expired/Nonaktif; abu = Draft/Direncanakan; biru = Berlangsung.
+
+## Inventaris dan Academy (F6-08/F6-09)
+
+Migration 2026_11_16_000000: inventory_items (name/category/unit/location, available_quantity/damaged_quantity/minimum_quantity unsigned integer, is_active, notes); inventory_movements (FK item RESTRICT, kind, quantity, available_after/damaged_after, date, notes, created_by). Saldo ditulis hanya melalui RecordInventoryMovement dengan row lock; riwayat tidak dihapus.
+
+Migration 2026_11_16_010000:
+
+| Tabel | Isi utama |
+| --- | --- |
+| academy_settings | Satu row; kontak/tagline, batas izin, JSON policies/rubric |
+| academy_programs | Slug UNIQUE, nama, sasaran, fokus, aktif, JSON curriculum/promotion |
+| academy_packages | Program nullable FK, jenis/nama, jumlah sesi/pengganti, price unsignedBigInteger nullable, aktif |
+| academy_students | User nullable UNIQUE FK, program FK, profil/kontak/sisi, level awal, tanggal, consent/opt-in/kandidat tim |
+| academy_classes | Program, coach_user_id, court_id FK, siklus/jadwal, JSON days, menit durasi, minggu, kapasitas, status |
+| academy_sessions | Class FK, court_block_id nullable UNIQUE FK, number/week/date/time, JSON blocks, tema/mode/status/summary; UNIQUE(class_id, number) |
+| academy_enrollments | Student/package/class FK, status/start, snapshot kuota/harga, paid_amount unsignedBigInteger, paid_on/method, JSON targets |
+| academy_attendances | Session/enrollment FK, status, is_makeup, notes; UNIQUE(session_id, enrollment_id) |
+| academy_assessments | Student/class/coach FK, tahap/date, JSON scores/tests, report/notes/video_url; UNIQUE(student_id,class_id,stage) |
+| academy_tournaments | Format/jadwal, jumlah court/ronde/poin, level, fee unsignedBigInteger nullable, JSON registrations/teams, status |
+| academy_matches | Tournament nullable FK, date/round/court, JSON team_a/team_b/stats, team keys, score_a/score_b nullable |
+| academy_requests | Student/session/package/creator nullable FK, type/status, calon/contact/experience/reason/response |
+
+Semua ber-timestamps, semua FK operasional RESTRICT; created_by dapat null saat akun dihapus. Foreign key registrasi/pemain yang disimpan sebagai JSON divalidasi Action; profil operasional tidak dihapus, dinonaktifkan. Uang tetap integer Rupiah. Morph map semua model dengan activity log ditambahkan; academy_enrollment mengimplementasikan PostsToLedger. Kategori sistem income baru academy_fees. Struktur dan aturan di [18](18-inventory-academy.md).
+
+Migration additive 2026_11_16_020000 memberi academy_packages.seed_key nullable UNIQUE untuk identitas default yang stabil. Seed ulang tidak membuat ulang nama paket lama setelah pengguna mengganti nama/harga. Field ini tidak dapat ditulis melalui form katalog.
+
+Migration 2026_11_16_030000 menormalkan key aspek penilaian prototype menjadi control/serve/glass/positioning/decisions/teamwork sambil mempertahankan nilai/rubrik. Teks UI tetap Indonesia.
+
+Migration `2026_11_17_000000`: `academy_tournaments.club_event_id` nullable UNIQUE FK RESTRICT ke `club_events`; Action selalu memasang hubungan saat membuat turnamen. Turnamen lama diberi event bersama satu per record, tanpa pencocokan nama yang berisiko mencampur histori dan tanpa posting uang. `club_events.registration_fee` menjadi unsignedBigInteger nullable untuk mempertahankan nilai “belum ditetapkan” dari Academy. Salinan metadata kompatibilitas di tournament disinkronkan Action/Service; event menjadi identitas bersama. Tidak menambah koneksi atau database baru.

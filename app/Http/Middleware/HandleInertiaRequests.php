@@ -50,6 +50,11 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'portals' => [
+                'academy' => config('academy.url') ?: url('/academy'),
+                'team' => config('academy.team_url') ?: url('/'),
+                'isAcademy' => $request->is('academy', 'academy/*') || $request->getHost() === config('academy.host'),
+            ],
             'auth' => [
                 'user' => $user?->only([
                     'id', 'name', 'email', 'phone', 'email_verified_at',

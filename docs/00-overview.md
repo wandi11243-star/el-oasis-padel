@@ -77,3 +77,5 @@ Portal booking pelanggan, payment gateway, notifikasi WhatsApp, open match, POS 
 | Okupansi            | Jam lapangan terjual ÷ kapasitas jam                              |                                                         |
 | BEP                 | Break Even Point — saat akumulasi profit ≥ investasi awal         |                                                         |
 | ROI tahunan         | Rata-rata profit bulanan × 12 ÷ investasi                         |                                                         |
+
+Scope tambahan pengguna 13 November 2026: M13 Inventaris general untuk pemantauan barang dan M14 El Oasis Academy sesuai prototype el-oasis-academy.html, tema Team, akun/sesi bersama, dan kelas memblokir lapangan Team. Panduan [18](18-inventory-academy.md) dan [19](19-academy-hosting.md).

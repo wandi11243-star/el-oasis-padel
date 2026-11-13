@@ -10,7 +10,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Permission\Models\Role as SpatieRole;
 
 /**
- * Peran user. 5 peran sistem (is_system) di-seed dari App\Authorization\Permissions;
+ * Peran user. Enam peran sistem (is_system) di-seed dari App\Authorization\Permissions;
  * Owner bisa menambah peran custom lewat UI (ADR-014).
  *
  * @property int $id

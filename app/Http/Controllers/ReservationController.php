@@ -131,7 +131,7 @@ class ReservationController extends Controller
             'date' => ['required', 'date_format:Y-m-d'],
             'court_id' => ['required', 'integer'],
             'start_hour' => ['required', 'integer', 'between:0,23'],
-            'duration_hours' => ['required', 'integer', 'between:1,4'],
+            'duration_hours' => ['required', 'integer', 'between:1,24'],
             'racket_qty' => ['nullable', 'integer', 'between:0,12'],
             'discount_amount' => ['nullable', 'integer', 'min:0'],
             'except_id' => ['nullable', 'integer'],

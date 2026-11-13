@@ -1,5 +1,6 @@
 import {
     CalendarDays,
+    Package,
     Clock,
     FileSpreadsheet,
     GraduationCap,
@@ -17,6 +18,7 @@ import {
     Users,
     Wallet,
 } from '@lucide/vue';
+import { index as inventoryIndex } from '@/routes/inventory';
 import { dashboard } from '@/routes';
 import { index as activityLogIndex } from '@/routes/activity-log';
 import { show as clubSettingsShow } from '@/routes/club-settings';
@@ -69,6 +71,12 @@ export const navigation: NavGroup[] = [
                 href: reservationIndex(),
                 icon: Ticket,
                 permissions: ['reservation.view'],
+            },
+            {
+                title: 'Inventaris',
+                href: inventoryIndex(),
+                icon: Package,
+                permissions: ['inventory.view'],
             },
             {
                 title: 'Pelanggan',

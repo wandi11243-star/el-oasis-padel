@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { toUrl } from '@/lib/utils';
+import type { NavItem } from '@/types';
 import { computed } from 'vue';
 import {
     SidebarGroup,
@@ -18,6 +20,20 @@ const props = defineProps<{
 }>();
 
 const { isCurrentUrl } = useCurrentUrl();
+const page = usePage();
+function itemIsActive(href: NavItem['href']): boolean {
+    const target = toUrl(href);
+    if (target.startsWith('/academy')) {
+        const wanted = new URL(target, 'http://localhost');
+        const current = new URL(page.url, 'http://localhost');
+        return (
+            current.pathname === wanted.pathname &&
+            (current.searchParams.get('section') ?? 'overview') ===
+                (wanted.searchParams.get('section') ?? 'overview')
+        );
+    }
+    return isCurrentUrl(href);
+}
 const { canAny } = usePermission();
 
 // Sembunyikan item tanpa izin & grup yang jadi kosong.
@@ -65,7 +81,7 @@ const visibleGroups = computed(() =>
                 <SidebarMenuButton
                     v-else
                     as-child
-                    :is-active="isCurrentUrl(item.href)"
+                    :is-active="itemIsActive(item.href)"
                     :tooltip="item.title"
                 >
                     <Link :href="item.href">

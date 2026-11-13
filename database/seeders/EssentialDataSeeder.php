@@ -17,6 +17,7 @@ class EssentialDataSeeder extends Seeder
         $this->call([
             RolesAndPermissionsSeeder::class,
             ClubDefaultsSeeder::class,
+            AcademyDefaultsSeeder::class,
         ]);
     }
 }

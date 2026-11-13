@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { BadgeCheck, Banknote, Pencil, Plus, Trash2 } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import { h, ref } from 'vue';
@@ -32,7 +32,8 @@ type Row = {
     start_date: string;
     end_date: string;
     target_participants: number;
-    registration_fee: number;
+    registration_fee: number | null;
+    academy_tournament_id: number | null;
     registered_count: number;
     budget: number;
     actual_cost: number;
@@ -47,7 +48,7 @@ type Row = {
 const props = defineProps<{
     events: Row[];
     filter: 'all' | 'upcoming' | 'done';
-    can: { manage: boolean; post: boolean };
+    can: { manage: boolean; post: boolean; academy: boolean };
 }>();
 
 defineOptions({
@@ -55,6 +56,7 @@ defineOptions({
 });
 
 const { options, label } = useEnums();
+const page = usePage();
 const filter = ref(props.filter);
 const applyFilter = () =>
     router.get(
@@ -106,7 +108,7 @@ function openForm(row: Row | null = null): void {
 function submit(): void {
     const payload = form.transform((d) => ({
         ...d,
-        registration_fee: d.registration_fee ?? 0,
+        registration_fee: d.registration_fee,
         budget: d.budget ?? 0,
         actual_cost: d.actual_cost ?? 0,
         end_date: d.end_date || d.start_date,
@@ -231,6 +233,30 @@ const columns: ColumnDef<Row, unknown>[] = [
         header: '',
         cell: ({ row }) =>
             h('div', { class: 'flex justify-end gap-1' }, [
+                props.can.academy
+                    ? h(
+                          Button,
+                          { variant: 'outline', size: 'sm', asChild: true },
+                          () =>
+                              h(
+                                  'a',
+                                  {
+                                      href:
+                                          page.props.portals.academy +
+                                          '?section=tournaments' +
+                                          (row.original.academy_tournament_id
+                                              ? '#tournament-' +
+                                                row.original
+                                                    .academy_tournament_id
+                                              : ''),
+                                  },
+                                  () =>
+                                      row.original.academy_tournament_id
+                                          ? 'Kompetisi Academy'
+                                          : 'Buka Academy',
+                              ),
+                      )
+                    : null,
                 props.can.post
                     ? h(
                           Button,
@@ -344,6 +370,15 @@ const selectClass =
                     class="grid gap-3 sm:grid-cols-3"
                     @submit.prevent="submit"
                 >
+                    <div
+                        v-if="Object.keys(form.errors).length"
+                        role="alert"
+                        class="rounded-lg border border-destructive/30 p-3 text-sm text-destructive sm:col-span-3"
+                    >
+                        <p v-for="(message, field) in form.errors" :key="field">
+                            {{ message }}
+                        </p>
+                    </div>
                     <div class="grid gap-1.5 sm:col-span-2">
                         <Label for="e_name">Nama event</Label>
                         <Input
@@ -413,6 +448,7 @@ const selectClass =
                         <Input
                             id="e_reg"
                             v-model.number="form.registered_count"
+                            :disabled="!!editing?.academy_tournament_id"
                             type="number"
                             min="0"
                         />

@@ -11,6 +11,7 @@ void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
+            case name === 'academy/Public':
             case name === 'ErrorPage':
             case name === 'reservations/Bill':
                 return null;

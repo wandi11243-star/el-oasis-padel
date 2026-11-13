@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Events;
 
+use App\Actions\Events\DeleteClubEvent;
 use App\Actions\Events\PostEventFinance;
+use App\Actions\Events\SaveClubEvent;
 use App\Enums\EventStatus;
-use App\Enums\EventType;
 use App\Http\Controllers\Controller;
 use App\Models\ClubEvent;
 use App\Models\User;
-use App\Services\Finance\FinancePostingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,6 +29,7 @@ class ClubEventController extends Controller
 
         $events = ClubEvent::query()
             ->withExists('transactions as posted')
+            ->with('academyTournament:id,club_event_id')
             ->when($filter === 'upcoming', fn ($q) => $q->where('end_date', '>=', today())
                 ->whereNotIn('status', [EventStatus::Completed, EventStatus::Cancelled]))
             ->when($filter === 'done', fn ($q) => $q->where('status', EventStatus::Completed))
@@ -36,6 +37,7 @@ class ClubEventController extends Controller
             ->get()
             ->map(fn (ClubEvent $e): array => [
                 'id' => $e->id,
+                'academy_tournament_id' => $e->academyTournament?->id,
                 'name' => $e->name,
                 'type' => $e->type->value,
                 'start_date' => $e->start_date->toDateString(),
@@ -60,29 +62,35 @@ class ClubEventController extends Controller
             'filter' => $filter,
             'can' => [
                 'manage' => (bool) $user?->can('event.manage'),
+                'academy' => (bool) $user?->can('academy.access'),
                 'post' => (bool) $user?->can('event.post-finance'),
             ],
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, SaveClubEvent $action): RedirectResponse
     {
-        ClubEvent::query()->create($this->validated($request) + ['created_by' => $request->user()?->id]);
+        /** @var User $by */
+        $by = $request->user();
+        $action->handle($request->all(), $by);
 
         return $this->toast(__('Event tersimpan.'));
     }
 
-    public function update(Request $request, ClubEvent $event): RedirectResponse
+    public function update(Request $request, ClubEvent $event, SaveClubEvent $action): RedirectResponse
     {
-        $event->update($this->validated($request));
+        /** @var User $by */
+        $by = $request->user();
+        $action->handle($request->all(), $by, $event);
 
         return $this->toast(__('Event diperbarui.'));
     }
 
-    public function destroy(ClubEvent $event, FinancePostingService $poster): RedirectResponse
+    public function destroy(Request $request, ClubEvent $event, DeleteClubEvent $action): RedirectResponse
     {
-        $poster->clear($event); // BR-38
-        $event->delete();
+        /** @var User $by */
+        $by = $request->user();
+        $action->handle($event, $by);
 
         return $this->toast(__('Event & entri keuangannya dihapus.'), 'info');
     }
@@ -94,31 +102,6 @@ class ClubEventController extends Controller
         $action->handle($event, $user);
 
         return $this->toast(__('Event terposting ke keuangan.'));
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function validated(Request $request): array
-    {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'type' => ['required', Rule::enum(EventType::class)],
-            'start_date' => ['required', 'date_format:Y-m-d'],
-            'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
-            'target_participants' => ['required', 'integer', 'min:0'],
-            'registration_fee' => ['required', 'integer', 'min:0'],
-            'registered_count' => ['required', 'integer', 'min:0'],
-            'budget' => ['required', 'integer', 'min:0'],
-            'actual_cost' => ['required', 'integer', 'min:0'],
-            'sponsor' => ['nullable', 'string', 'max:150'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'status' => ['required', Rule::enum(EventStatus::class)],
-        ], [], ['name' => 'nama event', 'start_date' => 'tanggal mulai', 'end_date' => 'tanggal selesai']);
-
-        $data['end_date'] ??= $data['start_date'];
-
-        return $data;
     }
 
     private function toast(string $message, string $type = 'success'): RedirectResponse
