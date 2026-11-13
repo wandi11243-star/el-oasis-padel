@@ -46,6 +46,7 @@ const canSwitch = computed(() =>
                         size="lg"
                         as-child
                         class="hover:bg-transparent"
+                        :class="{ 'h-16': isAcademy }"
                     >
                         <Link :href="isAcademy ? academyIndex() : home()">
                             <AppLogo />
@@ -55,7 +56,12 @@ const canSwitch = computed(() =>
             </SidebarMenu>
             <div
                 v-if="roleLabel"
-                class="mx-2 w-fit rounded-full border border-success/40 bg-success/15 px-3 py-0.5 text-[10.5px] font-bold tracking-wider text-[#9ff0c6] uppercase group-data-[collapsible=icon]:hidden"
+                class="mx-2 w-fit rounded-full border px-3 py-0.5 text-[10.5px] font-bold tracking-wider uppercase group-data-[collapsible=icon]:hidden"
+                :class="
+                    isAcademy
+                        ? 'border-[#75bbff]/40 bg-[#4599f0]/15 text-[#bbdfff]'
+                        : 'border-success/40 bg-success/15 text-[#9ff0c6]'
+                "
                 data-test="role-badge"
             >
                 {{ roleLabel }}

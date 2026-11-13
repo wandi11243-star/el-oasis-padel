@@ -65,13 +65,14 @@ function submit(): void {
                 <a href="#" class="flex items-center gap-3"
                     ><AppLogoIcon class="size-10" />
                     <div>
-                        <b class="text-brand-gradient tracking-[0.2em]"
+                        <b
+                            class="text-[12px] font-semibold tracking-[0.2em] text-[#1b6fd8]"
                             >EL OASIS</b
                         >
                         <p
-                            class="text-[10px] font-bold tracking-[0.25em] text-muted-foreground"
+                            class="text-[21px] leading-tight font-extrabold tracking-[0.14em] text-[#123f70] dark:text-[#a9d4ff]"
                         >
-                            PADEL ACADEMY
+                            ACADEMY
                         </p>
                     </div></a
                 ><Button as-child variant="outline"
