@@ -12,9 +12,11 @@ use App\Models\AcademyStudent;
 use App\Models\Court;
 use App\Models\Transaction;
 use App\Models\User;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
+    URL::forceRootUrl('https://'.config('academy.host'));
     $this->owner = User::factory()->withRole('owner')->create();
     $this->program = AcademyProgram::query()->where('slug', 'start')->firstOrFail();
     $this->package = AcademyPackage::query()->where('program_id', $this->program->id)->where('is_active', true)->firstOrFail();

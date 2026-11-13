@@ -68,7 +68,7 @@ it('pengajuan menolak paket dari program nonaktif termasuk payload yang dimanipu
     $program = AcademyProgram::query()->firstOrFail();
     $package = AcademyPackage::query()->where('program_id', $program->id)->where('is_active', true)->firstOrFail();
     $program->update(['is_active' => false]);
-    $this->post('/academy/apply', ['name' => 'Ditolak', 'phone' => '081234567890', 'experience' => 'Pemula', 'package_id' => $package->id])
+    $this->post('/academy-enquiries', ['name' => 'Ditolak', 'phone' => '081234567890', 'experience' => 'Pemula', 'package_id' => $package->id])
         ->assertSessionHasErrors('package_id');
     expect(AcademyRequest::query()->count())->toBe(0);
 });

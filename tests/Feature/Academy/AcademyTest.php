@@ -28,6 +28,7 @@ use App\Services\Academy\AcademyWorkspace;
 use App\Services\Coaching\CoachAvailabilityService;
 use Carbon\CarbonImmutable;
 use Database\Seeders\AcademyDefaultsSeeder;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -47,6 +48,7 @@ function academyEnrollment(AcademyStudent $student, AcademyClass $class): Academ
 }
 
 beforeEach(function () {
+    URL::forceRootUrl('https://'.config('academy.host'));
     CarbonImmutable::setTestNow('2026-11-13 09:00:00');
     $this->owner = User::factory()->withRole('owner')->create();
     $this->teacher = User::factory()->withRole('coach')->create();

@@ -119,3 +119,5 @@ Progres berikutnya: Terminal/CLI 8.4.27, ekstensi dan memori 256M terkonfirmasi;
 - [x] **F6-18** Setujui calon murid langsung memproses profil dan pendaftaran paket dalam transaksi yang sama, pilihan kelas atau menunggu, pakai profil lama eksplisit agar tidak duplikat. Dialog prefill dan redirect ke Murid, pengajuan terhubung ke profil. 56 Pest terkait/371 assertions, Pint/PHPStan, lint/types/build dan browser pengajuan → proses → Murid lulus; lokal saja.
 
 - [x] **F6-19** Batasi seluruh route /academy internal, promosi lama dan mutasi ke host Academy; host Team ditolak 404 termasuk owner. Pengecualian loopback hanya untuk demo lokal/testing. URL switch/login/landing memakai domain Academy. Form publik memakai /academy-enquiries agar website utama tidak mendapat akses portal. 80 Pest terkait/467 assertions, Pint/PHPStan dan lint/types/build lulus lokal.
+
+F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow deploy dengan APP_URL Team; 80 Pest/467 assertions lulus pada konfigurasi yang sama. Kegagalan run 43401732060 terjadi sebelum menghubungi hosting.

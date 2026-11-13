@@ -23,6 +23,7 @@ use App\Services\Academy\AcademyCalendar;
 use App\Services\Academy\AcademyWorkspace;
 use App\Services\Events\EventCatalogue;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -51,6 +52,7 @@ function sharedCalendarStudent(?User $account = null, string $name = 'Murid'): A
 }
 
 beforeEach(function () {
+    URL::forceRootUrl('https://'.config('academy.host'));
     CarbonImmutable::setTestNow('2026-11-13 09:00:00');
     $this->owner = User::factory()->withRole('owner')->create();
     $this->teacher = User::factory()->withRole('coach')->create();
