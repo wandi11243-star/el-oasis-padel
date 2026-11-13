@@ -196,7 +196,7 @@ function submit(): void {
                         <Check class="size-4 text-primary" />{{
                             p.sessions
                         }}
-                        sesi Â· {{ p.makeup_quota }} pengganti
+                        sesi · {{ p.makeup_quota }} pengganti
                     </p>
                     <Button
                         as-child
@@ -253,7 +253,7 @@ function submit(): void {
                         v-model="form.phone"
                         type="tel"
                         autocomplete="tel"
-                        placeholder="08â€¦"
+                        placeholder="Contoh: 081234567890"
                         required
                     /><InputError :message="form.errors.phone" />
                 </div>
