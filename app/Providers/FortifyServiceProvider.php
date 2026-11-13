@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
+use App\Services\Academy\AcademyPortal;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -68,7 +69,7 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::loginView(function (Request $request) {
             if ($request->query('portal') === 'academy') {
-                $request->session()->put('url.intended', '/academy');
+                $request->session()->put('url.intended', app(AcademyPortal::class)->url($request));
             }
 
             return Inertia::render('auth/Login', [
