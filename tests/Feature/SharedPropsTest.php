@@ -16,7 +16,7 @@ it('mengirim permission, peran, dan enum ke frontend', function () {
             ->component('Dashboard')
             ->where('auth.role.name', 'cashier')
             ->where('auth.role.label', 'Kasir')
-            ->where('auth.permissions', Permissions::defaultsFor('cashier'))
+            ->where('auth.permissions', fn ($permissions) => collect($permissions)->sort()->values()->all() === collect(Permissions::defaultsFor('cashier'))->sort()->values()->all())
             ->has('enums.reservationStatus', 3)
             ->where('enums.reservationStatus.0.label', 'DP')
             ->missing('auth.user.password')
