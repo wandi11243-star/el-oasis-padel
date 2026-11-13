@@ -113,3 +113,5 @@ Progres berikutnya: Terminal/CLI 8.4.27, ekstensi dan memori 256M terkonfirmasi;
 - [x] **F6-15** Perbaikan karakter rusak pada formulir publik: contoh nomor WhatsApp menjadi teks jelas, pemisah jumlah sesi/pengganti dinormalisasi UTF-8. Lokal saja, tanpa perubahan alur pengajuan.
 
 - [x] **F6-16** Seluruh nominal ditampilkan Rupiah penuh tanpa jt/M pada dashboard/target, ringkasan dan grafik. Formatter ringkas dihapus, kartu responsif disesuaikan. 17 Vitest, lint/types/build dan browser dashboard tahunan desktop/mobile lulus; lokal saja.
+
+- [x] **F6-17** Tombol WhatsApp follow-up calon murid pada Permintaan masuk dan Tanggapi. Draf dari server sesuai nama/paket/harga/sesi, nomor dinormalisasi, hanya academy.manage untuk prospect pending; nomor invalid tanpa tautan. 50 Pest terkait/336 assertions, Pint/PHPStan, lint/types/build dan browser desktop/mobile lulus; lokal saja, tanpa mengirim pesan.

@@ -157,6 +157,7 @@ export type Match = {
     stats: Record<string, { w: number; ue: number }>;
 };
 export type AcademyRequest = {
+    whatsapp_contact: { url: string | null; hint: string | null } | null;
     id: number;
     student_id: number | null;
     session_id: number | null;

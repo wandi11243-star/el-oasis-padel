@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcademyRequestContact from './AcademyRequestContact.vue';
 import { useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import MoneyInput from '@/components/app/MoneyInput.vue';
@@ -383,6 +384,11 @@ const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
                             )?.name
                         }}</b>
                         <p>{{ selected.request?.phone }}</p>
+                        <AcademyRequestContact
+                            :contact="
+                                selected.request?.whatsapp_contact ?? null
+                            "
+                        />
                         <p>{{ selected.request?.experience }}</p>
                         <p>{{ selected.request?.reason }}</p>
                         <p>{{ LABELS[selected.request?.type ?? ''] }}</p>

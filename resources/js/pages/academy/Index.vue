@@ -10,6 +10,7 @@ import {
     Trophy,
 } from '@lucide/vue';
 import AcademyCalendar from '@/components/app/academy/AcademyCalendar.vue';
+import AcademyRequestContact from '@/components/app/academy/AcademyRequestContact.vue';
 import SharedEventDialog from '@/components/app/academy/SharedEventDialog.vue';
 import type {
     CalendarEntry,
@@ -386,7 +387,7 @@ function showPreferences(
                     <div
                         v-for="r in requests.slice(0, 8)"
                         :key="r.id"
-                        class="flex items-start justify-between gap-3 border-b py-3 last:border-0"
+                        class="flex flex-col items-start justify-between gap-3 border-b py-3 last:border-0 sm:flex-row"
                     >
                         <div>
                             <b class="text-sm"
@@ -397,22 +398,27 @@ function showPreferences(
                                 {{ r.reason ?? r.experience }} {{ r.response }}
                             </p>
                         </div>
-                        <Button
-                            v-if="can.manage && r.status === 'pending'"
-                            size="sm"
-                            variant="outline"
-                            @click="
-                                operation = {
-                                    mode: 'resolve-request',
-                                    request: r,
-                                }
-                            "
-                            >Tanggapi</Button
-                        ><span
-                            v-else
-                            class="rounded-full bg-muted px-2 py-1 text-xs"
-                            >{{ LABELS[r.status] }}</span
-                        >
+                        <div class="flex flex-wrap items-center gap-2">
+                            <AcademyRequestContact
+                                :contact="r.whatsapp_contact"
+                            />
+                            <Button
+                                v-if="can.manage && r.status === 'pending'"
+                                size="sm"
+                                variant="outline"
+                                @click="
+                                    operation = {
+                                        mode: 'resolve-request',
+                                        request: r,
+                                    }
+                                "
+                                >Tanggapi</Button
+                            ><span
+                                v-else
+                                class="rounded-full bg-muted px-2 py-1 text-xs"
+                                >{{ LABELS[r.status] }}</span
+                            >
+                        </div>
                     </div>
                     <p
                         v-if="!requests.length"
