@@ -27,6 +27,7 @@ use App\Http\Controllers\Settings\ClubMasterDataController;
 use App\Http\Controllers\Settings\ClubSettingsController;
 use App\Http\Controllers\Settings\CourtBlockController;
 use App\Http\Controllers\UserController;
+use App\Http\Middleware\EnsureAcademyHost;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -35,12 +36,13 @@ use Illuminate\Support\Facades\Route;
 | Setiap route WAJIB punya middleware `can:<permission>` (docs/02, ADR-014).
 */
 
-Route::get('academy/start', [AcademyPublicController::class, 'index'])->name('academy.start');
-Route::post('academy/apply', [AcademyPublicController::class, 'store'])->middleware('throttle:5,1')->name('academy.apply');
+Route::get('academy/start', [AcademyPublicController::class, 'index'])->middleware(EnsureAcademyHost::class.':public')->name('academy.start');
+Route::post('academy/apply', [AcademyPublicController::class, 'store'])->middleware([EnsureAcademyHost::class.':public', 'throttle:5,1'])->name('academy.apply');
+Route::post('academy-enquiries', [AcademyPublicController::class, 'store'])->middleware('throttle:5,1')->name('website.apply');
 Route::get('/', HomeController::class)->name('home');
 Route::get('website-preview', PublicWebsiteController::class)->name('website.preview');
 
-Route::middleware(['auth', 'can:academy.access'])->prefix('academy')->name('academy.')->group(function () {
+Route::middleware([EnsureAcademyHost::class, 'auth', 'can:academy.access'])->prefix('academy')->name('academy.')->group(function () {
     Route::get('/', [AcademyController::class, 'index'])->name('index');
     Route::post('actions/{operation}', [AcademyController::class, 'action'])->middleware('throttle:60,1')->name('action');
     Route::post('{resource}', [AcademyController::class, 'store'])->middleware('can:academy.manage')->name('store');

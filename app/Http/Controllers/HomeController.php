@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\Academy\AcademyPortal;
 use App\Services\Academy\PublicAcademyCatalogue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,6 +52,10 @@ class HomeController extends Controller
 
         foreach (self::LANDING as $permission => $route) {
             if ($user->can($permission) && Route::has($route)) {
+                if ($route === 'academy.index') {
+                    return redirect()->away(app(AcademyPortal::class)->url($request));
+                }
+
                 return redirect()->route($route);
             }
         }

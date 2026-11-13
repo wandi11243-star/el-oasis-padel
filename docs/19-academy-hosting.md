@@ -61,3 +61,7 @@ Pemulihan terarah: JSON yang identik dengan commit rilis disalin ke database/dat
 Backup pra-migrasi berhasil melalui mysqldump shell ke storage/app/before-academy-431cb5c.sql berizin privat. Perintah backup aplikasi gagal karena proc_open tidak tersedia; kredensial opsi sementara untuk dump langsung sudah dihapus. Jadwal backup/cron tidak diaktifkan.
 
 Perbaikan permanen ReleaseBuilder mengizinkan tepat database/data/academy-defaults.json, tetap menolak backup SQL/JSON lain; regression test paket ditambah. Sepuluh test deployment/30 assertions, Pint dan PHPStan lulus lokal.
+
+## Pembatasan hostname (F6-19)
+
+EnsureAcademyHost menolak host Team untuk portal GET maupun endpoint mutasi /academy, termasuk Owner, dan berjalan sebelum Authenticate melalui priority contract AuthenticatesRequests Laravel. Host kanonis tetap memerlukan auth dan academy.access/can granular. Promosi lama academy/start/apply juga ditolak di Team; host website utama hanya diperbolehkan untuk rute publik itu setelah website.enabled. Form website memakai academy-enquiries agar tidak mengekspos portal di host utama. Tautan switch, intended login dan landing murid menunjuk Academy; cookies/DB tetap bersama. Local/testing/demo mengizinkan loopback untuk mempertahankan preview. Tidak mengubah DNS, APP_KEY, database atau cookie domain.

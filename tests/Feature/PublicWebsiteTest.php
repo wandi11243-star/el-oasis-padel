@@ -56,7 +56,7 @@ it('pengajuan dari website utama masuk ke Academy tanpa akun pendaftaran atau ua
     $users = User::query()->count();
     $money = Transaction::query()->count();
     $package = AcademyPackage::query()->where('is_active', true)->firstOrFail();
-    $this->from('https://eloasispadel.com/#daftar')->post('https://eloasispadel.com/academy/apply', [
+    $this->from('https://eloasispadel.com/#daftar')->post('https://eloasispadel.com/academy-enquiries', [
         'name' => 'Calon dari Website', 'phone' => '081234567890',
         'experience' => 'Belum pernah bermain', 'package_id' => $package->id,
     ])->assertRedirect('https://eloasispadel.com/#daftar');

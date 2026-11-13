@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\EnumRegistry;
 use App\Models\User;
+use App\Services\Academy\AcademyPortal;
 use App\Settings\ClubSettings;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -51,7 +52,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'portals' => [
-                'academy' => config('academy.url') ?: url('/academy'),
+                'academy' => app(AcademyPortal::class)->url($request),
                 'team' => config('academy.team_url') ?: url('/'),
                 'isAcademy' => $request->is('academy', 'academy/*') || $request->getHost() === config('academy.host'),
             ],
