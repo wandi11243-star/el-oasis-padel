@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\Academy\PublicAcademyCatalogue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Response;
 
 /**
  * Halaman awal setelah login: halaman pertama yang boleh diakses user.
@@ -29,10 +31,18 @@ class HomeController extends Controller
         'activity-log.view' => 'activity-log.index',
     ];
 
-    public function __invoke(Request $request): RedirectResponse
+    public function __invoke(Request $request): RedirectResponse|Response
     {
+        if (config('website.enabled') && in_array($request->getHost(), config('website.hosts'), true)) {
+            return app(PublicWebsiteController::class)(app(PublicAcademyCatalogue::class));
+        }
+
         $user = $request->user();
         if (! $user) {
+            if (config('website.enabled') && $request->getHost() === config('academy.host')) {
+                return redirect()->route('login', ['portal' => 'academy']);
+            }
+
             return redirect()->route($request->getHost() === config('academy.host') ? 'academy.start' : 'login');
         }
         if ($request->getHost() === config('academy.host') && $user->can('academy.access')) {

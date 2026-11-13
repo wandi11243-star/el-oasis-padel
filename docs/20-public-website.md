@@ -1,0 +1,32 @@
+# 20 — Website utama Laravel dan Academy publik
+
+## Permintaan dan acuan
+
+Website eloasispadel.com diperiksa melalui SSH: index.html berisi HTML/CSS/JavaScript biasa, dengan foto/logo/merchandise di folder assets. Tidak ada aplikasi Laravel atau CMS pada document root tersebut. Pengguna meminta dibuat ulang dengan Laravel full stack, halaman promosi/pengajuan Academy digabung ke website utama, lalu website lama diganti setelah versi baru siap. Pilihan visual eksplisit: pertahankan desain lama semirip mungkin.
+
+## Implementasi
+
+- Tetap satu source Laravel 13 + Inertia 3 + Vue 3/TypeScript + Tailwind 4 dengan Team/Academy, bukan instalasi atau database baru.
+- website/Home.vue merekonstruksi markup asli sebagai template Vue, mempertahankan desain, isi, warna, font, foto dan semua bagian lama. Menu mobile, scroll dan animasi ditangani lifecycle Vue. Tujuh belas aset asli disalin ke public/website/assets.
+- Bagian Academy memakai AcademyPublicContent.vue bersama halaman publik Academy lama. Katalog berasal dari database yang sama; hanya program/paket aktif dan paket umum ditampilkan. Pengajuan ke Action lama membuat permohonan pending, bukan akun, enrollment atau transaksi. Paket milik program nonaktif ditolak server.
+- /website-preview adalah preview lokal dengan noindex; canonical mengarah ke website utama. PUBLIC_WEBSITE_ENABLED=false secara default sehingga perilaku host produksi belum berubah.
+- Setelah aktivasi: root eloasispadel.com/www menampilkan website publik, termasuk untuk pengguna yang sudah login. Halaman Academy lama /academy/start menuju website utama /#academy. Root subdomain Academy menuju login bagi pengunjung, portal bagi akun berizin. Sesi bersama tetap berlaku.
+- Kontak/alamat/merchandise/jenis kegiatan mengikuti isi website lama. URL booking partner lama masih kosong sehingga CTA mengarah ke kontak; tidak membuat URL Ayo atau nomor WhatsApp rekaan. PUBLIC_BOOKING_URL dapat diisi dengan URL resmi.
+
+## Review lokal
+
+Server demo: http://127.0.0.1:8001/website-preview. Halaman lama Academy tetap tersedia sampai aktivasi. Form preview memakai database demo yang sama. Screenshot browser ada di dist/browser-check/public-website-*.png (diabaikan Git).
+
+PublicWebsiteTest menguji preview tanpa data privat, pembatasan host/flag, redirect Academy, permission portal, katalog aktif, permohonan pending tanpa akun/ledger serta penolakan program nonaktif. Regresi Academy dan deployment tetap dijalankan. Browser menguji teks/foto, tautan/form Academy, menu mobile, lebar 1440/1024/768/390, gambar tidak rusak dan tanpa JS error.
+
+## Penggantian hosting setelah review
+
+1. Review/merge PR sesuai alur repository; branch ini juga memuat perbaikan JSON rilis dari PR #9. Jangan memasang versi yang tidak menyertakan perbaikan itu.
+2. Backup privat penuh document root /home/howy8856/public_html/eloasispadel.com, termasuk index.html, .htaccess dan aset. Verifikasi MultiPHP/ekstensi domain utama sesuai Team tanpa file diagnostik publik.
+3. Siapkan .env privat dengan PUBLIC_WEBSITE_ENABLED=true dan PUBLIC_WEBSITE_URL=https://eloasispadel.com. Pertahankan konfigurasi sesi/Academy/Team. URL booking hanya bila tersedia. Jangan mengubah APP_KEY/database/password atau membuat akun demo.
+4. Setelah persetujuan penggantian, verifikasi realpath/izin folder utama lalu buat marker privat storage/app/public-website-enabled. Tanpa marker, deploy tidak menyalin file ke document root utama. Marker Academy tetap dipertahankan.
+5. Deploy memeriksa manifest, maintenance, menyalin rilis ke tiga document root, migrate/seed non-demo/optimize/up. Skrip menyimpan salinan privat index lama sebelum penyalinan pertama. .htaccess memprioritaskan index.php atas index.html; index lama tidak dihapus. Entrypoint tetap memakai source privat yang sama.
+6. Periksa root/www, aset, jangkar lama, mobile, pengajuan yang disetujui sebagai data uji, redirect promosi Academy dan login/logout lintas portal. Jangan mengklaim login browser lintas host diuji tanpa akun nyata yang diizinkan.
+7. Jika penggantian publik dibatalkan, nonaktifkan flag/marker dan pulihkan .htaccess/index dari backup privat terverifikasi lalu bangun ulang cache. Jangan rollback migrasi/reset data operasional untuk mengembalikan tampilan publik.
+
+Rekonstruksi belum menyentuh file/config produksi. Website lama masih aktif; penggantian ditunda sampai review versi baru.

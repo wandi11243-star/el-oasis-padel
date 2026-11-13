@@ -107,3 +107,5 @@ Progres berikutnya: Terminal/CLI 8.4.27, ekstensi dan memori 256M terkonfirmasi;
 - [x] **F6-12** Event dan turnamen Team–Academy memakai satu event bersama dalam database yang sama, sinkronisasi atomik, tautan pengaturan kompetisi dan migrasi data lama. 96 Pest terkait/505 assertions, Pint/PHPStan, lint/types/build dan smoke alur lintas portal lulus. Migrasi hanya demo/test; belum push/deploy.
 
 - [x] **F6-13** Aktivasi Academy Rumahweb atas instruksi pengguna: subdomain/SSL, sesi bersama, migrasi dan data awal non-demo, aset kedua portal. PR #8 di-merge; deploy dipulihkan via SSH setelah JSON bawaan terlewat di paket. Perbaikan allowlist dan regression test disiapkan pada fix/academy-release-data; rincian docs/19.
+
+- [x] **F6-14** Rekonstruksi website utama HTML menjadi Laravel/Inertia/Vue dengan desain/aset asli dan Academy publik terintegrasi. Preview lokal, katalog/form bersama, redirect/host/flag serta persiapan salinan tiga document root selesai. Penggantian website lama belum diaktifkan; panduan docs/20.

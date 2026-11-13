@@ -105,3 +105,7 @@ BookingCoachingTest memeriksa harga peserta/sesi versus durasi, fee per jam, sna
 ## Inventaris / Academy
 
 Pest: InventoryTest (saldo, kondisi, rollback, tanggal, permission, filter, tanpa ledger); AcademyTest (batch/konflik/cancel, kuota/kelas/makeup, snapshot/posting, consent/promotion, scope portal/coach, publik tanpa akun, tanggal WIB, cookie Secure lintas host, nonaktif, Americano/Mexicano/tim). Uji relevan regresi: ReservationHttpTest, CourtBlocks, Coaching, Auth dan Authorization. Browser lokal: sepuluh menu staf, tujuh menu murid, dialog, inventaris, formulir calon, desktop/mobile. Seluruh suite sistem/Vitest tidak diulang mengikuti batasan sebelumnya; hasil task lama tidak dianggap validasi baru. Uji browser lintas nama subdomain lokal belum dilakukan karena helper ditolak pemeriksaan otomatis; HTTP secure-session diuji terpisah dan hosting tetap perlu smoke setelah DNS/SSL.
+
+## Website publik (BR-103)
+
+PublicWebsiteTest mencakup preview tanpa data privat, host/flag dan redirect, portal tetap berizin, katalog aktif, pengajuan pending tanpa akun/ledger dan penolakan program nonaktif. Regresi Academy/deployment ikut diuji. Browser memeriksa isi/aset, Academy terintegrasi, menu mobile, 1440/1024/768/390 dan JS error. Tidak menguji akun nyata atau menulis produksi.

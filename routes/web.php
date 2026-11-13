@@ -19,6 +19,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\Members\MemberController;
 use App\Http\Controllers\Notifications\NotificationController;
+use App\Http\Controllers\PublicWebsiteController;
 use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\RoleController;
@@ -37,6 +38,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('academy/start', [AcademyPublicController::class, 'index'])->name('academy.start');
 Route::post('academy/apply', [AcademyPublicController::class, 'store'])->middleware('throttle:5,1')->name('academy.apply');
 Route::get('/', HomeController::class)->name('home');
+Route::get('website-preview', PublicWebsiteController::class)->name('website.preview');
 
 Route::middleware(['auth', 'can:academy.access'])->prefix('academy')->name('academy.')->group(function () {
     Route::get('/', [AcademyController::class, 'index'])->name('index');
