@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AcademyRequestContact from './AcademyRequestContact.vue';
-import { useForm } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import MoneyInput from '@/components/app/MoneyInput.vue';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { action } from '@/routes/academy';
+import { action, index } from '@/routes/academy';
 import type { Workspace, Enrollment, AcademyRequest, Match } from './types';
 import { LABELS } from './types';
 export type Operation = {
@@ -40,6 +40,7 @@ const form = useForm({
     id: null as number | null,
     student_id: null as number | null,
     package_id: null as number | null,
+    program_id: null as number | null,
     class_id: null as number | null,
     start_date: '',
     targetsText: '',
@@ -103,6 +104,20 @@ watch(selected, (value) => {
     if (value.request) {
         form.id = value.request.id;
         form.status = 'approved';
+        if (value.request.type === 'prospect') {
+            form.student_id = value.request.student_id;
+            form.name = value.request.name ?? '';
+            form.phone = value.request.phone ?? '';
+            form.package_id =
+                value.request.package_id ??
+                props.workspace.packages.find((p) => p.is_active)?.id ??
+                null;
+            form.program_id =
+                props.workspace.packages.find((p) => p.id === form.package_id)
+                    ?.program_id ??
+                props.workspace.programs.find((p) => p.is_active)?.id ??
+                null;
+        }
     }
     if (value.match) {
         const m = value.match;
@@ -117,8 +132,33 @@ watch(selected, (value) => {
         );
     }
 });
+watch(
+    () => form.package_id,
+    (id) => {
+        if (
+            selected.value?.mode !== 'resolve-request' ||
+            selected.value.request?.type !== 'prospect'
+        )
+            return;
+        const programId = props.workspace.packages.find(
+            (p) => p.id === id,
+        )?.program_id;
+        if (programId) form.program_id = programId;
+        form.class_id = null;
+    },
+);
+watch(
+    () => form.program_id,
+    () => {
+        if (selected.value?.request?.type === 'prospect') form.class_id = null;
+    },
+);
 function submit(): void {
     if (!selected.value) return;
+    const processingProspect =
+        selected.value.mode === 'resolve-request' &&
+        selected.value.request?.type === 'prospect' &&
+        form.status === 'approved';
     form.transform((data) => ({
         ...data,
         targets: data.targetsText
@@ -130,6 +170,8 @@ function submit(): void {
         preserveScroll: true,
         onSuccess: () => {
             selected.value = null;
+            if (processingProspect)
+                router.visit(index({ query: { section: 'students' } }).url);
         },
     });
 }
@@ -405,6 +447,142 @@ const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
                         </select>
                     </div>
                     <div
+                        v-if="
+                            selected.request?.type === 'prospect' &&
+                            form.status === 'approved'
+                        "
+                        class="grid gap-4 rounded-lg border p-4"
+                    >
+                        <p class="text-sm text-muted-foreground">
+                            Menyetujui akan langsung membuat atau menghubungkan
+                            profil murid dan mendaftarkan paket. Pembayaran
+                            dicatat terpisah.
+                        </p>
+                        <div class="grid gap-1.5">
+                            <Label for="prospect-existing">Profil murid</Label>
+                            <select
+                                id="prospect-existing"
+                                v-model.number="form.student_id"
+                                :class="selectClass"
+                            >
+                                <option :value="null">Buat murid baru</option>
+                                <option
+                                    v-for="student in workspace.students"
+                                    :key="student.id"
+                                    :value="student.id"
+                                >
+                                    {{ student.name }} — {{ student.phone }}
+                                </option>
+                            </select>
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label for="approve-prospect-name">Nama murid</Label
+                            ><Input
+                                id="approve-prospect-name"
+                                v-model="form.name"
+                                required
+                            />
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label for="approve-prospect-phone">WhatsApp</Label
+                            ><Input
+                                id="approve-prospect-phone"
+                                v-model="form.phone"
+                                type="tel"
+                                required
+                            />
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label for="approve-prospect-package">Paket</Label>
+                            <select
+                                id="approve-prospect-package"
+                                v-model.number="form.package_id"
+                                :class="selectClass"
+                                required
+                            >
+                                <option :value="null" disabled>
+                                    Pilih paket
+                                </option>
+                                <option
+                                    v-for="p in workspace.packages.filter(
+                                        (p) => p.is_active,
+                                    )"
+                                    :key="p.id"
+                                    :value="p.id"
+                                >
+                                    {{ p.name }}
+                                </option>
+                            </select>
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label for="approve-prospect-program"
+                                >Program</Label
+                            >
+                            <select
+                                id="approve-prospect-program"
+                                v-model.number="form.program_id"
+                                :class="selectClass"
+                                required
+                                :disabled="
+                                    !!workspace.packages.find(
+                                        (p) => p.id === form.package_id,
+                                    )?.program_id
+                                "
+                            >
+                                <option :value="null" disabled>
+                                    Pilih program
+                                </option>
+                                <option
+                                    v-for="p in workspace.programs.filter(
+                                        (p) => p.is_active,
+                                    )"
+                                    :key="p.id"
+                                    :value="p.id"
+                                >
+                                    {{ p.name }}
+                                </option>
+                            </select>
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label for="approve-prospect-class"
+                                >Penempatan kelas</Label
+                            >
+                            <select
+                                id="approve-prospect-class"
+                                v-model.number="form.class_id"
+                                :class="selectClass"
+                            >
+                                <option :value="null">Menunggu kelas</option>
+                                <option
+                                    v-for="c in workspace.classes.filter(
+                                        (c) =>
+                                            c.status === 'active' &&
+                                            c.program_id === form.program_id,
+                                    )"
+                                    :key="c.id"
+                                    :value="c.id"
+                                >
+                                    {{ c.name }}
+                                </option>
+                            </select>
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label for="approve-prospect-date"
+                                >Tanggal mulai</Label
+                            ><Input
+                                id="approve-prospect-date"
+                                v-model="form.start_date"
+                                type="date"
+                                required
+                            />
+                        </div>
+                        <p class="text-xs text-muted-foreground">
+                            Tanpa kelas, profil murid tetap terdaftar dan paket
+                            berstatus menunggu kelas. Akun login serta
+                            persetujuan video/komunitas tidak dibuat otomatis.
+                        </p>
+                    </div>
+                    <div
                         v-if="selected.request?.type === 'package'"
                         class="grid gap-1.5"
                     >
@@ -549,7 +727,13 @@ const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
                     </fieldset>
                 </template>
                 <Button class="bg-brand-gradient" :disabled="form.processing">{{
-                    selected.mode === 'request' ? 'Kirim permintaan' : 'Simpan'
+                    selected.mode === 'request'
+                        ? 'Kirim permintaan'
+                        : selected.mode === 'resolve-request' &&
+                            selected.request?.type === 'prospect' &&
+                            form.status === 'approved'
+                          ? 'Setujui & proses murid'
+                          : 'Simpan'
                 }}</Button>
             </form>
         </DialogContent></Dialog

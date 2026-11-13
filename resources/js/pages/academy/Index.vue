@@ -403,6 +403,25 @@ function showPreferences(
                                 :contact="r.whatsapp_contact"
                             />
                             <Button
+                                v-if="
+                                    r.type === 'prospect' &&
+                                    r.status === 'approved' &&
+                                    r.student_id &&
+                                    can.view
+                                "
+                                as-child
+                                size="sm"
+                                variant="outline"
+                                ><a
+                                    :href="
+                                        index({
+                                            query: { section: 'students' },
+                                        }).url
+                                    "
+                                    >Lihat murid</a
+                                ></Button
+                            >
+                            <Button
                                 v-if="can.manage && r.status === 'pending'"
                                 size="sm"
                                 variant="outline"

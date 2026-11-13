@@ -115,3 +115,5 @@ Progres berikutnya: Terminal/CLI 8.4.27, ekstensi dan memori 256M terkonfirmasi;
 - [x] **F6-16** Seluruh nominal ditampilkan Rupiah penuh tanpa jt/M pada dashboard/target, ringkasan dan grafik. Formatter ringkas dihapus, kartu responsif disesuaikan. 17 Vitest, lint/types/build dan browser dashboard tahunan desktop/mobile lulus; lokal saja.
 
 - [x] **F6-17** Tombol WhatsApp follow-up calon murid pada Permintaan masuk dan Tanggapi. Draf dari server sesuai nama/paket/harga/sesi, nomor dinormalisasi, hanya academy.manage untuk prospect pending; nomor invalid tanpa tautan. 50 Pest terkait/336 assertions, Pint/PHPStan, lint/types/build dan browser desktop/mobile lulus; lokal saja, tanpa mengirim pesan.
+
+- [x] **F6-18** Setujui calon murid langsung memproses profil dan pendaftaran paket dalam transaksi yang sama, pilihan kelas atau menunggu, pakai profil lama eksplisit agar tidak duplikat. Dialog prefill dan redirect ke Murid, pengajuan terhubung ke profil. 56 Pest terkait/371 assertions, Pint/PHPStan, lint/types/build dan browser pengajuan → proses → Murid lulus; lokal saja.
