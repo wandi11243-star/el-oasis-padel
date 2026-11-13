@@ -6,6 +6,7 @@ namespace App\Actions\Academy;
 
 use App\Models\AcademyMatch;
 use App\Models\AcademyStudent;
+use App\Models\ClubEvent;
 use App\Models\User;
 use App\Services\Academy\AcademyCompetitionService;
 use App\Services\Events\SharedEventService;
@@ -39,7 +40,7 @@ final class AcademyCompetition
             if ($operation === 'finish-tournament') {
                 app(SharedEventService::class)->assertCanComplete($tournament);
                 $tournament->update(['status' => 'completed']);
-                app(SharedEventService::class)->fromAcademy($tournament);
+                app(SharedEventService::class)->fromAcademy($tournament, $by);
 
                 return;
             }
@@ -52,6 +53,9 @@ final class AcademyCompetition
             usort($players, fn (int $a, int $b): int => ($ratings[$b]['rating'] ?? 0) <=> ($ratings[$a]['rating'] ?? 0));
             $rounds = [];
             if ($operation === 'start-tournament') {
+                if (empty(ClubEvent::query()->whereKey($tournament->club_event_id)->value('court_ids'))) {
+                    throw ValidationException::withMessages(['court_ids' => 'Atur lapangan dan jam blokir melalui edit turnamen sebelum memulai kompetisi.']);
+                }
                 if ($tournament->status !== 'registration' || $matches->isNotEmpty()) {
                     throw ValidationException::withMessages(['tournament' => 'Turnamen sudah dimulai.']);
                 }
@@ -72,7 +76,7 @@ final class AcademyCompetition
                 }
                 $tournament->status = 'running';
                 $tournament->save();
-                app(SharedEventService::class)->fromAcademy($tournament);
+                app(SharedEventService::class)->fromAcademy($tournament, $by);
             } elseif ($operation === 'next-round') {
                 if ($tournament->format !== 'mexicano' || $tournament->status !== 'running' || $matches->whereNull('score_a')->isNotEmpty() || (int) $matches->max('round') >= $tournament->rounds) {
                     throw ValidationException::withMessages(['tournament' => 'Lengkapi skor ronde berjalan; ronde berikutnya hanya untuk Mexicano.']);
@@ -109,7 +113,7 @@ final class AcademyCompetition
             throw ValidationException::withMessages(['registrations' => 'Maksimal 64 peserta per turnamen.']);
         }
         $tournament->update(['registrations' => $ids]);
-        app(SharedEventService::class)->fromAcademy($tournament);
+        app(SharedEventService::class)->fromAcademy($tournament, $by);
     }
 
     /** @param array<string, mixed> $data */

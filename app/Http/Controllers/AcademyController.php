@@ -10,6 +10,7 @@ use App\Actions\Academy\SaveAcademyCatalog;
 use App\Models\AcademyClass;
 use App\Models\User;
 use App\Services\Academy\AcademyCalendar;
+use App\Services\Academy\AcademyRequestInbox;
 use App\Services\Academy\AcademyWorkspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,10 +27,13 @@ class AcademyController extends Controller
         /** @var User $by */
         $by = $request->user();
 
-        $filters = $request->validate(['date' => ['nullable', 'date_format:Y-m-d'], 'period' => ['nullable', Rule::in(['daily', 'weekly', 'monthly'])]]);
+        $filters = $request->validate(['section' => ['nullable', 'string'], 'page' => ['nullable', 'integer', 'min:1'], 'request_q' => ['nullable', 'string', 'max:150'], 'request_status' => ['nullable', Rule::in(['all', 'pending', 'approved', 'rejected'])], 'date' => ['nullable', 'date_format:Y-m-d'], 'period' => ['nullable', Rule::in(['daily', 'weekly', 'monthly'])]]);
+        $section = $filters['section'] ?? 'overview';
 
-        return Inertia::render('academy/Index', $workspace->for($by) + [
-            'calendar' => $calendar->for($by, $filters['date'] ?? today()->toDateString(), $filters['period'] ?? 'weekly'),
+        return Inertia::render('academy/Index', $workspace->for($by, $section) + [
+            'requestsPage' => $section === 'requests' ? app(AcademyRequestInbox::class)->page($by, $filters) : null,
+            'requestFilters' => ['request_q' => $filters['request_q'] ?? '', 'request_status' => $filters['request_status'] ?? 'all'],
+            'calendar' => $section === 'schedule' || $request->hasAny(['date', 'period']) ? $calendar->for($by, $filters['date'] ?? today()->toDateString(), $filters['period'] ?? 'weekly') : null,
         ]);
     }
 

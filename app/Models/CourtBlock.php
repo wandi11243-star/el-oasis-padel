@@ -19,6 +19,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int $start_hour
  * @property int $end_hour
  * @property string $reason
+ * @property int|null $club_event_id
  * @property-read Court $court
  */
 class CourtBlock extends Model
@@ -26,7 +27,7 @@ class CourtBlock extends Model
     /** @use HasFactory<CourtBlockFactory> */
     use HasFactory, LogsActivity;
 
-    protected $fillable = ['court_id', 'date', 'start_hour', 'end_hour', 'reason', 'created_by'];
+    protected $fillable = ['court_id', 'date', 'start_hour', 'end_hour', 'reason', 'created_by', 'club_event_id'];
 
     protected function casts(): array
     {

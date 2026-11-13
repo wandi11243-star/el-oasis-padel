@@ -113,6 +113,8 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('events/{event}', [ClubEventController::class, 'destroy'])->name('events.destroy');
     });
     Route::post('events/{event}/post-finance', [ClubEventController::class, 'post'])->middleware('can:event.post-finance')->name('events.post-finance');
+    Route::post('events/{event}/finance-entries', [ClubEventController::class, 'recordFinance'])->middleware('can:event.post-finance')->name('events.record-finance');
+    Route::post('events/{event}/reconcile-finance', [ClubEventController::class, 'reconcileFinance'])->middleware('can:event.post-finance')->name('events.reconcile-finance');
 
     // M6 — Promo & Partner
     Route::get('partnerships', [PartnershipController::class, 'index'])->middleware('can:partnership.view')->name('partnerships.index');

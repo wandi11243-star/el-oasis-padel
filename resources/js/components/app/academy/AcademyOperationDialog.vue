@@ -56,6 +56,7 @@ const form = useForm({
     session_id: null as number | null,
     response: '',
     allow_late: false,
+    allow_shared_phone: false,
     team_a: [0, 0],
     team_b: [0, 0],
     score_a: '' as number | '',
@@ -476,6 +477,18 @@ const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
                             </select>
                         </div>
                         <div class="grid gap-1.5">
+                            <label
+                                v-if="!form.student_id"
+                                class="flex items-start gap-2 text-sm"
+                                ><input
+                                    v-model="form.allow_shared_phone"
+                                    type="checkbox"
+                                    class="mt-1"
+                                />
+                                Nomor WhatsApp ini adalah kontak wali bersama
+                                untuk murid yang berbeda (misalnya kakak dan
+                                adik).</label
+                            >
                             <Label for="approve-prospect-name">Nama murid</Label
                             ><Input
                                 id="approve-prospect-name"

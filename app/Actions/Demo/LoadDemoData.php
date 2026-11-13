@@ -6,7 +6,7 @@ namespace App\Actions\Demo;
 
 use App\Actions\Coaching\SaveCoachSession;
 use App\Actions\Employees\SaveEmployee;
-use App\Actions\Events\PostEventFinance;
+use App\Actions\Events\RecordEventFinance;
 use App\Actions\Members\RegisterMember;
 use App\Actions\Partnerships\PostPartnershipFinance;
 use App\Actions\Payroll\RunPayroll;
@@ -43,6 +43,7 @@ use Closure;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 use RuntimeException;
@@ -213,7 +214,10 @@ final class LoadDemoData
         ] as [$name,$type,$start,$end,$target,$fee,$registered,$budget,$actual,$status,$post]) {
             $event = ClubEvent::query()->create(['name' => $name, 'type' => $type, 'start_date' => $start, 'end_date' => $end, 'target_participants' => $target, 'registration_fee' => $fee, 'registered_count' => $registered, 'budget' => $budget, 'actual_cost' => $actual, 'status' => $status, 'created_by' => $by->id]);
             if ($post) {
-                app(PostEventFinance::class)->handle($event, $by);
+                // These completed demo events explicitly represent fully received fees and paid expenses.
+                foreach (['income' => $registered * $fee, 'expense' => $actual] as $entryType => $amount) {
+                    $this->at($start, fn () => app(RecordEventFinance::class)->handle($event, ['type' => $entryType, 'amount' => $amount, 'date' => $start, 'description' => 'Contoh transaksi aktual  -  '.$name, 'method' => 'other', 'token' => (string) Str::uuid()], $by));
+                }
             }
         }
         foreach ([

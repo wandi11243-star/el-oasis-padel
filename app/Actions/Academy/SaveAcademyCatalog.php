@@ -57,12 +57,17 @@ final class SaveAcademyCatalog
                 }
             }
         }
+        if ($resource === 'tournaments') {
+            $rules += ['court_ids' => ['required', 'array', 'min:1', 'max:10'], 'court_ids.*' => ['integer', 'distinct', 'exists:courts,id'], 'start_hour' => ['required', 'integer', 'between:0,23'], 'end_hour' => ['required', 'integer', 'between:1,24']];
+        }
         $validated = Validator::make($data, $rules)->validate();
+        $allocation = $this->allocation($resource, $validated);
+        $validated = array_diff_key($validated, $allocation);
         if ($resource === 'programs' && (bool) $validated['is_active'] && $validated['curriculum'] === []) {
             throw ValidationException::withMessages(['curriculum' => 'Program aktif harus memiliki kurikulum.']);
         }
 
-        return DB::transaction(function () use ($resource, $model, $validated, $by, $id): Model {
+        return DB::transaction(function () use ($resource, $model, $validated, $by, $id, $allocation): Model {
             $shared = app(SharedEventService::class);
             $record = $resource === 'tournaments' && $id
                 ? $shared->lockTournament($id)
@@ -118,10 +123,21 @@ final class SaveAcademyCatalog
             }
             $record->fill($validated)->save();
             if ($record instanceof AcademyTournament) {
-                $shared->fromAcademy($record);
+                if ($allocation !== []) {
+                    ClubEvent::query()->findOrFail($record->club_event_id)->update($allocation);
+                }
+                $shared->fromAcademy($record, $by);
             }
 
             return $record;
         });
+    }
+
+    /** @param array<string,mixed> $data
+     * @return array<string,mixed>
+     */
+    private function allocation(string $resource, array $data): array
+    {
+        return $resource === 'tournaments' ? array_intersect_key($data, array_flip(['court_ids', 'start_hour', 'end_hour'])) : [];
     }
 }

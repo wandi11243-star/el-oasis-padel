@@ -23,6 +23,7 @@ use App\Models\Court;
 use App\Models\CourtBlock;
 use App\Models\Customer;
 use App\Models\Employee;
+use App\Models\EventFinanceEntry;
 use App\Models\Holiday;
 use App\Models\InventoryItem;
 use App\Models\LegacyImportRun;
@@ -110,6 +111,7 @@ class AppServiceProvider extends ServiceProvider
             'coach' => Coach::class,
             'coach_session' => CoachSession::class,
             'club_event' => ClubEvent::class,
+            'event_finance_entry' => EventFinanceEntry::class,
             'partnership' => Partnership::class,
             'member' => Member::class,
             'membership_period' => MembershipPeriod::class,

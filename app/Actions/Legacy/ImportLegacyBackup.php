@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Legacy;
 
 use App\Actions\Coaching\SaveCoachSession;
-use App\Actions\Events\PostEventFinance;
 use App\Actions\Members\RegisterMember;
 use App\Actions\Partnerships\PostPartnershipFinance;
 use App\Actions\Reservations\ImportLegacyReservation;
@@ -38,6 +37,7 @@ use App\Models\Transaction;
 use App\Models\TransactionCategory;
 use App\Models\User;
 use App\Services\Finance\FinancePostingService;
+use App\Services\Finance\PostingEntry;
 use App\Services\Legacy\LegacyBackupReader;
 use App\Settings\ClubSettings;
 use Brick\Math\BigInteger;
@@ -206,7 +206,16 @@ final class ImportLegacyBackup
                 }
                 $event = ClubEvent::query()->create(['name' => (string) $r['nama'], 'type' => $this->enum(EventType::class, (string) $r['jenis']), 'start_date' => (string) $r['start'], 'end_date' => (string) $r['end'], 'target_participants' => (int) $r['target'], 'registration_fee' => (int) $r['harga'], 'registered_count' => (int) $r['reg'], 'budget' => (int) $r['budget'], 'actual_cost' => (int) $r['real'], 'sponsor' => (string) ($r['sponsor'] ?? ''), 'description' => (string) ($r['desc'] ?? ''), 'status' => $this->enum(EventStatus::class, (string) $r['status']), 'created_by' => $by->id]);
                 if ($links['ev'.(string) $r['id']]) {
-                    app(PostEventFinance::class)->handle($event, $by);
+                    // Preserve the prototype posting as legacy, never label its estimate as a verified receipt.
+                    $entries = [];
+                    if ($event->projectedIncome() > 0) {
+                        $entries[] = PostingEntry::income(TransactionCategory::EVENT_REGISTRATION, $event->start_date, $event->name, $event->projectedIncome());
+                    }
+                    $legacyCost = $event->actual_cost > 0 ? $event->actual_cost : $event->budget;
+                    if ($legacyCost > 0) {
+                        $entries[] = PostingEntry::expense(TransactionCategory::EVENT_COST, $event->start_date, $event->name, $legacyCost);
+                    }
+                    app(FinancePostingService::class)->sync($event, $entries);
                 }
             });
         }

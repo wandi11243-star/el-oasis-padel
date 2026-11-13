@@ -105,7 +105,7 @@ function blank() {
         racket_qty: 0,
         discount_amount: 0 as number | null,
         notes: '',
-        coaching_enabled: false,
+        coaching_enabled: props.preset?.coaching_enabled ?? false,
         coach_id: null as number | null,
         participant_count: 1,
         payment_mode: 'full' as 'full' | 'dp',

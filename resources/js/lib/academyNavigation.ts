@@ -33,6 +33,11 @@ export function academyNavigation(staff: boolean): NavGroup[] {
               },
               { section: 'students', title: 'Murid', icon: Users },
               {
+                  section: 'requests',
+                  title: 'Permintaan masuk',
+                  icon: ClipboardCheck,
+              },
+              {
                   section: 'assessments',
                   title: 'Evaluasi',
                   icon: ClipboardCheck,

@@ -12,6 +12,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 // F2-01..F2-05 lewat HTTP + akses peran (docs/02)
@@ -114,9 +115,9 @@ it('event: kasir melihat, manager posting; investor melihat partnership', functi
     $this->actingAs($cashier)->get(route('partnerships.index'))->assertForbidden();
 
     $manager = User::factory()->withRole('manager')->create();
-    $this->actingAs($manager)->post(route('events.post-finance', $event))->assertSessionHasNoErrors();
+    $this->actingAs($manager)->post(route('events.record-finance', $event), ['type' => 'income', 'amount' => 100000, 'date' => today()->toDateString(), 'description' => 'Penerimaan peserta', 'method' => 'cash', 'token' => (string) Str::uuid()])->assertSessionHasNoErrors();
     $this->actingAs($manager)->get(route('events.index'))
-        ->assertInertia(fn (Assert $page) => $page->where('events.0.posted', true));
+        ->assertInertia(fn (Assert $page) => $page->where('events.0.received_amount', 100000));
 
     $investor = User::factory()->withRole('investor')->create();
     $this->actingAs($investor)->get(route('partnerships.index'))

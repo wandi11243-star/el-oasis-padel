@@ -39,6 +39,10 @@ export type AcademyCalendarData = {
     }[];
 };
 export type SharedEvent = {
+    audience: 'general' | 'academy';
+    court_ids: number[];
+    start_hour: number | null;
+    end_hour: number | null;
     id: number;
     name: string;
     type: App.Enums.EventType;

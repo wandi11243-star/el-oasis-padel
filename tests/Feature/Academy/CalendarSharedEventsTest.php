@@ -7,6 +7,7 @@ use App\Actions\Academy\EnrollAcademyStudent;
 use App\Actions\Academy\SaveAcademyCatalog;
 use App\Actions\Events\DeleteClubEvent;
 use App\Actions\Events\PostEventFinance;
+use App\Actions\Events\RecordEventFinance;
 use App\Actions\Events\SaveClubEvent;
 use App\Enums\EventStatus;
 use App\Models\AcademyClass;
@@ -24,6 +25,7 @@ use App\Services\Academy\AcademyWorkspace;
 use App\Services\Events\EventCatalogue;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -34,7 +36,7 @@ function sharedClubEventInput(array $overrides = []): array
 
 function sharedCompetitionInput(array $overrides = []): array
 {
-    return array_replace(['name' => 'Kompetisi Bersama', 'format' => 'americano', 'date' => '2026-11-12', 'start_time' => '09:00', 'courts' => 1, 'points' => 21, 'rounds' => 1, 'program_id' => null, 'fee' => null, 'description' => 'Kompetisi'], $overrides);
+    return array_replace(['name' => 'Kompetisi Bersama', 'format' => 'americano', 'date' => '2026-11-12', 'start_time' => '09:00', 'court_ids' => [Court::query()->ordered()->firstOrFail()->id], 'start_hour' => 9, 'end_hour' => 12, 'courts' => 1, 'points' => 21, 'rounds' => 1, 'program_id' => null, 'fee' => null, 'description' => 'Kompetisi'], $overrides);
 }
 
 function sharedCalendarClass(array $overrides = []): AcademyClass
@@ -170,13 +172,17 @@ it('event tertaut tidak boleh dihapus atau ditautkan dua kali dan ledger tetap s
     expect(fn () => app(SaveAcademyCatalog::class)->handle('tournaments', sharedCompetitionInput(['club_event_id' => $event->id]), $this->owner))->toThrow(ValidationException::class);
     $student = sharedCalendarStudent();
     app(AcademyCompetition::class)->handle('join-tournament', ['id' => $tournament->id, 'student_id' => $student->id, 'join' => true], $this->owner);
+    if (! $event->financeEntries()->exists()) {
+        app(RecordEventFinance::class)->handle($event, ['type' => 'income', 'amount' => 100000, 'date' => today()->toDateString(), 'description' => 'Bayar peserta', 'method' => 'cash', 'token' => (string) Str::uuid()], $this->owner);
+    }
     app(PostEventFinance::class)->handle($event->fresh(), $this->owner);
     app(PostEventFinance::class)->handle($event->fresh(), $this->owner);
-    expect(Transaction::query()->where('source_type', $event->getMorphClass())->count())->toBe(1)->and((int) Transaction::query()->sum('amount'))->toBe(100000);
+    expect(Transaction::query()->where('source_type', 'event_finance_entry')->count())->toBe(1)->and((int) Transaction::query()->sum('amount'))->toBe(100000);
 });
 
 it('biaya daftar belum ditetapkan tetap null dan posting biaya saja tidak menghasilkan pendapatan palsu', function () {
     $event = app(SaveClubEvent::class)->handle(sharedClubEventInput(['registered_count' => 10, 'registration_fee' => null, 'budget' => 200000]), $this->owner);
+    app(RecordEventFinance::class)->handle($event, ['type' => 'expense', 'amount' => 200000, 'date' => today()->toDateString(), 'description' => 'Biaya dibayar', 'method' => 'cash', 'token' => (string) Str::uuid()], $this->owner);
     app(PostEventFinance::class)->handle($event, $this->owner);
     expect($event->fresh()->registration_fee)->toBeNull()->and($event->projectedIncome())->toBe(0)
         ->and(Transaction::query()->where('type', 'income')->count())->toBe(0)->and((int) Transaction::query()->where('type', 'expense')->sum('amount'))->toBe(200000);

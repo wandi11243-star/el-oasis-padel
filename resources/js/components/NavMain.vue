@@ -41,7 +41,11 @@ const visibleGroups = computed(() =>
     props.groups
         .map((group) => ({
             ...group,
-            items: group.items.filter((item) => canAny(item.permissions)),
+            items: group.items.filter(
+                (item) =>
+                    canAny(item.permissions) &&
+                    (!item.hiddenWhen || !canAny(item.hiddenWhen)),
+            ),
         }))
         .filter((group) => group.items.length > 0),
 );

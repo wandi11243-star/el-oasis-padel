@@ -194,11 +194,11 @@ it('tamu tidak dapat melihat atau mengubah inbox', function () {
     $this->post(route('notifications.read-all'))->assertRedirect(route('login'));
 });
 
-it('perintah validasi tanggal dan scheduler tiap jam untuk menangkap data baru', function () {
+it('perintah manual memvalidasi tanggal dan pengingat tidak dijadwalkan', function () {
     $this->artisan('eloasis:send-reminders', ['--date' => '2026-02-30'])->assertFailed();
     $this->artisan('eloasis:send-reminders', ['--date' => '2026-11-12'])->expectsOutputToContain('Pengingat member: 0')->assertSuccessful();
     $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command ?? '', 'eloasis:send-reminders'));
-    expect($event->expression)->toBe('0 * * * *')->and($event->timezone)->toBe('Asia/Jakarta')->and($event->withoutOverlapping)->toBeTrue();
+    expect($event)->toBeNull();
 });
 
 it('pindah tanggal memberi siklus baru tanpa menghidupkan notifikasi lama', function () {

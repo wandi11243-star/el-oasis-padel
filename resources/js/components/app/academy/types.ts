@@ -212,7 +212,10 @@ export type Player = {
     rating: number;
 };
 export type Workspace = {
-    calendar: AcademyCalendarData;
+    calendar: AcademyCalendarData | null;
+    requestsPage: import('@/types').Paginated<AcademyRequest> | null;
+    requestSummary: Record<string, number>;
+    requestFilters: { request_q: string; request_status: string };
     events: SharedEvent[];
     canManageEvents: boolean;
     staff: boolean;

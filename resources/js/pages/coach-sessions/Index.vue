@@ -7,6 +7,7 @@ import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
 import DataTable from '@/components/app/DataTable.vue';
 import MoneyText from '@/components/app/MoneyText.vue';
+import { schedule as reservationSchedule } from '@/routes/reservations';
 import PageHeader from '@/components/app/PageHeader.vue';
 import StatusBadge from '@/components/app/StatusBadge.vue';
 import InputError from '@/components/InputError.vue';
@@ -294,15 +295,17 @@ const selectClass =
     <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
         <PageHeader
             title="Sesi Coach"
-            description="Jadwal & riwayat sesi. Saat ditandai Selesai, pendapatan Coach Booking & pengeluaran Fee Coach tercatat otomatis."
+            description="Booking coaching dibuat dari Jadwal Lapangan dengan tarif per peserta per sesi. Daftar ini untuk pelaksanaan sesi dan pencatatan fee coach."
         >
             <Button
                 v-if="canManage"
                 class="bg-brand-gradient"
                 :disabled="!activeCoaches.length"
-                @click="openForm()"
+                as-child
             >
-                <Plus /> Sesi baru
+                <a :href="reservationSchedule({ query: { coaching: 1 } }).url"
+                    ><Plus /> Booking dengan coach</a
+                >
             </Button>
         </PageHeader>
 

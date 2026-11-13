@@ -11,6 +11,7 @@ use App\Models\Concerns\HasFinancialPostings;
 use Database\Factories\ClubEventFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\LogOptions;
@@ -33,6 +34,10 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $description
  * @property EventStatus $status
  * @property int|null $created_by
+ * @property array<int,int>|null $court_ids
+ * @property int|null $start_hour
+ * @property int|null $end_hour
+ * @property string $audience
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -44,6 +49,7 @@ class ClubEvent extends Model implements PostsToLedger
     protected $fillable = [
         'name', 'type', 'start_date', 'end_date', 'target_participants', 'registration_fee',
         'registered_count', 'budget', 'actual_cost', 'sponsor', 'description', 'status', 'created_by',
+        'court_ids', 'start_hour', 'end_hour', 'audience',
     ];
 
     /** @return HasOne<AcademyTournament, $this> */
@@ -64,6 +70,7 @@ class ClubEvent extends Model implements PostsToLedger
             'registered_count' => 'integer',
             'budget' => 'integer',
             'actual_cost' => 'integer',
+            'court_ids' => 'array', 'start_hour' => 'integer', 'end_hour' => 'integer',
         ];
     }
 
@@ -73,10 +80,16 @@ class ClubEvent extends Model implements PostsToLedger
         return $this->registered_count * ($this->registration_fee ?? 0);
     }
 
-    /** Biaya = realisasi bila ada, selain itu budget (BR-33). */
+    /** Biaya dari pengeluaran aktual, bukan anggaran (BR-33). */
     public function effectiveCost(): int
     {
-        return $this->actual_cost > 0 ? $this->actual_cost : $this->budget;
+        return (int) $this->financeEntries()->where('type', 'expense')->sum('amount');
+    }
+
+    /** @return HasMany<EventFinanceEntry,$this> */
+    public function financeEntries(): HasMany
+    {
+        return $this->hasMany(EventFinanceEntry::class);
     }
 
     public function financialSourceLabel(): string
@@ -87,7 +100,7 @@ class ClubEvent extends Model implements PostsToLedger
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('event')
-            ->logOnly(['name', 'start_date', 'registered_count', 'registration_fee', 'budget', 'actual_cost', 'status'])
+            ->logOnly(['name', 'start_date', 'end_date', 'registered_count', 'registration_fee', 'budget', 'actual_cost', 'status', 'court_ids', 'start_hour', 'end_hour', 'audience'])
             ->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 }

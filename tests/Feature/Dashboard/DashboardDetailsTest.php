@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Coaching\SaveCoachSession;
-use App\Actions\Events\PostEventFinance;
+use App\Actions\Events\RecordEventFinance;
 use App\Actions\Reservations\CancelReservation;
 use App\Actions\Reservations\CreateReservation;
 use App\Actions\Reservations\DeleteReservation;
@@ -23,6 +23,7 @@ use App\Services\Dashboard\MetricsService;
 use App\Services\Dashboard\Period;
 use App\Services\Dashboard\PeriodResolver;
 use App\Settings\ClubSettings;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -55,7 +56,8 @@ it('proyeksi event tidak masuk komposisi sebelum posting dan pendapatan lain men
     $event = ClubEvent::factory()->create(['start_date' => '2026-11-11', 'end_date' => '2026-11-11']);
     $service = app(DashboardDetailsService::class);
     expect($service->categoryAmounts(dashboardMonth(), TransactionType::Income))->toBe([]);
-    app(PostEventFinance::class)->handle($event, $by);
+    $by->givePermissionTo('event.post-finance');
+    app(RecordEventFinance::class)->handle($event, ['type' => 'income', 'amount' => 15000000, 'date' => '2026-11-11', 'description' => 'Penerimaan peserta', 'method' => 'cash', 'token' => (string) Str::uuid()], $by);
     Transaction::factory()->create(['date' => '2026-11-11', 'amount' => 500000, 'category_id' => TransactionCategory::idFor('court_rental')]);
     Transaction::factory()->create(['date' => '2026-11-11', 'amount' => 35000, 'category_id' => TransactionCategory::idFor('racket_rental')]);
     Transaction::factory()->create(['date' => '2026-11-11', 'amount' => 100000, 'category_id' => TransactionCategory::idFor('fnb')]);

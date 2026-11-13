@@ -23,6 +23,8 @@ final class EventCatalogue
     {
         return [
             'id' => $event->id, 'name' => $event->name, 'type' => $event->type->value, 'type_label' => $event->type->label(),
+            'audience' => $event->audience,
+            'court_ids' => $event->court_ids ?? [], 'start_hour' => $event->start_hour, 'end_hour' => $event->end_hour,
             'start_date' => $event->start_date->toDateString(), 'end_date' => $event->end_date->toDateString(),
             'registration_fee' => $event->registration_fee, 'registered_count' => $event->registered_count,
             'description' => $event->description, 'status' => $event->status->value, 'status_label' => $event->status->label(),

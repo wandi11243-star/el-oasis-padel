@@ -47,6 +47,9 @@ const titles = {
     settings: 'Pengaturan Academy',
 };
 const form = useForm({
+    court_ids: [] as number[],
+    start_hour: null as number | null,
+    end_hour: null as number | null,
     club_event_id: null as number | null,
     name: '',
     slug: '',
@@ -136,6 +139,9 @@ watch(open, (value) => {
     }
     if (props.resource === 'tournaments' && props.event && !props.record) {
         form.club_event_id = props.event.id;
+        form.court_ids = [...props.event.court_ids];
+        form.start_hour = props.event.start_hour;
+        form.end_hour = props.event.end_hour;
         form.name = props.event.name;
         form.date = props.event.start_date;
         form.fee = props.event.registration_fee;
@@ -540,6 +546,52 @@ const selectClass =
                                 max="10"
                                 required
                             />
+                        </div>
+                        <div class="col-span-2 grid gap-2 rounded border p-3">
+                            <b class="text-sm">Lapangan fisik yang diblokir</b>
+                            <p class="text-xs text-muted-foreground">
+                                Pilih lapangan serta rentang jam. Jadwal Team
+                                otomatis diblokir pada tanggal turnamen.
+                            </p>
+                            <label
+                                v-for="c in workspace.courts"
+                                :key="c.id"
+                                class="flex gap-2 text-sm"
+                                ><input
+                                    v-model="form.court_ids"
+                                    type="checkbox"
+                                    :value="c.id"
+                                />{{ c.name }}</label
+                            >
+                            <div class="grid grid-cols-2 gap-3">
+                                <label class="grid gap-1 text-sm"
+                                    >Jam blokir mulai<Input
+                                        :model-value="form.start_hour ?? ''"
+                                        @update:model-value="
+                                            (v) =>
+                                                (form.start_hour =
+                                                    v === '' ? null : Number(v))
+                                        "
+                                        type="number"
+                                        min="0"
+                                        max="23"
+                                        :required="
+                                            !!form.court_ids.length
+                                        " /></label
+                                ><label class="grid gap-1 text-sm"
+                                    >Jam blokir selesai<Input
+                                        :model-value="form.end_hour ?? ''"
+                                        @update:model-value="
+                                            (v) =>
+                                                (form.end_hour =
+                                                    v === '' ? null : Number(v))
+                                        "
+                                        type="number"
+                                        min="1"
+                                        max="24"
+                                        :required="!!form.court_ids.length"
+                                /></label>
+                            </div>
                         </div>
                         <div class="grid gap-1.5">
                             <Label for="tourney-rounds">Jumlah ronde</Label

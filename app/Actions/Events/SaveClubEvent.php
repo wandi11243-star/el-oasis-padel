@@ -9,6 +9,7 @@ use App\Enums\EventType;
 use App\Models\AcademyTournament;
 use App\Models\ClubEvent;
 use App\Models\User;
+use App\Services\Events\EventCourtSchedule;
 use App\Services\Events\SharedEventService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -23,6 +24,9 @@ final class SaveClubEvent
     {
         abort_unless($by->can('event.manage'), 403);
         $d = Validator::make($data, [
+            'court_ids' => ['sometimes', 'nullable', 'array', 'max:20'], 'court_ids.*' => ['integer', 'distinct', 'exists:courts,id'],
+            'start_hour' => ['nullable', 'integer', 'between:0,23'], 'end_hour' => ['nullable', 'integer', 'between:1,24'],
+            'audience' => ['sometimes', Rule::in(['general', 'academy'])],
             'name' => ['required', 'string', 'max:150'], 'type' => ['required', Rule::enum(EventType::class)],
             'start_date' => ['required', 'date_format:Y-m-d'], 'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'target_participants' => ['required', 'integer', 'between:0,1000000'], 'registered_count' => ['required', 'integer', 'between:0,1000000'],
@@ -47,6 +51,11 @@ final class SaveClubEvent
             if ($tournament) {
                 $this->shared->fromTeam($record, $tournament);
             }
+
+            if ($tournament && $record->audience !== 'academy') {
+                $record->update(['audience' => 'academy']);
+            }
+            app(EventCourtSchedule::class)->sync($record, $by);
 
             return $record;
         });
