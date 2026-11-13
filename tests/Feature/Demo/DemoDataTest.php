@@ -20,7 +20,6 @@ use App\Services\Dashboard\MetricsService;
 use App\Services\Dashboard\PeriodResolver;
 use App\Settings\ClubSettings;
 use Database\Seeders\DatabaseSeeder;
-use Database\Seeders\DemoDataSeeder;
 use Database\Seeders\DemoUsersSeeder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -36,14 +35,15 @@ it('data contoh punya snapshot Juni tetap dan mengikuti alur bisnis nyata', func
     mt_srand(99);
     $nextRandom = mt_rand();
     mt_srand(99);
-    $this->seed(DemoDataSeeder::class);
+    // Measure the generator itself, excluding console test doubles and their RNG use.
+    app(LoadDemoData::class)->handle();
+    expect(mt_rand())->toBe($nextRandom);
     $metrics = app(MetricsService::class);
     $period = app(PeriodResolver::class)->resolve('monthly', null, 6, 2026);
     $f = $metrics->financials($period);
     $o = $metrics->operations($period);
     $snapshot = ['revenue' => $f['revenue'], 'expenses' => $f['expenses'], 'profit' => $f['profit'], 'bookings' => $o['bookings'], 'hours_sold' => $o['hours_sold'], 'capacity_hours' => $o['capacity_hours'], 'occupancy' => $o['occupancy'], 'coach_sessions' => $o['coach_sessions'], 'active_members' => $o['active_members']];
     expect($snapshot)->toBe(['revenue' => 270505000, 'expenses' => 96290000, 'profit' => 174215000, 'bookings' => 423, 'hours_sold' => 574, 'capacity_hours' => 1530, 'occupancy' => 37.5, 'coach_sessions' => 27, 'active_members' => 7]);
-    expect(mt_rand())->toBe($nextRandom);
     $sum = fn (string $slug) => (int) Transaction::query()->whereBetween('date', ['2026-06-01', '2026-06-30'])->where('category_id', TransactionCategory::idFor($slug))->sum('amount');
     expect($sum('membership'))->toBe(10500000)->and($sum('salary'))->toBe(24000000)->and($sum('event_registration'))->toBe(36000000)->and($sum('event_cost'))->toBe(12500000)->and($sum('sponsorship'))->toBe(60000000);
     expect(CoachSession::query()->distinct()->count('coach_id'))->toBe(3);
