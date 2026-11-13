@@ -17,9 +17,17 @@ import { useEnums } from '@/composables/useEnums';
 import { store, update } from '@/routes/events';
 import type { SharedEvent } from './calendar';
 const open = defineModel<boolean>('open', { default: false });
-const props = defineProps<{ event: SharedEvent | null; today: string }>();
+const props = defineProps<{
+    event: SharedEvent | null;
+    courts: { id: number; name: string }[];
+    today: string;
+}>();
 const { options } = useEnums();
 const form = useForm({
+    court_ids: [] as number[],
+    start_hour: null as number | null,
+    end_hour: null as number | null,
+    audience: 'academy',
     name: '',
     type: 'other' as App.Enums.EventType,
     start_date: '',
@@ -39,6 +47,9 @@ watch(open, (value) => {
     form.clearErrors();
     const e = props.event;
     Object.assign(form, {
+        court_ids: [...(e?.court_ids ?? [])],
+        start_hour: e?.start_hour ?? null,
+        end_hour: e?.end_hour ?? null,
         name: e?.name ?? '',
         type: e?.type ?? 'other',
         start_date: e?.start_date ?? props.today,
@@ -84,6 +95,51 @@ const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
                 ></DialogHeader
             >
             <form class="grid gap-4" @submit.prevent="save">
+                <fieldset class="grid gap-3 rounded border p-3">
+                    <legend class="px-2 text-sm font-semibold">
+                        Alokasi lapangan
+                    </legend>
+                    <p class="text-xs text-muted-foreground">
+                        Pilihan lapangan otomatis memblokir jam pada setiap
+                        tanggal event. Penerimaan dan biaya aktual dicatat
+                        melalui menu Event di Team.
+                    </p>
+                    <label
+                        v-for="court in courts"
+                        :key="court.id"
+                        class="flex gap-2 text-sm"
+                        ><input
+                            v-model="form.court_ids"
+                            type="checkbox"
+                            :value="court.id"
+                        />{{ court.name }}</label
+                    >
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="grid gap-1 text-sm"
+                            >Jam mulai (0-23)<Input
+                                :model-value="form.start_hour ?? ''"
+                                @update:model-value="
+                                    (v) =>
+                                        (form.start_hour =
+                                            v === '' ? null : Number(v))
+                                "
+                                type="number"
+                                min="0"
+                                max="23" /></label
+                        ><label class="grid gap-1 text-sm"
+                            >Jam selesai (1-24)<Input
+                                :model-value="form.end_hour ?? ''"
+                                @update:model-value="
+                                    (v) =>
+                                        (form.end_hour =
+                                            v === '' ? null : Number(v))
+                                "
+                                type="number"
+                                min="1"
+                                max="24"
+                        /></label>
+                    </div>
+                </fieldset>
                 <div
                     v-if="Object.keys(form.errors).length"
                     role="alert"
@@ -184,14 +240,6 @@ const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
                         ><MoneyInput
                             id="shared-event-budget"
                             v-model="form.budget"
-                        />
-                    </div>
-                    <div class="grid gap-1.5">
-                        <Label for="shared-event-cost"
-                            >Realisasi biaya (Rp)</Label
-                        ><MoneyInput
-                            id="shared-event-cost"
-                            v-model="form.actual_cost"
                         />
                     </div>
                 </div>

@@ -84,6 +84,7 @@ export type ReservationAbilities = {
 
 /** Nilai awal form booking baru (dari klik sel kosong di jadwal). */
 export type NewBookingPreset = {
+    coaching_enabled?: boolean;
     date: string;
     court_id: number;
     start_hour: number;

@@ -27,6 +27,7 @@ final class ProcessAcademyProspect
             'name' => ['required', 'string', 'max:150'],
             'phone' => ['required', 'string', 'max:40', 'regex:/^(?:\+?62[\s-]*|0)8[0-9\s-]{7,18}$/'],
             'student_id' => ['nullable', 'integer', 'exists:academy_students,id'],
+            'allow_shared_phone' => ['sometimes', 'boolean'],
             'package_id' => ['required', 'integer', Rule::exists('academy_packages', 'id')->where('is_active', true)],
             'program_id' => ['required', 'integer', Rule::exists('academy_programs', 'id')->where('is_active', true)],
             'class_id' => ['nullable', 'integer', 'exists:academy_classes,id'],
@@ -52,8 +53,8 @@ final class ProcessAcademyProspect
                 throw ValidationException::withMessages(['student_id' => 'Pilih profil aktif dengan program yang sesuai. Perbarui profil murid terlebih dahulu bila diperlukan.']);
             }
         } else {
-            if (AcademyStudent::query()->get(['id', 'phone'])->contains(fn (AcademyStudent $student): bool => Customer::normalizePhone($student->phone) === $phone)) {
-                throw ValidationException::withMessages(['student_id' => 'Nomor ini sudah tercatat. Pilih profil murid yang sudah ada agar tidak membuat duplikat.']);
+            if (! ($d['allow_shared_phone'] ?? false) && AcademyStudent::query()->get(['id', 'phone'])->contains(fn (AcademyStudent $student): bool => Customer::normalizePhone($student->phone) === $phone)) {
+                throw ValidationException::withMessages(['allow_shared_phone' => 'Nomor sudah dipakai. Pilih profil yang sama, atau konfirmasi kontak wali bersama untuk murid yang berbeda.']);
             }
             $record = app(SaveAcademyCatalog::class)->handle('students', [
                 'name' => $d['name'], 'phone' => $phone, 'user_id' => null,
@@ -62,6 +63,9 @@ final class ProcessAcademyProspect
                 'team_candidate' => false, 'notes' => 'Dari pengajuan calon #'.$request->id.'. '.$request->experience,
             ], $by);
             $student = AcademyStudent::query()->whereKey($record->getKey())->firstOrFail();
+            if ($d['allow_shared_phone'] ?? false) {
+                activity('academy')->performedOn($student)->causedBy($by)->event('shared_contact_confirmed')->log('Admin mengonfirmasi kontak WhatsApp bersama untuk profil murid berbeda.');
+            }
         }
         app(EnrollAcademyStudent::class)->handle([
             'student_id' => $student->id, 'package_id' => $package->id,

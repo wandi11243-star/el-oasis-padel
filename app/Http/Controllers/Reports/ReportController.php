@@ -36,7 +36,7 @@ final class ReportController extends Controller
     {
         $filters = $this->range($request);
         $action->execute($filters['from'], $filters['to'], $request->user());
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Laporan sedang disiapkan. Unduh setelah statusnya siap.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Laporan selesai dibuat dan siap diunduh.']);
 
         return to_route('reports.index', $filters);
     }

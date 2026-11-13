@@ -6,6 +6,7 @@ import { h, ref } from 'vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import DataTable from '@/components/app/DataTable.vue';
 import MoneyText from '@/components/app/MoneyText.vue';
+import CustomerMembershipTabs from '@/components/app/CustomerMembershipTabs.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import PaginationBar from '@/components/app/PaginationBar.vue';
 import InputError from '@/components/InputError.vue';
@@ -157,7 +158,7 @@ const columns: ColumnDef<Row, unknown>[] = [
 </script>
 
 <template>
-    <Head title="Pelanggan" />
+    <Head title="Pelanggan & Member" />
 
     <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
         <PageHeader
@@ -170,8 +171,8 @@ const columns: ColumnDef<Row, unknown>[] = [
                 @click="openForm()"
             >
                 <Plus /> Tambah pelanggan
-            </Button>
-        </PageHeader>
+            </Button> </PageHeader
+        ><CustomerMembershipTabs active="customers" />
 
         <section class="rounded-xl bg-card p-4 shadow-sm md:p-5">
             <form class="mb-4 flex gap-2" @submit.prevent="search">

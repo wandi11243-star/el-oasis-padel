@@ -6,6 +6,7 @@ import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
 import DataTable from '@/components/app/DataTable.vue';
 import MoneyInput from '@/components/app/MoneyInput.vue';
+import CustomerMembershipTabs from '@/components/app/CustomerMembershipTabs.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -200,7 +201,7 @@ const columns: ColumnDef<Row, unknown>[] = [
 </script>
 
 <template>
-    <Head title="Member" />
+    <Head title="Pelanggan & Member" />
     <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
         <PageHeader
             title="Member"
@@ -211,8 +212,8 @@ const columns: ColumnDef<Row, unknown>[] = [
                 class="bg-brand-gradient"
                 @click="openForm()"
                 >Daftar member</Button
-            >
-        </PageHeader>
+            > </PageHeader
+        ><CustomerMembershipTabs active="members" />
         <section class="rounded-xl bg-card p-4 shadow-sm">
             <div class="mb-4 flex flex-wrap gap-2 text-sm">
                 <span

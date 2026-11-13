@@ -29,4 +29,20 @@ PublicWebsiteTest menguji preview tanpa data privat, pembatasan host/flag, redir
 6. Periksa root/www, aset, jangkar lama, mobile, pengajuan yang disetujui sebagai data uji, redirect promosi Academy dan login/logout lintas portal. Jangan mengklaim login browser lintas host diuji tanpa akun nyata yang diizinkan.
 7. Jika penggantian publik dibatalkan, nonaktifkan flag/marker dan pulihkan .htaccess/index dari backup privat terverifikasi lalu bangun ulang cache. Jangan rollback migrasi/reset data operasional untuk mengembalikan tampilan publik.
 
-Rekonstruksi belum menyentuh file/config produksi. Website lama masih aktif; penggantian ditunda sampai review versi baru.
+Status saat rekonstruksi: file/config produksi belum disentuh dan website lama dipertahankan. Status ini digantikan aktivasi berikut setelah pengguna meminta website utama diperbarui.
+
+## Aktivasi produksi 13 November 2026 (F6-20)
+
+Pengguna meminta eloasispadel.com diperbarui ke versi terbaru. Rilis aktif 754d7f6d72b8cdfcc3a167a7881cb7eb2e4d34ba-43403059939-1 (deploy sebelumnya hijau) diverifikasi manifestnya sebelum digunakan. cPanel melaporkan domain utama/Team/Academy sama-sama ea-php84; tidak ditemukan open_basedir/auto_prepend_file aktif pada konfigurasi domain utama yang diperiksa.
+
+Backup penuh document root lama dibuat privat: storage/app/before-public-website-20261113-754d7f6.tar.gz. Salinan .env sebelum aktivasi disimpan berizin 0600 pada storage/app/public-site-env-before-20261113-754d7f6. APP_KEY, database, users dan cookie bersama tidak diubah.
+
+PUBLIC_WEBSITE_ENABLED=true, PUBLIC_WEBSITE_URL=https://eloasispadel.com dan marker public-website-enabled kini aktif. Dengan deploy.lock, maintenance singkat, public dari rilis tervalidasi disalin ke document root utama; optimize:clear/optimize/up berhasil. Salinan index.html lama juga tersedia privat. Tidak mengulang migrasi/seed atau mengubah kode sumber/menjalankan deploy baru; rilis aplikasi tetap 754d7f6. Deploy berikutnya otomatis memperbarui ketiga document root.
+
+Verifikasi produksi: root/main dan www 200; academy/start menuju https://eloasispadel.com/#academy; root subdomain Academy menuju login; Team /academy tetap 404. Chrome menguji tampilan utama/www, bagian Academy, semua gambar, canonical, halaman utama tidak noindex, menu mobile dan tidak ada overflow/JS error. POST kosong dengan CSRF valid ke academy-enquiries menghasilkan 422 validasi (tanpa membuat pengajuan). Tidak menguji login akun nyata atau mengirim pesan. Screenshot lokal di dist/browser-check/public-website-live*.png.
+
+## Pembersihan website lama (F6-21)
+
+Atas instruksi pengguna, 20 file legacy di document root publik dihapus: index.html, dua gambar _sheet_logos.png/_sheet_merch.png, dan 17 file dalam assets lama beserta folder assets kosongnya. Sebelum penghapusan: archive backup penuh diverifikasi, realpath setiap target diperiksa, hash index lama dicocokkan dan 17 aset dibandingkan SHA-256 dengan salinan aktif pada website/assets. Tidak menghapus file PHP/Laravel, build, website/assets, konfigurasi PHP, .htaccess atau .well-known. Log daftar file tersedia privat di storage/app/public-website-legacy-cleanup.json.
+
+Website utama tetap HTTP 200; index.html lama sekarang 404. Browser produksi kembali memverifikasi main/www, gambar, Academy, mobile dan validasi form tanpa membuat pengajuan. Backup privat sebelum penggantian tetap disimpan; pemulihan versi HTML membutuhkan ekstraksi index/aset/.htaccess dari backup, bukan hanya mengubah DirectoryIndex. Rilis Laravel selanjutnya tidak membawa index.html/assets lama sehingga file legacy tidak muncul kembali.

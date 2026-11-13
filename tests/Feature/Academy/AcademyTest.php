@@ -177,7 +177,7 @@ it('evaluasi wajib lengkap, video memerlukan persetujuan, dan kenaikan melalui h
 
 it('Americano menghasilkan pemain unik per ronde, skor sah, rating dan klasemen server', function () {
     $students = collect(range(1, 8))->map(fn (int $i) => app(SaveAcademyCatalog::class)->handle('students', academyStudentInput(['name' => 'Murid '.$i]), $this->owner));
-    $t = app(SaveAcademyCatalog::class)->handle('tournaments', ['name' => 'Turnamen', 'format' => 'americano', 'date' => '2026-11-12', 'start_time' => '09:00', 'courts' => 2, 'points' => 21, 'rounds' => 3, 'program_id' => null, 'fee' => null, 'description' => 'Internal'], $this->owner);
+    $t = app(SaveAcademyCatalog::class)->handle('tournaments', ['name' => 'Turnamen', 'format' => 'americano', 'date' => '2026-11-12', 'start_time' => '09:00', 'court_ids' => Court::query()->ordered()->limit(2)->pluck('id')->all(), 'start_hour' => 9, 'end_hour' => 12, 'courts' => 2, 'points' => 21, 'rounds' => 3, 'program_id' => null, 'fee' => null, 'description' => 'Internal'], $this->owner);
     foreach ($students as $student) {
         app(AcademyCompetition::class)->handle('join-tournament', ['id' => $t->id, 'student_id' => $student->id, 'join' => true], $this->owner);
     }
@@ -273,7 +273,7 @@ it('kuota tidak dapat dilampaui dan izin yang sudah dipakai tidak dapat dihapus'
 
 it('Mexicano menunggu skor lengkap dan tim tetap membentuk round robin', function (string $format) {
     $students = collect(range(1, 8))->map(fn (int $i) => app(SaveAcademyCatalog::class)->handle('students', academyStudentInput(['name' => 'Murid '.$i]), $this->owner));
-    $tournament = app(SaveAcademyCatalog::class)->handle('tournaments', ['name' => 'Format '.$format, 'format' => $format, 'date' => '2026-11-12', 'start_time' => '09:00', 'courts' => 2, 'points' => 21, 'rounds' => 2, 'program_id' => null, 'fee' => null, 'description' => 'Internal'], $this->owner);
+    $tournament = app(SaveAcademyCatalog::class)->handle('tournaments', ['name' => 'Format '.$format, 'format' => $format, 'date' => '2026-11-12', 'start_time' => '09:00', 'court_ids' => Court::query()->ordered()->limit(2)->pluck('id')->all(), 'start_hour' => 9, 'end_hour' => 12, 'courts' => 2, 'points' => 21, 'rounds' => 2, 'program_id' => null, 'fee' => null, 'description' => 'Internal'], $this->owner);
     foreach ($students as $student) {
         app(AcademyCompetition::class)->handle('join-tournament', ['id' => $tournament->id, 'student_id' => $student->id, 'join' => true], $this->owner);
     }

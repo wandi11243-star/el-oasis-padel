@@ -3,6 +3,8 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { BadgeCheck, Banknote, Pencil, Plus, Trash2 } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import { h, ref } from 'vue';
+import EventOperationsDialog from '@/components/app/EventOperationsDialog.vue';
+import type { EventOperationsRow } from '@/components/app/EventOperationsDialog.vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import DataTable from '@/components/app/DataTable.vue';
 import MoneyInput from '@/components/app/MoneyInput.vue';
@@ -22,10 +24,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useEnums } from '@/composables/useEnums';
-import { formatDate, formatRupiah } from '@/lib/format';
-import { destroy, index, postFinance, store, update } from '@/routes/events';
+import { formatDate } from '@/lib/format';
+import { destroy, index, store, update } from '@/routes/events';
 
-type Row = {
+type Row = EventOperationsRow & {
     id: number;
     name: string;
     type: App.Enums.EventType;
@@ -47,7 +49,9 @@ type Row = {
 
 const props = defineProps<{
     events: Row[];
+    courts: { id: number; name: string }[];
     filter: 'all' | 'upcoming' | 'done';
+    audience: string;
     can: { manage: boolean; post: boolean; academy: boolean };
 }>();
 
@@ -58,19 +62,25 @@ defineOptions({
 const { options, label } = useEnums();
 const page = usePage();
 const filter = ref(props.filter);
+const audience = ref(props.audience);
 const applyFilter = () =>
     router.get(
         index().url,
-        { filter: filter.value },
+        { filter: filter.value, audience: audience.value },
         {
             preserveState: true,
             replace: true,
         },
     );
 
+const operations = ref<EventOperationsRow | null>(null);
 const open = ref(false);
 const editing = ref<Row | null>(null);
 const form = useForm({
+    court_ids: [] as number[],
+    start_hour: null as number | null,
+    end_hour: null as number | null,
+    audience: 'general',
     name: '',
     type: 'tournament' as App.Enums.EventType,
     start_date: '',
@@ -89,6 +99,10 @@ function openForm(row: Row | null = null): void {
     editing.value = row;
     form.clearErrors();
     Object.assign(form, {
+        court_ids: [...(row?.court_ids ?? [])],
+        start_hour: row?.start_hour ?? null,
+        end_hour: row?.end_hour ?? null,
+        audience: row?.audience ?? 'general',
         name: row?.name ?? '',
         type: row?.type ?? 'tournament',
         start_date: row?.start_date ?? '',
@@ -125,7 +139,7 @@ function submit(): void {
     }
 }
 
-const confirm = ref<{ type: 'post' | 'delete'; row: Row } | null>(null);
+const confirm = ref<{ type: 'delete'; row: Row } | null>(null);
 const error = ref<string | null>(null);
 
 function runConfirm(): void {
@@ -133,7 +147,7 @@ function runConfirm(): void {
         return;
     }
 
-    const { type, row } = confirm.value;
+    const { row } = confirm.value;
     const opts = {
         preserveScroll: true,
         onError: (e: Record<string, string>) => (error.value = e.event ?? null),
@@ -141,11 +155,7 @@ function runConfirm(): void {
         onFinish: () => (confirm.value = null),
     };
 
-    if (type === 'post') {
-        router.post(postFinance(row.id).url, {}, opts);
-    } else {
-        router.delete(destroy(row.id).url, opts);
-    }
+    router.delete(destroy(row.id).url, opts);
 }
 
 const columns: ColumnDef<Row, unknown>[] = [
@@ -190,25 +200,33 @@ const columns: ColumnDef<Row, unknown>[] = [
         meta: { align: 'right' },
     },
     {
-        header: 'Proyeksi masuk',
+        header: 'Proyeksi (bukan uang masuk)',
         cell: ({ row }) =>
             h(MoneyText, { value: row.original.projected_income }),
         meta: { align: 'right' },
     },
     {
-        header: 'Biaya',
+        header: 'Biaya aktual',
         cell: ({ row }) => h(MoneyText, { value: row.original.cost }),
         meta: { align: 'right' },
     },
     {
-        header: 'Est. profit',
+        header: 'Saldo aktual',
         cell: ({ row }) =>
             h(
                 'b',
                 h(MoneyText, {
-                    value: row.original.projected_income - row.original.cost,
+                    value:
+                        row.original.received_amount -
+                        row.original.spent_amount,
                 }),
             ),
+        meta: { align: 'right' },
+    },
+    {
+        header: 'Uang diterima',
+        cell: ({ row }) =>
+            h(MoneyText, { value: row.original.received_amount }),
         meta: { align: 'right' },
     },
     { header: 'Sponsor', cell: ({ row }) => row.original.sponsor ?? '-' },
@@ -233,7 +251,7 @@ const columns: ColumnDef<Row, unknown>[] = [
         header: '',
         cell: ({ row }) =>
             h('div', { class: 'flex justify-end gap-1' }, [
-                props.can.academy
+                props.can.academy && row.original.academy_tournament_id
                     ? h(
                           Button,
                           { variant: 'outline', size: 'sm', asChild: true },
@@ -257,19 +275,15 @@ const columns: ColumnDef<Row, unknown>[] = [
                               ),
                       )
                     : null,
-                props.can.post
+                props.can.post || props.can.manage
                     ? h(
                           Button,
                           {
                               variant: 'ghost',
                               size: 'icon-sm',
-                              'aria-label': 'Posting ke keuangan',
-                              title: 'Posting ke keuangan',
-                              onClick: () =>
-                                  (confirm.value = {
-                                      type: 'post',
-                                      row: row.original,
-                                  }),
+                              'aria-label': 'Jadwal dan keuangan aktual',
+                              title: 'Jadwal dan keuangan aktual',
+                              onClick: () => (operations.value = row.original),
                           },
                           () => h(Banknote, { class: 'text-success' }),
                       )
@@ -311,6 +325,12 @@ const selectClass =
 </script>
 
 <template>
+    <EventOperationsDialog
+        v-model="operations"
+        :courts="courts"
+        :can-manage="can.manage"
+        :can-post="can.post"
+    />
     <Head title="Event & Turnamen" />
 
     <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
@@ -327,6 +347,16 @@ const selectClass =
             </Button>
         </PageHeader>
 
+        <select
+            v-model="audience"
+            @change="applyFilter"
+            class="w-fit rounded border bg-background p-2 text-sm"
+            aria-label="Kelompok peserta"
+        >
+            <option value="all">Semua kegiatan</option>
+            <option value="general">Umum / peserta luar</option>
+            <option value="academy">Murid Academy</option>
+        </select>
         <section class="rounded-xl bg-card p-4 shadow-sm md:p-5">
             <div class="mb-4 flex flex-wrap items-center gap-2">
                 <select
@@ -379,6 +409,67 @@ const selectClass =
                             {{ message }}
                         </p>
                     </div>
+                    <fieldset
+                        class="grid gap-3 rounded border p-3 sm:col-span-3"
+                    >
+                        <legend class="px-2 text-sm font-bold">
+                            Peserta & blokir lapangan
+                        </legend>
+                        <label class="grid gap-1 text-sm"
+                            >Peserta<select
+                                v-model="form.audience"
+                                class="rounded border bg-background p-2"
+                            >
+                                <option value="general">
+                                    Umum / peserta luar
+                                </option>
+                                <option value="academy">Murid Academy</option>
+                            </select></label
+                        ><label
+                            v-for="c in courts"
+                            :key="c.id"
+                            class="flex gap-2 text-sm"
+                            ><input
+                                v-model="form.court_ids"
+                                type="checkbox"
+                                :value="c.id"
+                            />{{ c.name }}</label
+                        >
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="grid gap-1 text-sm"
+                                >Jam mulai (0–23)<Input
+                                    :model-value="form.start_hour ?? ''"
+                                    @update:model-value="
+                                        (v) =>
+                                            (form.start_hour =
+                                                v === '' ? null : Number(v))
+                                    "
+                                    type="number"
+                                    min="0"
+                                    max="23"
+                                    :required="
+                                        !!form.court_ids.length
+                                    " /></label
+                            ><label class="grid gap-1 text-sm"
+                                >Jam selesai (1–24)<Input
+                                    :model-value="form.end_hour ?? ''"
+                                    @update:model-value="
+                                        (v) =>
+                                            (form.end_hour =
+                                                v === '' ? null : Number(v))
+                                    "
+                                    type="number"
+                                    min="1"
+                                    max="24"
+                                    :required="!!form.court_ids.length"
+                            /></label>
+                        </div>
+                        <p class="text-xs text-muted-foreground">
+                            Lapangan otomatis diblokir pada tanggal dan jam
+                            event. Untuk kegiatan di luar klub, kosongkan
+                            pilihan lapangan.
+                        </p>
+                    </fieldset>
                     <div class="grid gap-1.5 sm:col-span-2">
                         <Label for="e_name">Nama event</Label>
                         <Input
@@ -464,10 +555,7 @@ const selectClass =
                         <Label for="e_budget">Budget biaya</Label>
                         <MoneyInput id="e_budget" v-model="form.budget" />
                     </div>
-                    <div class="grid gap-1.5">
-                        <Label for="e_real">Realisasi biaya</Label>
-                        <MoneyInput id="e_real" v-model="form.actual_cost" />
-                    </div>
+
                     <div class="grid gap-1.5">
                         <Label for="e_sponsor">Sponsor / partner</Label>
                         <Input id="e_sponsor" v-model="form.sponsor" />
@@ -498,18 +586,10 @@ const selectClass =
 
         <ConfirmDialog
             :open="confirm !== null"
-            :title="
-                confirm?.type === 'post'
-                    ? `Posting ${confirm.row.name} ke keuangan?`
-                    : `Hapus ${confirm?.row.name}?`
-            "
-            :description="
-                confirm?.type === 'post'
-                    ? `Pendapatan pendaftaran ${formatRupiah(confirm.row.projected_income)} · biaya event ${formatRupiah(confirm.row.cost)}`
-                    : 'Entri keuangan event ini juga dihapus.'
-            "
-            :confirm-text="confirm?.type === 'post' ? 'Posting' : 'Hapus'"
-            :destructive="confirm?.type === 'delete'"
+            :title="`Hapus ${confirm?.row.name}?`"
+            description="Event dengan transaksi aktual atau kompetisi tidak dapat dihapus. Gunakan status Batal untuk menjaga riwayat."
+            confirm-text="Hapus"
+            destructive
             @update:open="(v) => !v && (confirm = null)"
             @confirm="runConfirm"
         />

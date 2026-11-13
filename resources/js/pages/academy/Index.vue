@@ -10,6 +10,7 @@ import {
     Trophy,
 } from '@lucide/vue';
 import AcademyCalendar from '@/components/app/academy/AcademyCalendar.vue';
+import AcademyRequestList from '@/components/app/academy/AcademyRequestList.vue';
 import AcademyRequestContact from '@/components/app/academy/AcademyRequestContact.vue';
 import SharedEventDialog from '@/components/app/academy/SharedEventDialog.vue';
 import type {
@@ -59,6 +60,7 @@ const titles: Record<string, string> = {
     schedule: 'Jadwal latihan',
     classes: 'Kelas & siklus',
     students: 'Murid Academy',
+    requests: 'Permintaan masuk & riwayat',
     assessments: 'Evaluasi perkembangan',
     performance: 'Performa & rating',
     tournaments: 'Event & Turnamen',
@@ -289,9 +291,7 @@ function showPreferences(
                     :value="upcoming.length"
                 /><KpiCard
                     label="Permintaan menunggu"
-                    :value="
-                        requests.filter((r) => r.status === 'pending').length
-                    "
+                    :value="requestSummary.pending ?? 0"
                 />
             </div>
             <AcademyStudentProfile
@@ -384,6 +384,11 @@ function showPreferences(
                     <h2 class="mb-3 font-bold">
                         {{ staff ? 'Permintaan masuk' : 'Permintaan kamu' }}
                     </h2>
+                    <a
+                        :href="index({ query: { section: 'requests' } }).url"
+                        class="mb-3 inline-block text-sm font-semibold text-primary"
+                        >Lihat semua permintaan & riwayat</a
+                    >
                     <div
                         v-for="r in requests.slice(0, 8)"
                         :key="r.id"
@@ -467,8 +472,19 @@ function showPreferences(
             </div>
         </template>
 
+        <template v-else-if="section === 'requests'"
+            ><AcademyRequestList
+                :workspace="$props"
+                @reply="
+                    operation = { mode: 'resolve-request', request: $event }
+                "
+        /></template>
         <template v-else-if="section === 'schedule'">
-            <AcademyCalendar :calendar="calendar" @select="selectCalendar" />
+            <AcademyCalendar
+                v-if="calendar"
+                :calendar="calendar"
+                @select="selectCalendar"
+            />
         </template>
 
         <template v-else-if="section === 'classes'">
@@ -1477,6 +1493,7 @@ function showPreferences(
     <SharedEventDialog
         v-model:open="eventFormOpen"
         :event="editingEvent"
+        :courts="courts"
         :today="today"
     />
     <Dialog

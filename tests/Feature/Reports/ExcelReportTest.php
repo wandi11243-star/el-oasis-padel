@@ -60,13 +60,13 @@ it('investor menerima tujuh sheet sedangkan owner sembilan dan izin modul granul
     $this->actingAs($investor)->get(route('reports.index'))->assertInertia(fn (Assert $page) => $page->component('reports/Index')->has('sheets', 8));
 });
 
-it('Action mencatat permintaan dan mengantrekan job tanpa menulis ledger', function () {
+it('Action mencatat permintaan dan memanggil pembuatan sinkron tanpa ledger', function () {
     Bus::fake();
     $by = User::factory()->withRole('owner')->create();
     $before = Transaction::count();
     $report = app(RequestExcelReport::class)->execute('2026-11-01', '2026-11-30', $by);
     expect($report->status)->toBe('queued')->and($report->sheets)->toHaveCount(9)->and(Transaction::count())->toBe($before);
-    Bus::assertDispatched(BuildExcelReport::class, fn ($job) => $job->reportId === $report->id && $job->afterCommit);
+    Bus::assertDispatchedSync(BuildExcelReport::class, fn ($job) => $job->reportId === $report->id);
     $this->assertDatabaseHas('activity_log', ['subject_type' => 'report_export', 'subject_id' => $report->id, 'event' => 'export']);
 });
 

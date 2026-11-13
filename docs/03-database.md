@@ -342,3 +342,9 @@ Migration additive 2026_11_16_020000 memberi academy_packages.seed_key nullable 
 Migration 2026_11_16_030000 menormalkan key aspek penilaian prototype menjadi control/serve/glass/positioning/decisions/teamwork sambil mempertahankan nilai/rubrik. Teks UI tetap Indonesia.
 
 Migration `2026_11_17_000000`: `academy_tournaments.club_event_id` nullable UNIQUE FK RESTRICT ke `club_events`; Action selalu memasang hubungan saat membuat turnamen. Turnamen lama diberi event bersama satu per record, tanpa pencocokan nama yang berisiko mencampur histori dan tanpa posting uang. `club_events.registration_fee` menjadi unsignedBigInteger nullable untuk mempertahankan nilai “belum ditetapkan” dari Academy. Salinan metadata kompatibilitas di tournament disinkronkan Action/Service; event menjadi identitas bersama. Tidak menambah koneksi atau database baru.
+
+## Revisi operasional F6-22
+
+`club_events` menambah `audience` (general/academy), `court_ids` JSON dan `start_hour`/`end_hour` nullable. `court_blocks.club_event_id` nullable menunjuk sumber event dengan RESTRICT saat delete. Agenda tetap satu database dan identitas bersama; detail kompetisi tetap pada academy_tournaments.
+
+`event_finance_entries`: club_event_id (FK RESTRICT), type income/expense, date, amount unsignedBigInteger Rupiah, description, method, token UUID UNIQUE, created_by nullable, timestamps. Setiap bukti memiliki morph source event_finance_entry pada transactions; tidak menjadikan registered_count/budget sebagai pembayaran. Posting historis source club_event tetap terpisah sampai rekonsiliasi eksplisit dengan snapshot audit. Migration 2026_11_18 hanya telah diterapkan lokal demo/test.

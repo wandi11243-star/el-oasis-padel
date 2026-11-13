@@ -37,13 +37,14 @@ final class SharedEventService
     public function createForAcademy(array $data, User $by): ClubEvent
     {
         return ClubEvent::query()->create([
+            'audience' => 'academy',
             'name' => $data['name'], 'type' => EventType::Tournament, 'start_date' => $data['date'], 'end_date' => $data['date'],
             'registration_fee' => $data['fee'] ?? null, 'target_participants' => 0, 'registered_count' => 0,
             'budget' => 0, 'actual_cost' => 0, 'description' => $data['description'] ?? null, 'status' => EventStatus::RegistrationOpen, 'created_by' => $by->id,
         ]);
     }
 
-    public function fromAcademy(AcademyTournament $tournament): void
+    public function fromAcademy(AcademyTournament $tournament, ?User $by = null): void
     {
         $event = ClubEvent::query()->findOrFail($tournament->club_event_id);
         $days = (int) $event->start_date->diffInDays($event->end_date);
@@ -52,9 +53,14 @@ final class SharedEventService
             'cancelled' => EventStatus::Cancelled, default => EventStatus::RegistrationOpen,
         };
         $event->update([
+            'audience' => 'academy',
             'name' => $tournament->name, 'start_date' => $tournament->date->toDateString(), 'end_date' => $tournament->date->copy()->addDays($days)->toDateString(),
             'registration_fee' => $tournament->fee, 'registered_count' => count($tournament->registrations), 'description' => $tournament->description, 'status' => $status,
         ]);
+        $actor = $by ?? User::query()->find($event->created_by);
+        if ($actor) {
+            app(EventCourtSchedule::class)->sync($event, $actor);
+        }
     }
 
     public function assertCanComplete(AcademyTournament $tournament): void

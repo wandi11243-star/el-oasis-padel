@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, router, usePoll } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight, LayoutGrid, List, Plus } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, onMounted } from 'vue';
 import { provideScheduleClock } from '@/composables/useScheduleClock';
 import type { ScheduleLive } from '@/lib/schedule-live';
 import type { CourtBlockRow } from '@/types/court-block';
@@ -118,6 +118,16 @@ function openCreate(
     };
     sheetOpen.value = true;
 }
+
+onMounted(() => {
+    if (
+        new URL(window.location.href).searchParams.get('coaching') === '1' &&
+        props.coachingOptions.length
+    ) {
+        openCreate();
+        if (preset.value) preset.value.coaching_enabled = true;
+    }
+});
 
 function openEdit(r: ReservationRow): void {
     editing.value = r;

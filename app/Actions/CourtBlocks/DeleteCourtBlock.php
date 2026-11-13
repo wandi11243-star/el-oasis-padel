@@ -18,6 +18,9 @@ final class DeleteCourtBlock
         DB::transaction(function () use ($block, $by): void {
             Court::query()->whereKey($block->court_id)->lockForUpdate()->firstOrFail();
             $locked = CourtBlock::query()->lockForUpdate()->findOrFail($block->id);
+            if ($locked->club_event_id !== null) {
+                throw ValidationException::withMessages(['block' => 'Blokir dimiliki event. Ubah jadwal atau batalkan event untuk membukanya.']);
+            }
             if (AcademySession::query()->where('court_block_id', $locked->id)->exists()) {
                 throw ValidationException::withMessages(['block' => 'Blokir ini dimiliki Academy. Batalkan kelas dari Academy untuk membukanya.']);
             }

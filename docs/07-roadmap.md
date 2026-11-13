@@ -121,3 +121,10 @@ Progres berikutnya: Terminal/CLI 8.4.27, ekstensi dan memori 256M terkonfirmasi;
 - [x] **F6-19** Batasi seluruh route /academy internal, promosi lama dan mutasi ke host Academy; host Team ditolak 404 termasuk owner. Pengecualian loopback hanya untuk demo lokal/testing. URL switch/login/landing memakai domain Academy. Form publik memakai /academy-enquiries agar website utama tidak mendapat akses portal. 80 Pest terkait/467 assertions, Pint/PHPStan dan lint/types/build lulus lokal.
 
 F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow deploy dengan APP_URL Team; 80 Pest/467 assertions lulus pada konfigurasi yang sama. Kegagalan run 43401732060 terjadi sebelum menghubungi hosting.
+
+- [x] **F6-20** Aktifkan website utama Laravel terbaru di eloasispadel.com/www dari rilis 754d7f6 tervalidasi: backup lengkap/konfigurasi privat, flag/marker, salin aset dan optimize/up. Academy publik kini di website utama, portal tetap subdomain, Team /academy 404. HTTPS/browser desktop/mobile, aset, canonical/indexing dan validasi formulir tanpa membuat pengajuan lulus.
+
+- [x] **F6-21** Hapus 20 file website HTML lama dan folder assets lama dari root publik sesuai permintaan pengguna, setelah verifikasi backup/path/hash aset aktif. Laravel/aset baru/TLS/config tetap utuh; main 200, index lama 404 dan smoke browser produksi lulus. Backup privat dipertahankan.
+
+
+- [x] **F6-22 revisi review operasional (lokal):** alokasi/blokir event atomik dan sinkron Team/Academy, keuangan event berdasarkan transaksi aktual dengan rekonsiliasi legacy eksplisit, hapus scheduler operasional dan ekspor sinkron, inbox permintaan berfilter/riwayat, konfirmasi kontak wali bersama, batch query dan payload Academy per bagian, satu navigasi Pelanggan & Member serta arahkan sesi coach baru ke booking per peserta/sesi. Migrasi baru hanya demo/test; belum diterapkan ke produksi.

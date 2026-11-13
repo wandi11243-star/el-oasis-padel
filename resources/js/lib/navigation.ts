@@ -79,13 +79,14 @@ export const navigation: NavGroup[] = [
                 permissions: ['inventory.view'],
             },
             {
-                title: 'Pelanggan',
+                title: 'Pelanggan & Member',
                 href: customersIndex(),
                 icon: Users,
                 permissions: ['customer.view'],
             },
             {
-                title: 'Member',
+                title: 'Pelanggan & Member',
+                hiddenWhen: ['customer.view'],
                 href: membersIndex(),
                 icon: IdCard,
                 permissions: ['member.view'],

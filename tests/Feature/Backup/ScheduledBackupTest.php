@@ -13,13 +13,8 @@ use Spatie\Backup\Tasks\Backup\DbDumperFactory;
 use Spatie\Backup\Tasks\Backup\FileSelection;
 use Symfony\Component\Process\ExecutableFinder;
 
-it('backup harian memakai waktu WIB dan lock tanpa menjadwalkan penghapusan arsip', function () {
-    $events = collect(app(Schedule::class)->events());
-    $event = $events->first(fn ($event) => str_contains($event->command ?? '', 'backup:run'));
-    expect($event)->not->toBeNull()->and($event->expression)->toBe('0 2 * * *')
-        ->and($event->timezone)->toBe('Asia/Jakarta')->and($event->withoutOverlapping)->toBeTrue()
-        ->and($event->output)->toBe(storage_path('logs/backup.log'));
-    expect($events->contains(fn ($event) => str_contains($event->command ?? '', 'backup:clean')))->toBeFalse();
+it('backup tidak dijadwalkan sesuai pilihan pengguna', function () {
+    expect(collect(app(Schedule::class)->events())->contains(fn ($event) => str_contains($event->command ?? '', 'backup:')))->toBeFalse();
 });
 
 it('konfigurasi membatasi sumber ke uploads dan database serta disk privat', function () {

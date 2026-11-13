@@ -13,6 +13,7 @@ export type NavItem = {
     isActive?: boolean;
     /** Tampil jika user punya SALAH SATU permission ini (kosong = semua user). */
     permissions?: string[];
+    hiddenWhen?: string[];
     /** Modul belum dibangun: label fase (mis. "Fase 1") → tampil non-aktif. */
     soon?: string;
 };

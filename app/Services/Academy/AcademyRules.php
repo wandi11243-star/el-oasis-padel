@@ -10,9 +10,45 @@ use App\Models\AcademyClass;
 use App\Models\AcademyEnrollment;
 use App\Models\AcademyProgram;
 use App\Models\AcademySession;
+use Illuminate\Support\Collection;
 
 final class AcademyRules
 {
+    /** @var array<int, Collection<int, AcademyAttendance>> */
+    private array $attendanceRows = [];
+
+    /** @var array<int, AcademyProgram> */
+    private array $classPrograms = [];
+
+    /** @var array<int, int> */
+    private array $weeks = [];
+
+    /** @param Collection<int,AcademyEnrollment> $enrollments
+     * @param  Collection<int,AcademyClass>  $classes
+     */
+    public function prime(Collection $enrollments, Collection $classes): void
+    {
+        $grouped = AcademyAttendance::query()->whereIn('enrollment_id', $enrollments->pluck('id'))
+            ->whereIn('session_id', AcademySession::query()->where('status', '!=', 'cancelled')->select('id'))->get()->groupBy('enrollment_id');
+        $this->attendanceRows = [];
+        foreach ($enrollments as $enrollment) {
+            $this->attendanceRows[$enrollment->id] = $grouped->get($enrollment->id, collect());
+        }
+        $programs = AcademyProgram::query()->whereIn('id', $classes->pluck('program_id'))->get()->keyBy('id');
+        $this->classPrograms = [];
+        foreach ($classes as $class) {
+            $program = $programs->get($class->program_id);
+            if ($program) {
+                $this->classPrograms[$class->id] = $program;
+            }
+        }
+        $currentWeeks = AcademySession::query()->whereIn('class_id', $classes->pluck('id'))->whereDate('date', '<=', today())->selectRaw('class_id, MAX(week) as current_week')->groupBy('class_id')->pluck('current_week', 'class_id');
+        $this->weeks = [];
+        foreach ($classes as $class) {
+            $this->weeks[$class->id] = (int) $currentWeeks->get($class->id, 0);
+        }
+    }
+
     public const array ASPECTS = ['control' => 'Kontrol pukulan', 'serve' => 'Servis dan return', 'glass' => 'Bermain dengan kaca', 'positioning' => 'Posisi bermain', 'decisions' => 'Keputusan saat bermain', 'teamwork' => 'Kerja sama pasangan'];
 
     public const array TESTS = ['fh' => 'Forehand ke sasaran', 'bh' => 'Backhand ke sasaran', 'serve' => 'Servis masuk', 'ret' => 'Return ke sasaran', 'glass' => 'Pengembalian back-glass', 'volley' => 'Volley ke sasaran', 'lob' => 'Lob melewati net'];
@@ -20,7 +56,7 @@ final class AcademyRules
     /** @return array{used: int, total: int, left: int, makeup_left: int, makeup_used: int, present: int, leave: int, absent: int} */
     public function usage(AcademyEnrollment $enrollment): array
     {
-        $rows = AcademyAttendance::query()->where('enrollment_id', $enrollment->id)->whereIn('session_id', AcademySession::query()->where('status', '!=', 'cancelled')->select('id'))->get();
+        $rows = $this->attendanceRows[$enrollment->id] ?? AcademyAttendance::query()->where('enrollment_id', $enrollment->id)->whereIn('session_id', AcademySession::query()->where('status', '!=', 'cancelled')->select('id'))->get();
         $present = $rows->where('is_makeup', false)->where('status', 'present')->count();
         $leave = $rows->where('is_makeup', false)->where('status', 'leave')->count();
         $absent = $rows->where('is_makeup', false)->where('status', 'absent')->count();
@@ -36,7 +72,7 @@ final class AcademyRules
     /** @return array{average: float, ready: bool, gaps: list<string>, next: string|null} */
     public function promotion(AcademyAssessment $assessment): array
     {
-        $program = AcademyProgram::query()->findOrFail(AcademyClass::query()->findOrFail($assessment->class_id)->program_id);
+        $program = $this->classPrograms[$assessment->class_id] ?? AcademyProgram::query()->findOrFail(AcademyClass::query()->findOrFail($assessment->class_id)->program_id);
         $scores = array_map(fn (mixed $v): float => (float) $v, $assessment->scores);
         $average = round(array_sum($scores) / max(1, count($scores)), 1);
         $rule = $program->promotion;
@@ -77,6 +113,6 @@ final class AcademyRules
 
     public function evaluationWeek(int $classId): int
     {
-        return (int) (AcademySession::query()->where('class_id', $classId)->whereDate('date', '<=', today())->max('week') ?? 0);
+        return $this->weeks[$classId] ?? (int) (AcademySession::query()->where('class_id', $classId)->whereDate('date', '<=', today())->max('week') ?? 0);
     }
 }
