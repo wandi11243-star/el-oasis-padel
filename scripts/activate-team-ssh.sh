@@ -12,6 +12,13 @@ if test -f "$oasis_app/storage/app/academy-enabled"; then
     test -d "$oasis_academy_public" && test -w "$oasis_academy_public"
     oasis_academy_enabled=true
 fi
+oasis_website_public=/home/howy8856/public_html/eloasispadel.com
+oasis_website_enabled=false
+if test -f "$oasis_app/storage/app/public-website-enabled"; then
+    [[ "$(realpath "$oasis_website_public")" == "$oasis_website_public" ]]
+    test -d "$oasis_website_public" && test -w "$oasis_website_public"
+    oasis_website_enabled=true
+fi
 exec 9> "$oasis_app/releases/deploy.lock"
 flock -n 9
 
@@ -37,6 +44,13 @@ cp -R "$oasis_stage/private/." "$oasis_app/"
 cp -R "$oasis_stage/public/." "$oasis_public/"
 if "$oasis_academy_enabled"; then
     cp -R "$oasis_stage/public/." "$oasis_academy_public/"
+fi
+if "$oasis_website_enabled"; then
+    # Keep a private copy of the original entrypoint before the first replacement.
+    if test -f "$oasis_website_public/index.html" && ! test -f "$oasis_app/storage/app/public-website-original-index.html"; then
+        cp -p "$oasis_website_public/index.html" "$oasis_app/storage/app/public-website-original-index.html"
+    fi
+    cp -R "$oasis_stage/public/." "$oasis_website_public/"
 fi
 php artisan migrate --force
 php artisan db:seed --class=RolesAndPermissionsSeeder --force

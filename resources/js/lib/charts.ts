@@ -13,7 +13,7 @@ import {
     PointElement,
     Tooltip,
 } from 'chart.js';
-import { formatRupiahShort } from '@/lib/format';
+import { formatRupiah } from '@/lib/format';
 
 /**
  * Registrasi Chart.js sekali (tree-shaken) + palet prototype (docs/06 §Tema).
@@ -52,4 +52,4 @@ export const CHART_COLORS = [
 ] as const;
 
 export const rupiahTick = (v: string | number): string =>
-    formatRupiahShort(Number(v));
+    formatRupiah(Number(v));

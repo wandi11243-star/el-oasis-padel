@@ -206,7 +206,7 @@ it('tanggal pada payload Academy tetap tanggal WIB tanpa mundur sehari', functio
 it('halaman publik dan pengajuan asesmen tidak membuat akun atau paket', function () {
     $this->app['auth']->forgetGuards();
     $users = User::query()->count();
-    $this->get(route('academy.start'))->assertInertia(fn (Assert $page) => $page->component('academy/Public')->where('auth.user', null)->has('programs', 4)->missing('students'));
+    $this->get(route('academy.start'))->assertInertia(fn (Assert $page) => $page->component('academy/Public')->where('auth.user', null)->has('programs', AcademyProgram::query()->where('is_active', true)->count())->missing('students'));
     $this->post(route('academy.apply'), ['name' => 'Calon Murid', 'phone' => '081234567899', 'experience' => 'Belum pernah bermain', 'package_id' => $this->package->id, 'status' => 'approved', 'created_by' => $this->owner->id])->assertSessionHasNoErrors();
     $inquiry = AcademyRequest::query()->sole();
     expect($inquiry->status)->toBe('pending')->and($inquiry->created_by)->toBeNull()->and(User::query()->count())->toBe($users)->and(AcademyEnrollment::query()->count())->toBe(0);

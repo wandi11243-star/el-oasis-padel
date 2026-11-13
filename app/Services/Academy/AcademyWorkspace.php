@@ -53,6 +53,7 @@ final class AcademyWorkspace
         $publicPlayers = $allStudents->map(fn (AcademyStudent $s): array => ['id' => $s->id, 'name' => $s->name, 'program_id' => $s->program_id, 'side' => $s->side, 'partner_opt_in' => $s->partner_opt_in, 'rating' => $ratings[$s->id]['rating'] ?? 1000]);
         $partners = $own ? $publicPlayers->filter(fn (array $p): bool => $p['id'] !== $own->id && $p['partner_opt_in'] && $allStudents->firstWhere('id', $p['id'])?->is_active === true)->sortBy(fn (array $p): int => abs($p['rating'] - ($ratings[$own->id]['rating'] ?? 1000)))->take(12)->values() : [];
         $requests = AcademyRequest::query()->when(! $view, fn ($q) => $q->where('created_by', $by->id))->latest('id')->get();
+        $requestPackages = $manage ? AcademyPackage::query()->whereIn('id', $requests->pluck('package_id')->filter())->get()->keyBy('id') : collect();
         $teachers = User::query()->whereIn('id', $classes->pluck('coach_user_id'))->get(['id', 'name']);
         if ($manage) {
             $teachers = User::query()->where('is_active', true)->get()->filter(fn (User $u): bool => $u->canAny(['academy.teach', 'academy.manage']))->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name])->values();
@@ -87,7 +88,8 @@ final class AcademyWorkspace
             'tournaments' => $tournaments->map(fn (AcademyTournament $t): array => $t->toArray() + ['standings' => $this->competition->standings($t, $matches->where('tournament_id', $t->id)->values())]),
             'matches' => $staff ? $matches : $matches->filter(fn (AcademyMatch $m): bool => $m->tournament_id !== null || in_array($own?->id, [...$m->team_a, ...$m->team_b], true))->values(),
             'ratings' => $staff ? $ratings : ($own ? [$own->id => $ratings[$own->id]] : []),
-            'players' => $publicPlayers, 'partners' => $partners, 'requests' => $requests,
+            'players' => $publicPlayers, 'partners' => $partners,
+            'requests' => $requests->map(fn (AcademyRequest $request): array => $request->toArray() + ['whatsapp_contact' => app(AcademyProspectContact::class)->for($by, $request, $requestPackages->get($request->package_id))]),
             'teachers' => $teachers, 'courts' => Court::query()->where('is_active', true)->get(['id', 'name']),
             'accounts' => $by->can('user.manage') ? User::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'email']) : [],
             'aspects' => AcademyRules::ASPECTS, 'tests' => AcademyRules::TESTS,

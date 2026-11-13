@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\Academy\SubmitAcademyInquiry;
-use App\Models\AcademyPackage;
-use App\Models\AcademyProgram;
-use App\Models\AcademySetting;
+use App\Services\Academy\PublicAcademyCatalogue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,13 +13,13 @@ use Inertia\Response;
 
 class AcademyPublicController extends Controller
 {
-    public function index(): Response
+    public function index(PublicAcademyCatalogue $catalogue): Response|RedirectResponse
     {
-        return Inertia::render('academy/Public', [
-            'settings' => AcademySetting::query()->find(1)?->only(['tagline', 'address', 'instagram', 'policies']),
-            'programs' => AcademyProgram::query()->get(['id', 'name', 'audience', 'focus', 'is_active']),
-            'packages' => AcademyPackage::query()->where('is_active', true)->get(['id', 'name', 'kind', 'sessions', 'makeup_quota', 'price', 'description']),
-        ]);
+        if (config('website.enabled')) {
+            return redirect()->away(rtrim((string) config('website.url'), '/').'/#academy');
+        }
+
+        return Inertia::render('academy/Public', $catalogue->data());
     }
 
     public function store(Request $request, SubmitAcademyInquiry $submit): RedirectResponse

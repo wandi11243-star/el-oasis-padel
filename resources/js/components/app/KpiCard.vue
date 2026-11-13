@@ -33,7 +33,7 @@ const toneClass = computed(
             {{ label }}
         </div>
         <div
-            class="mt-1 text-xl font-extrabold"
+            class="mt-1 text-xl font-extrabold break-words tabular-nums"
             :class="
                 tone === 'negative'
                     ? 'text-destructive'

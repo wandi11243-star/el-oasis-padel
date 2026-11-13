@@ -29,7 +29,7 @@ import { useEnums } from '@/composables/useEnums';
 import { useSettingsHours } from '@/composables/useSettingsHours';
 import { useReservationAttendance } from '@/composables/useReservationAttendance';
 import InputError from '@/components/InputError.vue';
-import { formatDate, formatHour, formatRupiahShort } from '@/lib/format';
+import { formatDate, formatHour, formatRupiah } from '@/lib/format';
 import { index } from '@/routes/reservations';
 import type { Paginated } from '@/types';
 
@@ -340,7 +340,7 @@ const selectClass =
                     class="ml-auto rounded-full bg-info-soft px-3 py-0.5 text-xs font-bold text-info"
                 >
                     {{ summary.count }} booking · omset
-                    {{ formatRupiahShort(summary.revenue) }}
+                    {{ formatRupiah(summary.revenue) }}
                 </span>
             </form>
 

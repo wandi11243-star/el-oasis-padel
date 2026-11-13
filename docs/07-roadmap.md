@@ -105,3 +105,15 @@ Progres berikutnya: Terminal/CLI 8.4.27, ekstensi dan memori 256M terkonfirmasi;
 
 - [x] **F6-11** Ikhtisar menjadi Dashboard; kalender latihan Hari/Minggu/Bulan, warna kelas/kegiatan, lajur sesi beririsan, detail dan izin dari sesi. Scope coach/murid tetap server; preview desktop/mobile lokal lulus.
 - [x] **F6-12** Event dan turnamen Team–Academy memakai satu event bersama dalam database yang sama, sinkronisasi atomik, tautan pengaturan kompetisi dan migrasi data lama. 96 Pest terkait/505 assertions, Pint/PHPStan, lint/types/build dan smoke alur lintas portal lulus. Migrasi hanya demo/test; belum push/deploy.
+
+- [x] **F6-13** Aktivasi Academy Rumahweb atas instruksi pengguna: subdomain/SSL, sesi bersama, migrasi dan data awal non-demo, aset kedua portal. PR #8 di-merge; deploy dipulihkan via SSH setelah JSON bawaan terlewat di paket. Perbaikan allowlist dan regression test disiapkan pada fix/academy-release-data; rincian docs/19.
+
+- [x] **F6-14** Rekonstruksi website utama HTML menjadi Laravel/Inertia/Vue dengan desain/aset asli dan Academy publik terintegrasi. Preview lokal, katalog/form bersama, redirect/host/flag serta persiapan salinan tiga document root selesai. Penggantian website lama belum diaktifkan; panduan docs/20.
+
+- [x] **F6-15** Perbaikan karakter rusak pada formulir publik: contoh nomor WhatsApp menjadi teks jelas, pemisah jumlah sesi/pengganti dinormalisasi UTF-8. Lokal saja, tanpa perubahan alur pengajuan.
+
+- [x] **F6-16** Seluruh nominal ditampilkan Rupiah penuh tanpa jt/M pada dashboard/target, ringkasan dan grafik. Formatter ringkas dihapus, kartu responsif disesuaikan. 17 Vitest, lint/types/build dan browser dashboard tahunan desktop/mobile lulus; lokal saja.
+
+- [x] **F6-17** Tombol WhatsApp follow-up calon murid pada Permintaan masuk dan Tanggapi. Draf dari server sesuai nama/paket/harga/sesi, nomor dinormalisasi, hanya academy.manage untuk prospect pending; nomor invalid tanpa tautan. 50 Pest terkait/336 assertions, Pint/PHPStan, lint/types/build dan browser desktop/mobile lulus; lokal saja, tanpa mengirim pesan.
+
+- [x] **F6-18** Setujui calon murid langsung memproses profil dan pendaftaran paket dalam transaksi yang sama, pilihan kelas atau menunggu, pakai profil lama eksplisit agar tidak duplikat. Dialog prefill dan redirect ke Murid, pengajuan terhubung ke profil. 56 Pest terkait/371 assertions, Pint/PHPStan, lint/types/build dan browser pengajuan → proses → Murid lulus; lokal saja.

@@ -26,3 +26,5 @@ Kumpulan dokumen ini adalah **sumber kebenaran** untuk membangun sistem. Ditulis
 **Cara pakai untuk AI:** sebelum mengerjakan task `Fx-yy` dari roadmap, baca bagian terkait di 03, 04, 05. Jika dokumen dan kode bertentangan, ikuti dokumen lalu laporkan; jika dokumen salah/kurang, perbarui dokumen di commit yang sama.
 
 Tambahan: [18 - Inventaris dan Academy](18-inventory-academy.md), [19 - Hosting dan sekali login Academy](19-academy-hosting.md).
+
+- [20 — Website utama Laravel dan Academy publik](20-public-website.md): acuan HTML lama, preview rekonstruksi dan penggantian hosting setelah review.

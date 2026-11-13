@@ -12,6 +12,7 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'academy/Public':
+            case name.startsWith('website/'):
             case name === 'ErrorPage':
             case name === 'reservations/Bill':
                 return null;

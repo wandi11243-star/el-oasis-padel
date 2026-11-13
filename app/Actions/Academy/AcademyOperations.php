@@ -258,6 +258,9 @@ final class AcademyOperations
         if ($d['status'] === 'approved' && $request->type === 'package') {
             app(EnrollAcademyStudent::class)->handle(['student_id' => $request->student_id, 'package_id' => $request->package_id, 'class_id' => $d['class_id'] ?? null, 'start_date' => today()->toDateString(), 'targets' => []], $by);
         }
+        if ($d['status'] === 'approved' && $request->type === 'prospect') {
+            app(ProcessAcademyProspect::class)->handle($request, $data, $by);
+        }
         $request->update(['status' => $d['status'], 'response' => $d['response']]);
     }
 

@@ -25,6 +25,8 @@ function deploymentFixture(): string
         '.env.demo' => 'DB_PASSWORD=secret',
         'database/migrations/example.php' => '<?php',
         'database/backup.sql' => 'private database',
+        'database/data/academy-defaults.json' => '{"programs":[]}',
+        'database/data/customer-backup.json' => 'private backup',
         'artisan' => '<?php',
         'composer.json' => '{}',
         'composer.lock' => '{}',
@@ -41,8 +43,8 @@ it('packages only production files and preserves the source data', function (): 
     (new ReleaseBuilder)->build($project, $output);
 
     $files = (new FtpsReleaseUploader)->validate($output);
-    expect($files)->toContain('public/.htaccess', 'private/database/migrations/example.php')
-        ->not->toContain('public/hot', 'public/uploads/photo.jpg', 'private/database/backup.sql', 'private/.env', 'private/bootstrap/cache/config.php');
+    expect($files)->toContain('public/.htaccess', 'private/database/migrations/example.php', 'private/database/data/academy-defaults.json')
+        ->not->toContain('public/hot', 'public/uploads/photo.jpg', 'private/database/backup.sql', 'private/database/data/customer-backup.json', 'private/.env', 'private/bootstrap/cache/config.php');
     expect(file_get_contents($output.'/public/index.php'))->toContain("dirname(__DIR__, 2).'/eloasis-team'");
     expect(is_dir($output.'/private/storage/framework/views'))->toBeTrue();
     expect(file_get_contents($project.'/.env'))->toBe('APP_KEY=secret');

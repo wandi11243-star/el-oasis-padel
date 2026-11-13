@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import '@/lib/charts';
-import { MONTHS_ID, formatNumber, formatRupiahShort } from '@/lib/format';
+import { MONTHS_ID, formatNumber, formatRupiah } from '@/lib/format';
 import { dashboard } from '@/routes';
 
 type PeriodType = 'daily' | 'weekly' | 'monthly' | 'yearly';
@@ -107,15 +107,15 @@ const kpis = computed(() => {
         list.push(
             {
                 label: 'Total Omset',
-                value: formatRupiahShort(fin.revenue),
+                value: formatRupiah(fin.revenue),
                 sub: fin.target
-                    ? `Target ${formatRupiahShort(fin.target)} (${Math.round(fin.target_pct ?? 0)}%)`
+                    ? `Target ${formatRupiah(fin.target)} (${Math.round(fin.target_pct ?? 0)}%)`
                     : props.periodLabel.split(' — ')[0],
             },
-            { label: 'Pengeluaran', value: formatRupiahShort(fin.expenses) },
+            { label: 'Pengeluaran', value: formatRupiah(fin.expenses) },
             {
                 label: 'Profit',
-                value: formatRupiahShort(fin.profit),
+                value: formatRupiah(fin.profit),
                 sub: fin.margin === null ? '—' : `Margin ${fin.margin}%`,
                 tone: fin.profit >= 0 ? 'positive' : 'negative',
             },
@@ -222,7 +222,7 @@ const selectClass = 'h-9 rounded-md border border-input bg-card px-3 text-sm';
 
         <template v-else>
             <div
-                class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7"
+                class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
                 data-test="kpi-grid"
             >
                 <KpiCard

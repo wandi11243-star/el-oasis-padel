@@ -51,3 +51,13 @@ DNS/SSL/folder Academy produksi belum diperiksa/diubah. Uji browser lintas subdo
 Pengguna meminta publikasi ke Rumahweb. SSH terverifikasi dan hosting aktif pada main eff059f. Subdomain Academy berhasil dibuat melalui cPanel UAPI beserta document root yang direncanakan. A record lokal cPanel mengarah ke 103.247.10.150; penyebaran nameserver Rumahweb masih berlangsung saat persiapan. AutoSSL sudah diminta, sertifikat HTTPS belum diklaim terbit.
 
 Konfigurasi Academy/sesi bersama ditulis pada .env privat dengan salinan sebelumnya berizin 0600 di storage/app/academy-env-before-<timestamp>; APP_KEY/database tidak diubah. Cache konfigurasi aplikasi berjalan dipertahankan sampai deploy. Marker academy-enabled tersedia agar rilis berikut menyalin aset ke kedua folder. Tidak menjalankan migrasi atau demo seeder produksi. PR #8 menunggu CI dan merge pengguna sesuai aturan repository; belum ada aktivasi kode Academy.
+
+## Aktivasi setelah pengguna memerintahkan merge
+
+PR #8 di-merge atas instruksi eksplisit pengguna pada commit 431cb5c. CI PR PHP 8.3/8.4 hijau (528 Pest/3340 assertions dan 18 Vitest). Run deploy 43390640219 lulus tes/build/transfer/migrasi/seed izin, lalu gagal pada AcademyDefaultsSeeder karena ReleaseBuilder hanya menyalin PHP dari database dan melewatkan JSON bawaan. Maintenance dipertahankan oleh workflow sesuai desain.
+
+Pemulihan terarah: JSON yang identik dengan commit rilis disalin ke database/data privat, AcademyDefaultsSeeder dijalankan sukses, optimize/up sukses dan active-release dicatat. Tidak rollback/reset/seed demo. Semua migrasi baru sudah diterapkan. Kedua domain kembali melayani HTTPS; Academy root menuju /academy/start dan Team /login merespons 200. Workflow historis tetap merah; pemulihan dilakukan melalui SSH, bukan klaim workflow sukses.
+
+Backup pra-migrasi berhasil melalui mysqldump shell ke storage/app/before-academy-431cb5c.sql berizin privat. Perintah backup aplikasi gagal karena proc_open tidak tersedia; kredensial opsi sementara untuk dump langsung sudah dihapus. Jadwal backup/cron tidak diaktifkan.
+
+Perbaikan permanen ReleaseBuilder mengizinkan tepat database/data/academy-defaults.json, tetap menolak backup SQL/JSON lain; regression test paket ditambah. Sepuluh test deployment/30 assertions, Pint dan PHPStan lulus lokal.
