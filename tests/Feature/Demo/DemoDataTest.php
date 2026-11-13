@@ -32,6 +32,8 @@ beforeEach(function () {
 it('data contoh punya snapshot Juni tetap dan mengikuti alur bisnis nyata', function () {
     $this->seed(DemoUsersSeeder::class);
     $before = now()->toIso8601String();
+    // Faker's destructor reseeds MT; collect objects left by previous tests first.
+    gc_collect_cycles();
     mt_srand(99);
     $nextRandom = mt_rand();
     mt_srand(99);
