@@ -6,7 +6,10 @@ use App\Models\AcademyPackage;
 use App\Models\AcademyRequest;
 use App\Models\User;
 use App\Services\Academy\AcademyProspectContact;
+use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(fn () => URL::forceRootUrl('https://'.config('academy.host')));
 
 it('membuat draf penawaran personal dengan nomor Indonesia dan nominal penuh', function (string $phone) {
     $owner = User::factory()->withRole('owner')->create();
