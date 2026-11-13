@@ -24,15 +24,23 @@ class HomeController extends Controller
         'reservation.view' => 'reservations.schedule',
         'settings.operational' => 'club-settings.show',
         'coach-session.view-own' => 'coach-sessions.index',
+        'inventory.view' => 'inventory.index',
+        'academy.access' => 'academy.index',
         'activity-log.view' => 'activity-log.index',
     ];
 
     public function __invoke(Request $request): RedirectResponse
     {
         $user = $request->user();
+        if (! $user) {
+            return redirect()->route($request->getHost() === config('academy.host') ? 'academy.start' : 'login');
+        }
+        if ($request->getHost() === config('academy.host') && $user->can('academy.access')) {
+            return redirect()->route('academy.index');
+        }
 
         foreach (self::LANDING as $permission => $route) {
-            if ($user?->can($permission) && Route::has($route)) {
+            if ($user->can($permission) && Route::has($route)) {
                 return redirect()->route($route);
             }
         }

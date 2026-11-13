@@ -19,7 +19,7 @@ it('membuat semua permission dari katalog lengkap dengan grup & label', function
         ->and($p->label)->toBe('Buat reservasi');
 });
 
-it('membuat 5 peran sistem dengan label Indonesia', function () {
+it('membuat 6 peran sistem dengan label Indonesia', function () {
     $roles = Role::query()->where('is_system', true)->pluck('label', 'name')->all();
 
     expect($roles)->toEqual([
@@ -28,6 +28,7 @@ it('membuat 5 peran sistem dengan label Indonesia', function () {
         'cashier' => 'Kasir',
         'investor' => 'Investor',
         'coach' => 'Coach',
+        'student' => 'Murid Academy',
     ]);
 });
 
@@ -64,7 +65,7 @@ it('seeder idempoten dan tidak menimpa kustomisasi Owner', function () {
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 
     expect(Permission::query()->count())->toBe(count(Permissions::CATALOG))
-        ->and(Role::query()->where('is_system', true)->count())->toBe(5)
+        ->and(Role::query()->where('is_system', true)->count())->toBe(6)
         ->and($cashier->fresh()?->hasPermissionTo('member.renew'))->toBeFalse();
 });
 

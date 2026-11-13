@@ -14,10 +14,27 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { navigation } from '@/lib/navigation';
+import { academyNavigation } from '@/lib/academyNavigation';
+import { index as academyIndex } from '@/routes/academy';
 import { home } from '@/routes';
 
 const page = usePage();
 const roleLabel = computed(() => page.props.auth.role?.label);
+const isAcademy = computed(() => page.props.portals.isAcademy);
+const groups = computed(() =>
+    isAcademy.value
+        ? academyNavigation(
+              page.props.auth.permissions.some((p) =>
+                  ['academy.view', 'academy.manage', 'academy.teach'].includes(
+                      p,
+                  ),
+              ),
+          )
+        : navigation,
+);
+const canSwitch = computed(() =>
+    page.props.auth.permissions.includes('academy.access'),
+);
 </script>
 
 <template>
@@ -30,7 +47,7 @@ const roleLabel = computed(() => page.props.auth.role?.label);
                         as-child
                         class="hover:bg-transparent"
                     >
-                        <Link :href="home()">
+                        <Link :href="isAcademy ? academyIndex() : home()">
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>
@@ -46,10 +63,25 @@ const roleLabel = computed(() => page.props.auth.role?.label);
         </SidebarHeader>
 
         <SidebarContent class="pt-2">
-            <NavMain :groups="navigation" />
+            <NavMain :groups="groups" />
         </SidebarContent>
 
         <SidebarFooter>
+            <a
+                v-if="canSwitch"
+                :href="
+                    isAcademy
+                        ? page.props.portals.team
+                        : page.props.portals.academy
+                "
+                class="mx-2 rounded-lg border border-sidebar-border px-3 py-2 text-xs font-semibold text-sidebar-foreground transition-colors group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent"
+            >
+                {{
+                    isAcademy
+                        ? 'Buka El Oasis Team ↗'
+                        : 'Buka El Oasis Academy ↗'
+                }}
+            </a>
             <NavUser />
         </SidebarFooter>
     </Sidebar>

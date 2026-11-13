@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
+const page = usePage();
 </script>
 
 <template>
@@ -13,7 +15,11 @@ import AppLogoIcon from '@/components/AppLogoIcon.vue';
             EL OASIS
         </span>
         <span class="truncate text-[9.5px] tracking-[0.25em] text-white/65">
-            PADEL · MANAJEMEN
+            {{
+                page.props.portals?.isAcademy
+                    ? 'PADEL · ACADEMY'
+                    : 'PADEL · MANAJEMEN'
+            }}
         </span>
     </div>
 </template>

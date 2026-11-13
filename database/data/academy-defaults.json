@@ -1,0 +1,341 @@
+[
+  {
+    "coll": "config",
+    "data": {
+      "id": "main",
+      "tagline": "Latihan terarah, progres terlihat, punya teman bermain.",
+      "address": "Jl. Kuantan 7, Pekanbaru",
+      "instagram": "@eloasis.pku",
+      "whatsapp": "",
+      "cycleWeeks": 8,
+      "sessionsPerWeek": 2,
+      "sessionMinutes": 90,
+      "classCapacity": 4,
+      "izinCutoffHours": 12,
+      "draftPolicy": true,
+      "policy": [
+        "Izin paling lambat 12 jam sebelum sesi. Sesi yang diizinkan tepat waktu menjadi jatah sesi pengganti.",
+        "Sesi pengganti dipakai di kelas lain yang masih punya slot, dalam siklus yang sama.",
+        "Tidak hadir tanpa izin dihitung sesi terpakai.",
+        "Video latihan hanya direkam dan dibagikan dengan persetujuan peserta."
+      ],
+      "rubric": {
+        "control": {
+          "a1": "Bola sering keluar atau menyangkut di net",
+          "a3": "Separuh bola masuk ke area sasaran saat tempo pelan",
+          "a5": "Arah dan kedalaman terjaga saat tempo cepat"
+        },
+        "serve": {
+          "a1": "Servis belum konsisten masuk",
+          "a3": "Servis masuk konsisten, return masih aman ke tengah",
+          "a5": "Servis dan return ditempatkan sesuai rencana"
+        },
+        "glass": {
+          "a1": "Bola setelah kaca sering terlewat",
+          "a3": "Bisa mengembalikan bola back-glass tempo pelan",
+          "a5": "Membaca pantulan lebih awal dan membalas dengan arah"
+        },
+        "positioning": {
+          "a1": "Belum tahu kapan maju dan mundur",
+          "a3": "Tahu posisi dasar, sering terlambat bergerak",
+          "a5": "Bergerak bersama pasangan dan menguasai net"
+        },
+        "decisions": {
+          "a1": "Memukul keras di hampir semua situasi",
+          "a3": "Mulai memilih pukulan aman saat tertekan",
+          "a5": "Memilih lob, bola aman, atau serangan sesuai situasi"
+        },
+        "teamwork": {
+          "a1": "Jarang berkomunikasi saat bermain",
+          "a3": "Berbagi area dengan jelas di bola mudah",
+          "a5": "Komunikasi aktif dan menutup area pasangan"
+        }
+      }
+    }
+  },
+  {
+    "coll": "programs",
+    "data": {
+      "id": "start",
+      "order": 1,
+      "name": "Start Padel",
+      "audience": "Pemula, termasuk yang belum pernah bermain",
+      "status": "aktif",
+      "focus": "Pegangan raket, pukulan dasar, servis, aturan, posisi, pengenalan kaca",
+      "promotion": {
+        "minAvg": 3,
+        "minEach": 2,
+        "nextId": "play"
+      },
+      "curriculum": [
+        {
+          "theme": "Kenalan lapangan dan penilaian awal",
+          "tech": "Pegangan continental dan posisi siap",
+          "drill": "Rally pendek berpasangan 20 bola",
+          "game": "Rally mini di setengah lapangan"
+        },
+        {
+          "theme": "Forehand dan backhand dasar",
+          "tech": "Ayunan pendek dari samping badan",
+          "drill": "10 bola ke area sasaran tiap sisi",
+          "game": "Rally menyeberang tanpa smash"
+        },
+        {
+          "theme": "Servis dan aturan main",
+          "tech": "Servis bawah dan aturan pantul",
+          "drill": "10 servis ke kotak kanan dan kiri",
+          "game": "Main dengan skor resmi, satu game"
+        },
+        {
+          "theme": "Pengenalan kaca dan evaluasi tengah",
+          "tech": "Membiarkan bola memantul dari kaca belakang",
+          "drill": "Lempar-pantul lalu kembalikan, 10 bola",
+          "game": "Poin dimulai dari bola kaca belakang"
+        },
+        {
+          "theme": "Volley dasar",
+          "tech": "Volley tanpa ayunan di dekat net",
+          "drill": "Volley berpasangan 20 bola",
+          "game": "Satu tim wajib di net"
+        },
+        {
+          "theme": "Lob untuk bertahan",
+          "tech": "Lob dari baseline",
+          "drill": "10 lob melewati pemain net",
+          "game": "Tim belakang wajib lob saat tertekan"
+        },
+        {
+          "theme": "Posisi berdua",
+          "tech": "Bergerak sejajar dengan pasangan",
+          "drill": "Rally empat orang dengan aba-aba",
+          "game": "Main satu set pendek"
+        },
+        {
+          "theme": "Tes akhir dan pertandingan internal",
+          "tech": "Ulang tes penilaian awal",
+          "drill": "Tes tujuh pukulan",
+          "game": "Pertandingan internal"
+        }
+      ]
+    }
+  },
+  {
+    "coll": "programs",
+    "data": {
+      "id": "play",
+      "order": 2,
+      "name": "Play Better",
+      "audience": "Sudah bisa bermain, tetapi belum konsisten",
+      "status": "aktif",
+      "focus": "Kontrol bola, penggunaan kaca, volley, lob, posisi dan kerja sama pasangan",
+      "promotion": {
+        "minAvg": 3.5,
+        "minEach": 3,
+        "nextId": "ready"
+      },
+      "curriculum": [
+        {
+          "theme": "Penilaian awal dan pola rally",
+          "tech": "Kedalaman bola groundstroke",
+          "drill": "10 bola ke sepertiga belakang",
+          "game": "Rally dalam, poin berakhir kalau bola pendek"
+        },
+        {
+          "theme": "Volley yang menekan",
+          "tech": "Volley ke kaki lawan",
+          "drill": "12 volley ke area sasaran",
+          "game": "Poin dimulai dari posisi net"
+        },
+        {
+          "theme": "Bola dari kaca belakang",
+          "tech": "Back-glass satu pantulan",
+          "drill": "Umpan coach 10 bola kaca",
+          "game": "Kembalikan lewat tengah setelah kaca"
+        },
+        {
+          "theme": "Evaluasi tengah dan lob",
+          "tech": "Lob untuk merebut posisi depan",
+          "drill": "10 lob sudut lalu maju",
+          "game": "Lob lalu rebut net bersama pasangan"
+        },
+        {
+          "theme": "Kaca samping",
+          "tech": "Membaca sudut kaca samping",
+          "drill": "Umpan double-wall 10 bola",
+          "game": "Poin dengan bola sudut"
+        },
+        {
+          "theme": "Bandeja",
+          "tech": "Bandeja untuk menjaga posisi net",
+          "drill": "10 bandeja ke sudut belakang",
+          "game": "Tahan posisi net setelah lob lawan"
+        },
+        {
+          "theme": "Komunikasi pasangan",
+          "tech": "Aba-aba dan pembagian bola tengah",
+          "drill": "Rally tiga lawan satu",
+          "game": "Bola tengah harus disebut sebelum dipukul"
+        },
+        {
+          "theme": "Tes akhir dan pertandingan internal",
+          "tech": "Ulang tes penilaian awal",
+          "drill": "Tes tujuh pukulan",
+          "game": "Pertandingan internal"
+        }
+      ]
+    }
+  },
+  {
+    "coll": "programs",
+    "data": {
+      "id": "ready",
+      "order": 3,
+      "name": "Match Ready",
+      "audience": "Pemain yang ingin mulai berkompetisi",
+      "status": "aktif",
+      "focus": "Taktik, pengambilan keputusan, pola serangan, komunikasi, simulasi pertandingan",
+      "promotion": {
+        "minAvg": 4,
+        "minEach": 3.5,
+        "nextId": null
+      },
+      "curriculum": [
+        {
+          "theme": "Penilaian awal dan pembacaan lawan",
+          "tech": "Mencari sisi lemah lawan",
+          "drill": "Target 3 pola servis",
+          "game": "Set pendek dengan catatan statistik"
+        },
+        {
+          "theme": "Pola serangan dari net",
+          "tech": "Vibora dan bandeja pengarah",
+          "drill": "12 bola ke sudut kaca samping",
+          "game": "Tim net wajib membangun tiga pukulan"
+        },
+        {
+          "theme": "Bertahan lalu berbalik",
+          "tech": "Chiquita dan lob balik",
+          "drill": "Transisi belakang ke depan 10 ulangan",
+          "game": "Mulai dari tertekan, rebut net"
+        },
+        {
+          "theme": "Evaluasi tengah dan keputusan",
+          "tech": "Memilih pukulan pada skor penting",
+          "drill": "Skenario 30-30 dan deuce",
+          "game": "Mulai dari skor 4-4"
+        },
+        {
+          "theme": "Servis dan pukulan ketiga",
+          "tech": "Pola servis lalu volley pertama",
+          "drill": "10 pola servis ke volley",
+          "game": "Poin hanya sah setelah pukulan ketiga"
+        },
+        {
+          "theme": "Bola atas",
+          "tech": "Smash keluar lapangan dan smash aman",
+          "drill": "Umpan lob 12 bola",
+          "game": "Lawan wajib lob di poin genap"
+        },
+        {
+          "theme": "Mental dan rutinitas antarpoin",
+          "tech": "Rutinitas 20 detik dan komunikasi",
+          "drill": "Simulasi poin penting",
+          "game": "Pertandingan penuh dengan pengawas skor"
+        },
+        {
+          "theme": "Tes akhir dan pertandingan internal",
+          "tech": "Ulang tes penilaian awal",
+          "drill": "Tes tujuh pukulan",
+          "game": "Pertandingan internal dan rekomendasi seleksi tim"
+        }
+      ]
+    }
+  },
+  {
+    "coll": "programs",
+    "data": {
+      "id": "kids",
+      "order": 4,
+      "name": "Kids & Teens Academy",
+      "audience": "Anak dan remaja, kelas sesuai usia",
+      "status": "segera",
+      "focus": "Dibuka setelah program dewasa stabil, dengan kelas dan metode latihan sesuai usia",
+      "promotion": {
+        "minAvg": 3.5,
+        "minEach": 3,
+        "nextId": null
+      },
+      "curriculum": []
+    }
+  },
+  {
+    "coll": "packages",
+    "data": {
+      "id": "pkg-assess",
+      "name": "Penilaian Awal",
+      "programId": null,
+      "kind": "Asesmen",
+      "sessions": 1,
+      "makeupQuota": 0,
+      "price": null,
+      "active": true,
+      "desc": "Sesi penilaian untuk menentukan kelas yang pas."
+    }
+  },
+  {
+    "coll": "packages",
+    "data": {
+      "id": "pkg-start",
+      "name": "Start Padel 8 Minggu",
+      "programId": "start",
+      "kind": "Siklus",
+      "sessions": 16,
+      "makeupQuota": 2,
+      "price": null,
+      "active": true,
+      "desc": "2 kali seminggu, 90 menit, 4 peserta per coach."
+    }
+  },
+  {
+    "coll": "packages",
+    "data": {
+      "id": "pkg-play",
+      "name": "Play Better 8 Minggu",
+      "programId": "play",
+      "kind": "Siklus",
+      "sessions": 16,
+      "makeupQuota": 2,
+      "price": null,
+      "active": true,
+      "desc": "2 kali seminggu, 90 menit, 4 peserta per coach."
+    }
+  },
+  {
+    "coll": "packages",
+    "data": {
+      "id": "pkg-ready",
+      "name": "Match Ready 8 Minggu",
+      "programId": "ready",
+      "kind": "Siklus",
+      "sessions": 16,
+      "makeupQuota": 2,
+      "price": null,
+      "active": true,
+      "desc": "2 kali seminggu, 90 menit, 4 peserta per coach."
+    }
+  },
+  {
+    "coll": "packages",
+    "data": {
+      "id": "pkg-private",
+      "name": "Private Coaching 4 Sesi",
+      "programId": null,
+      "kind": "Private",
+      "sessions": 4,
+      "makeupQuota": 1,
+      "price": null,
+      "active": true,
+      "desc": "Sesi pribadi dengan coach untuk fokus yang spesifik."
+    }
+  }
+]

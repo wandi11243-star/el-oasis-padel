@@ -97,3 +97,6 @@ Progres berikutnya: Terminal/CLI 8.4.27, ekstensi dan memori 256M terkonfirmasi;
 - [x] **F6-06** Bil cetak/PDF: pilihan gabung atau pisah, data tersimpan dari server, izin reservation.view, tombol dari detail booking. Pembayaran tetap terpisah. Implementasi lokal selesai; tes sistem tidak diulang atas permintaan pengguna, belum diklaim lolos ulang/di-deploy.
 
 - [x] **F6-07** Dialog booking tengah, input jam selesai dan durasi saling menyesuaikan, durasi lebih dari 4 jam sampai jam tutup.
+
+- [x] **F6-08** Inventaris umum: master barang/kategori/satuan/lokasi, tersedia/rusak, stok minimum, pergerakan, audit dan izin server; preview lokal dan validasi selesai.
+- [x] **F6-09** Academy seluruh alur prototype dengan tema Team, identitas/sesi bersama, portal/calon, kelas/blokir Team, paket/absensi/makeup/evaluasi/rating/turnamen dan posting pembayaran. Implementasi dan preview lokal selesai; aktivasi produksi menunggu review/konfigurasi subdomain. 124 Pest terkait, statis/build dan browser lokal lulus, bukan deploy produksi.

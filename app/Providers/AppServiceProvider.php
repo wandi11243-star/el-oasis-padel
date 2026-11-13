@@ -4,6 +4,18 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\AcademyAssessment;
+use App\Models\AcademyAttendance;
+use App\Models\AcademyClass;
+use App\Models\AcademyEnrollment;
+use App\Models\AcademyMatch;
+use App\Models\AcademyPackage;
+use App\Models\AcademyProgram;
+use App\Models\AcademyRequest;
+use App\Models\AcademySession;
+use App\Models\AcademySetting;
+use App\Models\AcademyStudent;
+use App\Models\AcademyTournament;
 use App\Models\ClubEvent;
 use App\Models\Coach;
 use App\Models\CoachSession;
@@ -12,6 +24,7 @@ use App\Models\CourtBlock;
 use App\Models\Customer;
 use App\Models\Employee;
 use App\Models\Holiday;
+use App\Models\InventoryItem;
 use App\Models\LegacyImportRun;
 use App\Models\Member;
 use App\Models\MembershipPeriod;
@@ -70,6 +83,19 @@ class AppServiceProvider extends ServiceProvider
         // payments.payable_type, activity_log.subject_type, model_has_roles.model_type).
         // Model baru yang dicatat activity log / diposting ke keuangan WAJIB didaftarkan.
         Relation::enforceMorphMap([
+            'academy_setting' => AcademySetting::class,
+            'academy_program' => AcademyProgram::class,
+            'academy_package' => AcademyPackage::class,
+            'academy_student' => AcademyStudent::class,
+            'academy_class' => AcademyClass::class,
+            'academy_session' => AcademySession::class,
+            'academy_enrollment' => AcademyEnrollment::class,
+            'academy_attendance' => AcademyAttendance::class,
+            'academy_assessment' => AcademyAssessment::class,
+            'academy_tournament' => AcademyTournament::class,
+            'academy_match' => AcademyMatch::class,
+            'academy_request' => AcademyRequest::class,
+            'inventory_item' => InventoryItem::class,
             'user' => User::class,
             'role' => Role::class,
             'permission' => Permission::class,

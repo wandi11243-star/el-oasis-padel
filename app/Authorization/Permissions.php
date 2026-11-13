@@ -24,6 +24,8 @@ final class Permissions
         'dashboard' => 'Dashboard',
         'reservation' => 'Reservasi',
         'customer' => 'Pelanggan',
+        'inventory' => 'Inventaris',
+        'academy' => 'Academy',
         'coach' => 'Coach',
         'event' => 'Event & Turnamen',
         'partnership' => 'Promo & Partner',
@@ -49,6 +51,17 @@ final class Permissions
         'reservation.update' => ['reservation', 'Ubah reservasi & catat pembayaran'],
         'reservation.cancel' => ['reservation', 'Batalkan reservasi'],
         'reservation.delete' => ['reservation', 'Hapus reservasi permanen'],
+
+        'academy.access' => ['academy', 'Masuk ke website Academy'],
+        'academy.view' => ['academy', 'Lihat operasional Academy'],
+        'academy.manage' => ['academy', 'Kelola program, kelas, murid, paket, dan turnamen'],
+        'academy.teach' => ['academy', 'Absensi dan evaluasi kelas yang diajar'],
+        'academy.finance' => ['academy', 'Catat pembayaran paket Academy'],
+        'academy.portal' => ['academy', 'Portal murid untuk profil sendiri'],
+
+        'inventory.view' => ['inventory', 'Lihat stok dan riwayat inventaris'],
+        'inventory.manage' => ['inventory', 'Kelola data barang inventaris'],
+        'inventory.move' => ['inventory', 'Catat pergerakan inventaris'],
 
         'customer.view' => ['customer', 'Lihat pelanggan'],
         'customer.manage' => ['customer', 'Kelola pelanggan'],
@@ -104,6 +117,7 @@ final class Permissions
         'manager' => ['Manager', 'Club manager — semua operasional & keuangan'],
         'cashier' => ['Kasir', 'Admin / front desk — reservasi, pelanggan, member, pendapatan F&B'],
         'investor' => ['Investor', 'Pemegang saham — lihat dashboard & laporan (read-only)'],
+        'student' => ['Murid Academy', 'Murid - portal Academy milik sendiri'],
         'coach' => ['Coach', 'Pelatih — jadwal & sesi milik sendiri'],
     ];
 
@@ -119,6 +133,7 @@ final class Permissions
         return match ($role) {
             'owner' => $all,
             'manager' => array_values(array_diff($all, [
+                'academy.portal',
                 'coach-session.view-own',
                 'coach-session.complete-own',
                 'settings.investment',
@@ -126,12 +141,18 @@ final class Permissions
                 'user.manage',
                 'role.manage',
             ])),
+            'student' => ['academy.access', 'academy.portal'],
             'cashier' => [
+                'academy.access',
+                'academy.view',
+                'academy.finance',
                 'dashboard.view',
                 'reservation.view',
                 'reservation.create',
                 'reservation.update',
                 'reservation.cancel',
+                'inventory.view',
+                'inventory.move',
                 'customer.view',
                 'customer.manage',
                 'coach.view',
@@ -144,6 +165,7 @@ final class Permissions
                 'income.create-basic',
             ],
             'investor' => [
+                'academy.access',
                 'dashboard.view',
                 'dashboard.view-financials',
                 'event.view',
@@ -154,6 +176,8 @@ final class Permissions
                 'report.export',
             ],
             'coach' => [
+                'academy.access',
+                'academy.teach',
                 'coach-session.view-own',
                 'coach-session.complete-own',
             ],

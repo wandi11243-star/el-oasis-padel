@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AcademyController;
+use App\Http\Controllers\AcademyPublicController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Coaching\CoachController;
 use App\Http\Controllers\Coaching\CoachSessionController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\Events\ClubEventController;
 use App\Http\Controllers\Events\PartnershipController;
 use App\Http\Controllers\Finance\TransactionController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\Members\MemberController;
 use App\Http\Controllers\Notifications\NotificationController;
 use App\Http\Controllers\Reports\ReportController;
@@ -26,12 +29,23 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
-| Semua halaman butuh login (aplikasi internal, registrasi publik dimatikan).
+| Operasional memerlukan login; pengajuan calon murid Academy bersifat publik.
+| Registrasi akun publik tetap dimatikan.
 | Setiap route WAJIB punya middleware `can:<permission>` (docs/02, ADR-014).
 */
 
+Route::get('academy/start', [AcademyPublicController::class, 'index'])->name('academy.start');
+Route::post('academy/apply', [AcademyPublicController::class, 'store'])->middleware('throttle:5,1')->name('academy.apply');
+Route::get('/', HomeController::class)->name('home');
+
+Route::middleware(['auth', 'can:academy.access'])->prefix('academy')->name('academy.')->group(function () {
+    Route::get('/', [AcademyController::class, 'index'])->name('index');
+    Route::post('actions/{operation}', [AcademyController::class, 'action'])->middleware('throttle:60,1')->name('action');
+    Route::post('{resource}', [AcademyController::class, 'store'])->middleware('can:academy.manage')->name('store');
+    Route::put('{resource}/{record}', [AcademyController::class, 'update'])->whereNumber('record')->middleware('can:academy.manage')->name('update');
+});
+
 Route::middleware(['auth'])->group(function () {
-    Route::get('/', HomeController::class)->name('home');
 
     Route::get('dashboard', DashboardController::class)
         ->middleware('can:dashboard.view')
@@ -54,6 +68,11 @@ Route::middleware(['auth'])->group(function () {
         Route::post('{reservation}/cancel', [ReservationController::class, 'cancel'])->middleware('can:reservation.cancel')->name('cancel');
         Route::delete('{reservation}', [ReservationController::class, 'destroy'])->middleware('can:reservation.delete')->name('destroy');
     });
+
+    Route::get('inventory', [InventoryController::class, 'index'])->middleware('can:inventory.view')->name('inventory.index');
+    Route::post('inventory', [InventoryController::class, 'store'])->middleware('can:inventory.manage')->name('inventory.store');
+    Route::put('inventory/{item}', [InventoryController::class, 'update'])->middleware('can:inventory.manage')->name('inventory.update');
+    Route::post('inventory/{item}/movements', [InventoryController::class, 'movement'])->middleware('can:inventory.move')->name('inventory.movement');
 
     // M3 — Pelanggan
     Route::get('customers/search', CustomerSearchController::class)

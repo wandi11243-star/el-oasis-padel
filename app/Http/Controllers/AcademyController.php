@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\Academy\AcademyCompetition;
+use App\Actions\Academy\AcademyOperations;
+use App\Actions\Academy\SaveAcademyCatalog;
+use App\Models\AcademyClass;
+use App\Models\User;
+use App\Services\Academy\AcademyWorkspace;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class AcademyController extends Controller
+{
+    public function index(Request $request, AcademyWorkspace $workspace): Response
+    {
+        Gate::authorize('viewAny', AcademyClass::class);
+        /** @var User $by */
+        $by = $request->user();
+
+        return Inertia::render('academy/Index', $workspace->for($by));
+    }
+
+    public function store(Request $request, string $resource, SaveAcademyCatalog $save): RedirectResponse
+    {
+        /** @var User $by */
+        $by = $request->user();
+        $save->handle($resource, $request->all(), $by);
+
+        return $this->saved();
+    }
+
+    public function update(Request $request, string $resource, int $record, SaveAcademyCatalog $save): RedirectResponse
+    {
+        /** @var User $by */
+        $by = $request->user();
+        $save->handle($resource, $request->all(), $by, $record);
+
+        return $this->saved();
+    }
+
+    public function action(Request $request, string $operation, AcademyOperations $operations, AcademyCompetition $competition): RedirectResponse
+    {
+        /** @var User $by */
+        $by = $request->user();
+        if (in_array($operation, ['join-tournament', 'start-tournament', 'next-round', 'finish-tournament', 'match'], true)) {
+            $competition->handle($operation, $request->all(), $by);
+        } else {
+            $operations->handle($operation, $request->all(), $by);
+        }
+
+        return $this->saved();
+    }
+
+    private function saved(): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Data Academy tersimpan.']);
+
+        return back();
+    }
+}
