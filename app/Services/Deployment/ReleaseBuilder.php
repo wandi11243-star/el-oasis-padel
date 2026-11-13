@@ -97,7 +97,7 @@ PHP;
             }
             if ($entry->isDir()) {
                 $this->copy($entry->getPathname(), $destination.'/'.$name, $path);
-            } elseif (! str_starts_with($path, 'database/') || str_ends_with($name, '.php')) {
+            } elseif (! str_starts_with($path, 'database/') || str_ends_with($name, '.php') || $path === 'database/data/academy-defaults.json') {
                 $this->file($entry->getPathname(), $destination.'/'.$name);
             }
         }
