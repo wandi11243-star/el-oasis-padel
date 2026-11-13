@@ -45,3 +45,9 @@ Marker di luar Git/artifact. Skrip aktivasi memverifikasi path, menyalin aset pu
 6. Buat kelas uji yang disetujui, cek blokir Team, lalu batalkan dari Academy. Jangan menjalankan demo seeder di produksi.
 
 DNS/SSL/folder Academy produksi belum diperiksa/diubah. Uji browser lintas subdomain produksi dilakukan setelah konfigurasi sebenarnya tersedia. Cron yang ditunda tetap tidak diaktifkan.
+
+## Persiapan aktivasi 13 November 2026
+
+Pengguna meminta publikasi ke Rumahweb. SSH terverifikasi dan hosting aktif pada main eff059f. Subdomain Academy berhasil dibuat melalui cPanel UAPI beserta document root yang direncanakan. A record lokal cPanel mengarah ke 103.247.10.150; penyebaran nameserver Rumahweb masih berlangsung saat persiapan. AutoSSL sudah diminta, sertifikat HTTPS belum diklaim terbit.
+
+Konfigurasi Academy/sesi bersama ditulis pada .env privat dengan salinan sebelumnya berizin 0600 di storage/app/academy-env-before-<timestamp>; APP_KEY/database tidak diubah. Cache konfigurasi aplikasi berjalan dipertahankan sampai deploy. Marker academy-enabled tersedia agar rilis berikut menyalin aset ke kedua folder. Tidak menjalankan migrasi atau demo seeder produksi. PR #8 menunggu CI dan merge pengguna sesuai aturan repository; belum ada aktivasi kode Academy.
