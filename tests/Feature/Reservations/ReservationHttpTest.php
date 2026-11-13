@@ -154,3 +154,22 @@ it('pencarian pelanggan by nama & no. HP', function () {
     $this->actingAs($this->cashier)->getJson(route('customers.search', ['q' => '0822']))
         ->assertJsonCount(1)->assertJsonPath('0.name', 'Andi');
 });
+
+it('menerima quote dan booking lebih dari empat jam hingga jam tutup', function () {
+    $payload = bookingPayload(['start_hour' => 17, 'duration_hours' => 6]);
+    $this->actingAs($this->cashier)->getJson(route('reservations.quote', $payload))
+        ->assertOk()->assertJson(['has_conflict' => false]);
+    $this->post(route('reservations.store'), $payload)->assertSessionHasNoErrors();
+    $booking = Reservation::query()->sole();
+    expect($booking->duration_hours)->toBe(6)
+        ->and($booking->slots()->count())->toBe(6);
+    $this->put(route('reservations.update', $booking), bookingPayload(['start_hour' => 16, 'duration_hours' => 7]))
+        ->assertSessionHasNoErrors();
+    expect($booking->fresh()->duration_hours)->toBe(7);
+});
+
+it('menolak booking panjang yang melewati jam tutup', function () {
+    $this->actingAs($this->cashier)->post(route('reservations.store'), bookingPayload(['start_hour' => 18, 'duration_hours' => 6]))
+        ->assertSessionHasErrors('duration_hours');
+    expect(Reservation::query()->count())->toBe(0);
+});

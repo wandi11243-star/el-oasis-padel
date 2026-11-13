@@ -95,3 +95,5 @@ Progres berikutnya: Terminal/CLI 8.4.27, ekstensi dan memori 256M terkonfirmasi;
 - [x] **F6-05** Coaching opsional pada setiap booking: harga coach per peserta per sesi, fee per jam, pembayaran lapangan/raket terpisah, snapshot historis, satu booking + satu sesi aktif, bentrok coach, siklus pembatalan dan booking berulang. Migration additive/factory, Action/Service, permission, quote server, Vue, Pest dan smoke demo lokal selesai. Belum di-merge/deploy; branch bergantung F6-04/PR #5.
 
 - [x] **F6-06** Bil cetak/PDF: pilihan gabung atau pisah, data tersimpan dari server, izin reservation.view, tombol dari detail booking. Pembayaran tetap terpisah. Implementasi lokal selesai; tes sistem tidak diulang atas permintaan pengguna, belum diklaim lolos ulang/di-deploy.
+
+- [x] **F6-07** Dialog booking tengah, input jam selesai dan durasi saling menyesuaikan, durasi lebih dari 4 jam sampai jam tutup.

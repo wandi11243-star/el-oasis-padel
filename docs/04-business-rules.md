@@ -14,7 +14,7 @@ Setiap aturan punya ID (`BR-xx`) agar bisa dirujuk dari task dan test. Rumus dia
 
 ## Ketersediaan — `AvailabilityService`
 
-- **BR-10 Jam operasional.** `open_hour ≤ start_hour` dan `start_hour + duration ≤ close_hour`. Pesan: "Melebihi jam tutup (23:00)".
+- **BR-10 Jam operasional.** Durasi integer minimal 1 jam, boleh lebih dari 4 jam hingga jam tutup. Dialog booking di tengah; jam selesai dan durasi saling menyesuaikan dengan payload start_hour/duration_hours. `open_hour ≤ start_hour` dan `start_hour + duration ≤ close_hour`. Pesan: "Melebihi jam tutup (23:00)".
 - **BR-11 Bentrok lapangan.** Bentrok jika ada reservasi lain (status ≠ cancelled, id ≠ yang sedang diedit) di tanggal & lapangan sama dengan `start < r.start + r.dur && r.start < start + dur`. Juga bentrok dengan `court_blocks` **[BARU]**.
 - **BR-11a Blokir lapangan.** Blokir baru ditolak bila bertumpuk dengan booking aktif atau blokir lain pada tanggal dan lapangan sama (disetujui pengguna 2026-11-11). Jam mulai inklusif, jam selesai eksklusif; blokir yang hanya bersambung diperbolehkan. Jam bilangan bulat 0–24, mulai < selesai, dan alasan wajib. Reservasi batal tidak menghalangi blokir. Mutasi blokir membutuhkan `settings.operational` dan tercatat di log aktivitas.
 - **BR-12 Kunci DB [BARU].** Simpan reservasi di `DB::transaction`: hapus slot lama → insert `reservation_slots` per jam. Pelanggaran UNIQUE ditangkap (`UniqueConstraintViolationException`) → error validasi "Jadwal bentrok — pilih jam/lapangan lain".
