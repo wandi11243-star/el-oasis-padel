@@ -128,3 +128,5 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 
 
 - [x] **F6-22 revisi review operasional (lokal):** alokasi/blokir event atomik dan sinkron Team/Academy, keuangan event berdasarkan transaksi aktual dengan rekonsiliasi legacy eksplisit, hapus scheduler operasional dan ekspor sinkron, inbox permintaan berfilter/riwayat, konfirmasi kontak wali bersama, batch query dan payload Academy per bagian, satu navigasi Pelanggan & Member serta arahkan sesi coach baru ke booking per peserta/sesi. Migrasi baru hanya demo/test; belum diterapkan ke produksi.
+
+- [x] **F6-23 laporan fitur dan pensiun prototype:** buat laporan-fitur-el-oasis.html mengikuti susunan contoh HRIS, gambar demo tertanam, cetak/PDF dan zoom. Hapus dua HTML prototype dari Git sesuai instruksi pengguna; riwayat Git tetap menyimpan versi sebelumnya, importer JSON tidak terpengaruh.

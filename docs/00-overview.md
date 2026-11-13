@@ -2,7 +2,7 @@
 
 ## Latar belakang
 
-El Oasis Padel saat ini memakai prototype `El Oasis Padel - Sistem Monitoring.html`: satu file HTML, data di `localStorage` browser, login PIN untuk 2 peran (Management, Investor). Prototype membuktikan alur bisnisnya, tetapi:
+Sebelum rekonstruksi Laravel, El Oasis Padel memakai prototype `El Oasis Padel - Sistem Monitoring.html`: satu file HTML, data di `localStorage` browser, login PIN untuk 2 peran (Management, Investor). Prototype membuktikan alur bisnisnya, tetapi:
 
 - data hanya ada di satu browser/komputer, rawan hilang;
 - PIN dipakai bersama, tidak ada jejak siapa melakukan apa;

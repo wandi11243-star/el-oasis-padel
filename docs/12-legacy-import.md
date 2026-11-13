@@ -1,6 +1,6 @@
 # 12 — Impor Backup Prototype
 
-F3-06 menyediakan `eloasis:import-legacy` untuk JSON hasil **Download Backup** dari `El Oasis Padel - Sistem Monitoring.html`. File HTML tetap menjadi acuan dan tidak dihapus. File ZIP backup server bukan input importer ini.
+F3-06 menyediakan `eloasis:import-legacy` untuk JSON hasil **Download Backup** dari `El Oasis Padel - Sistem Monitoring.html`. File HTML prototype telah dihapus dari repository atas permintaan pengguna; versi historis dapat diambil dari riwayat Git. Importer tetap membaca backup JSON dan tidak bergantung pada file HTML. File ZIP backup server bukan input importer ini.
 
 Metadata pembayaran Lunas yang hilang memakai tanggal main + metode Lainnya dengan catatan sumber tidak menyimpan metadata tersebut, sesuai keputusan pengguna (ADR-038). Impor nyata tetap memerlukan target kosong yang disiapkan khusus.
 
