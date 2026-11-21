@@ -64,7 +64,7 @@ onBeforeUnmount(() => {
     <Head title="El Oasis Padel — Find Your Oasis | Pekanbaru"
         ><meta
             name="description"
-            content="Tiga lapangan padel premium, Cafe RASA, komunitas dan El Oasis Academy di Jl. Kuantan 7 Pekanbaru."
+            content="Tiga lapangan padel premium, komunitas dan El Oasis Academy di Jl. Kuantan 7 Pekanbaru."
         /><meta v-if="preview" name="robots" content="noindex,nofollow" /><link
             rel="canonical"
             :href="websiteUrl"
@@ -171,7 +171,6 @@ onBeforeUnmount(() => {
                 <div class="navlinks">
                     <a href="#profil">Profil</a>
                     <a href="#lapangan">Lapangan</a>
-                    <a href="#cafe">Cafe RASA</a>
                     <a href="#academy">Academy</a><a href="#event">Event</a>
                     <a href="#merch">Merch</a>
                     <a href="#karir">Karir</a>
@@ -201,7 +200,6 @@ onBeforeUnmount(() => {
             >
                 <a href="#profil">Profil</a>
                 <a href="#lapangan">Lapangan</a>
-                <a href="#cafe">Cafe RASA</a>
                 <a href="#academy">Academy</a><a href="#event">Event</a>
                 <a href="#merch">Merch</a>
                 <a href="#karir">Karir</a>
@@ -226,9 +224,8 @@ onBeforeUnmount(() => {
                 </h1>
                 <p class="lead reveal d2">
                     Tiga lapangan padel premium di jantung Pekanbaru. Tempat
-                    kamu lepas dari kesibukan — main seru, ngopi santai di Cafe
-                    RASA, dan ngumpul bareng komunitas. Sejuk, nyaman, dan bikin
-                    nagih.
+                    kamu lepas dari kesibukan — main seru dan ngumpul bareng
+                    komunitas. Sejuk, nyaman, dan bikin nagih.
                 </p>
                 <div class="hero-cta reveal d3">
                     <a class="btn btn-primary" href="#book" data-book
@@ -240,7 +237,6 @@ onBeforeUnmount(() => {
                 </div>
                 <div class="hero-meta reveal d4">
                     <div><span class="dot"></span> 3 Lapangan Premium</div>
-                    <div><span class="dot"></span> Cafe RASA</div>
                     <div><span class="dot"></span> Jl. Kuantan 7</div>
                     <div><span class="dot"></span> Buka Setiap Hari</div>
                 </div>
@@ -254,9 +250,6 @@ onBeforeUnmount(() => {
                 <div class="grid">
                     <div class="stat reveal">
                         <b>3</b><span>Lapangan Premium</span>
-                    </div>
-                    <div class="stat reveal d1">
-                        <b>1</b><span>Cafe RASA On-site</span>
                     </div>
                     <div class="stat reveal d2">
                         <b>7</b><span>Hari Buka / Minggu</span>
@@ -293,15 +286,14 @@ onBeforeUnmount(() => {
                         </p>
                         <p class="reveal d2">
                             Berlokasi di Jl. Kuantan 7 Pekanbaru, kami hadir
-                            dengan tiga lapangan padel berstandar premium, Cafe
-                            RASA, dan komunitas yang hangat. Dari pemula sampai
+                            dengan tiga lapangan padel berstandar premium dan
+                            komunitas yang hangat. Dari pemula sampai
                             kompetitif, semua punya tempatnya di sini.
                         </p>
                         <div class="pills reveal d3">
                             <span class="pill">Premium Courts</span>
                             <span class="pill">Sejuk &amp; Nyaman</span>
                             <span class="pill">Community-first</span>
-                            <span class="pill">Cafe &amp; Lounge</span>
                             <span class="pill">Escape the Hustle</span>
                         </div>
                     </div>
@@ -363,20 +355,6 @@ onBeforeUnmount(() => {
                         <p>
                             Sirkulasi udara baik dan area teduh bernuansa oasis
                             — nyaman main siang maupun malam.
-                        </p>
-                    </div>
-                    <div class="card reveal d2">
-                        <div class="ic">
-                            <svg viewBox="0 0 24 24">
-                                <path
-                                    d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4zM6 1v3M10 1v3M14 1v3"
-                                />
-                            </svg>
-                        </div>
-                        <h3>Cafe RASA</h3>
-                        <p>
-                            Kopi, makanan, dan minuman segar tepat di pinggir
-                            lapangan. Recharge tanpa harus pergi.
                         </p>
                     </div>
                     <div class="card reveal">
@@ -493,72 +471,6 @@ onBeforeUnmount(() => {
                         >Cek Jadwal &amp; Booking
                         <span class="arrow">→</span></a
                     >
-                </div>
-            </div>
-        </section>
-
-        <!-- ================= CAFE ================= -->
-        <section class="sec cafe" id="cafe">
-            <div class="wrap">
-                <div class="cafe-grid">
-                    <div class="cafe-visual reveal">
-                        <img
-                            src="/website/assets/venue.jpg"
-                            alt="Cafe RASA — El Oasis"
-                        />
-                    </div>
-                    <div class="cafe-copy">
-                        <span class="eyebrow reveal">Cafe RASA</span>
-                        <h2
-                            class="reveal d1"
-                            style="
-                                font-size: clamp(2.2rem, 5vw, 3.4rem);
-                                font-weight: 800;
-                                margin: 18px 0 18px;
-                            "
-                        >
-                            Recharge di pinggir court.
-                        </h2>
-                        <p
-                            class="reveal d2"
-                            style="
-                                color: rgba(244, 241, 233, 0.78);
-                                font-weight: 300;
-                                font-size: 1.05rem;
-                            "
-                        >
-                            Selesai rally, tinggal duduk. Cafe RASA menyajikan
-                            kopi, makanan, dan minuman segar dengan suasana
-                            santai — tempat ngobrol, nunggu giliran, atau
-                            nongkrong bareng setelah main.
-                        </p>
-                        <ul class="cafe-list reveal d3">
-                            <li>
-                                <svg viewBox="0 0 24 24">
-                                    <path d="M20 6 9 17l-5-5" />
-                                </svg>
-                                Specialty coffee &amp; signature drinks
-                            </li>
-                            <li>
-                                <svg viewBox="0 0 24 24">
-                                    <path d="M20 6 9 17l-5-5" />
-                                </svg>
-                                Menu makanan &amp; snack untuk pemain
-                            </li>
-                            <li>
-                                <svg viewBox="0 0 24 24">
-                                    <path d="M20 6 9 17l-5-5" />
-                                </svg>
-                                Lounge nyaman dengan view lapangan
-                            </li>
-                            <li>
-                                <svg viewBox="0 0 24 24">
-                                    <path d="M20 6 9 17l-5-5" />
-                                </svg>
-                                Spot ideal untuk nongkrong komunitas
-                            </li>
-                        </ul>
-                    </div>
                 </div>
             </div>
         </section>
@@ -698,7 +610,7 @@ onBeforeUnmount(() => {
                                 >
                                     <path d="M20 6 9 17l-5-5" />
                                 </svg>
-                                Diskon Cafe RASA &amp; merch
+                                Diskon merch
                             </li>
                         </ul>
                         <a
@@ -815,7 +727,7 @@ onBeforeUnmount(() => {
                             <h3>Americano &amp; Social Night</h3>
                             <p>
                                 Format americano yang seru untuk semua level,
-                                ditutup nongkrong di Cafe RASA.
+                                ditutup nongkrong bareng komunitas.
                             </p>
                         </div>
                         <span class="ev-type">Community</span>
@@ -985,16 +897,6 @@ onBeforeUnmount(() => {
                                 <path d="M7 17 17 7M7 7h10v10" />
                             </svg></div
                     ></a>
-                    <a class="job reveal d1" href="#kontak"
-                        ><div>
-                            <h3>Barista Cafe RASA</h3>
-                            <p>Full/Part-time · Pekanbaru · F&amp;B</p>
-                        </div>
-                        <div class="go">
-                            <svg viewBox="0 0 24 24">
-                                <path d="M7 17 17 7M7 7h10v10" />
-                            </svg></div
-                    ></a>
                     <a class="job reveal d2" href="#kontak"
                         ><div>
                             <h3>Padel Coach</h3>
@@ -1089,8 +991,7 @@ onBeforeUnmount(() => {
                         />
                         <p>
                             El Oasis — find your oasis. Tiga lapangan padel
-                            premium, Cafe RASA, dan komunitas di jantung
-                            Pekanbaru.
+                            premium dan komunitas di jantung Pekanbaru.
                         </p>
                         <div class="socials">
                             <a
@@ -1148,7 +1049,6 @@ onBeforeUnmount(() => {
                         <ul>
                             <li><a href="#profil">Profil</a></li>
                             <li><a href="#lapangan">Lapangan</a></li>
-                            <li><a href="#cafe">Cafe RASA</a></li>
                             <li><a href="#komunitas">Komunitas</a></li>
                             <li>
                                 <a href="#academy">Academy</a
