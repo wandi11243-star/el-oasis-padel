@@ -137,6 +137,7 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 ## F8 — Komunitas
 
 - [x] F8-01 Direktori komunitas, pengurus, anggota, catatan kontak, tindak lanjut, dan izin.
-- [ ] F8-02 Riwayat main manual dan analisa.
+- [x] F8-02 Riwayat main manual, kehadiran, peringkat, tren dan pola aktual.
+- [ ] Tambahan analisa dari spesifikasi: peringatan lanjutan, promo, pembooking, dan asal kota.
 - [ ] F8-03 Booking komunitas dan sinkronisasi riwayat.
 - [ ] F8-04 Gabungan aktivitas personal dan komunitas.

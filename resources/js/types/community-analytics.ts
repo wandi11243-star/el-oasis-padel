@@ -1,0 +1,23 @@
+export type CommunityAnalytics = {
+    id: number;
+    name: string;
+    city: string;
+    status: string;
+    count: number;
+    total: number;
+    previous_count: number | null;
+    trend: number | null;
+    first_play: string | null;
+    last_play: string | null;
+    days_since: number | null;
+    average_gap: number | null;
+    favorite_days: string[];
+    favorite_slots: string[];
+    favorite_times: string[];
+    average_players: number | null;
+    court_minutes: number;
+    matrix: Record<string, Record<string, number>>;
+    routine_days: string[];
+    routine_time: string | null;
+    usual_venues: string[];
+};

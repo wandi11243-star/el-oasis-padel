@@ -353,3 +353,8 @@ Migration `2026_11_17_000000`: `academy_tournaments.club_event_id` nullable UNIQ
 ## M17 Tahap 1 — Direktori komunitas
 
 communities menyimpan profil dan status hubungan, dengan nama+kota unik dan soft delete. community_officers memakai leader_of unik dan nullable untuk membatasi satu ketua. community_members menghubungkan pelanggan yang sudah ada dengan komunitas lewat pasangan unik; pelanggan dengan hubungan anggota tidak dapat dihapus. community_contacts menyimpan riwayat komunikasi dan penyelesaian tindak lanjut.
+
+
+### Riwayat main komunitas
+
+community_plays memakai pasangan unik community_id dan played_on; community_play_attendees menyimpan profil pelanggan yang hadir dengan pasangan play_id dan customer_id unik. Waktu main dan tanggal mengikuti Asia/Jakarta.

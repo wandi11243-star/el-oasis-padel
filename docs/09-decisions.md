@@ -103,3 +103,8 @@ _Tidak ada saat ini._ Saat Fase 5: cek paket Rumahweb (versi PHP tersedia, akses
 ## ADR-069 — Komunitas memakai profil pelanggan
 
 Keanggotaan komunitas adalah relasi banyak-ke-banyak ke profil pelanggan. Direktori dan kontak masuk Tahap 1, sedangkan tabel play dan relasi reservasi ditambahkan ketika alurnya diimplementasikan. Lihat BR-112 dan plan 23.
+
+
+### ADR-070 — Periode analisa komunitas
+
+Peringkat, tren, dan pola aktual pada matriks memakai periode yang dipilih. Keterlambatan, main terakhir dan pertama memakai seluruh riwayat supaya komunitas yang berhenti datang tetap terlihat saat menyaring periode. Lihat BR-113.

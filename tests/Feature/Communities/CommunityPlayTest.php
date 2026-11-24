@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Community;
+use App\Models\Customer;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
+
+it('records one play per WIB date and keeps minutes across courts separate', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-23 17:30:00', 'UTC'));
+    $community = Community::query()->create(['name' => 'Rally', 'status' => 'aktif']);
+    $customer = Customer::factory()->create();
+    DB::table('community_members')->insert(['community_id' => $community->getKey(), 'customer_id' => $customer->id]);
+    $this->actingAs(User::factory()->create()->assignRole('cashier'));
+    $fields = [
+        'played_on' => '2026-11-24', 'start_hour' => '08:00', 'play_minutes' => 120, 'court_minutes' => 360,
+        'courts_count' => 3, 'player_count' => 12, 'has_promo' => false, 'attendees' => [$customer->id],
+    ];
+    $this->post(route('communities.plays.store', $community), $fields)->assertRedirect();
+    $this->post(route('communities.plays.store', $community), $fields)->assertSessionHasErrors('played_on');
+    $this->post(route('communities.plays.store', $community), [...$fields, 'played_on' => '2026-11-25'])->assertSessionHasErrors('played_on');
+    $id = DB::table('community_plays')->value('id');
+    $this->assertDatabaseHas('community_play_attendees', ['play_id' => $id, 'customer_id' => $customer->id]);
+    $this->delete(route('communities.plays.destroy', [$community, $id]))->assertForbidden();
+
+    $this->get(route('communities.plays.index', $community))->assertOk()->assertInertia(
+        fn (Assert $page) => $page->component('communities/Plays')->where('summary.count', 1)->where('summary.court_minutes', 360),
+    );
+});
+
+it('ranks actual play dates and compares current and previous periods in Jakarta time', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-23 16:30:00', 'UTC'));
+    $community = Community::query()->create(['name' => 'Rally', 'status' => 'aktif', 'routine_days' => [7]]);
+    foreach ([
+        ['2026-08-01', '08:00', null],
+        ['2026-10-17', '08:00', 6],
+        ['2026-10-24', '08:00', 12],
+        ['2026-11-07', '08:00', 10],
+        ['2026-11-14', '08:00', null],
+        ['2026-11-24', '08:00', 100],
+    ] as [$date, $time, $players]) {
+        DB::table('community_plays')->insert([
+            'community_id' => $community->getKey(), 'played_on' => $date, 'start_hour' => $time,
+            'play_minutes' => 120, 'court_minutes' => 120, 'courts_count' => 1, 'player_count' => $players,
+        ]);
+    }
+    $empty = Community::query()->create(['name' => 'Belum Main', 'status' => 'prospek']);
+    $archived = Community::query()->create(['name' => 'Arsip', 'status' => 'nonaktif']);
+    $archived->delete();
+    $this->actingAs(User::factory()->create()->assignRole('cashier'));
+    $this->get(route('communities.analytics', ['period' => 30]))->assertOk()->assertInertia(
+        fn (Assert $page) => $page->component('communities/Analytics')
+            ->has('rows', 2)->where('rows.0.count', 2)->where('rows.0.previous_count', 2)
+            ->where('rows.0.trend', 0)->where('rows.0.days_since', 9)
+            ->where('rows.0.first_play', '2026-08-01')->where('rows.0.last_play', '2026-11-14')
+            ->where('rows.0.favorite_days', ['Sabtu'])->where('rows.0.routine_days', ['Minggu'])
+            ->where('rows.0.matrix.Sabtu.Pagi', 2)->where('rows.0.average_players', 10)
+            ->where('rows.1.id', $empty->getKey())->where('rows.1.status', 'Belum pernah main'),
+    );
+});
+
+it('shows overdue and inactive communities even if they have no plays in the selected period', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-24 09:00:00', 'Asia/Jakarta'));
+    foreach (['Terlambat' => ['2026-10-01', '2026-10-08', '2026-10-15'], 'Lama' => ['2026-08-01']] as $name => $dates) {
+        $community = Community::query()->create(['name' => $name, 'status' => 'aktif']);
+        foreach ($dates as $date) {
+            DB::table('community_plays')->insert([
+                'community_id' => $community->getKey(), 'played_on' => $date,
+                'play_minutes' => 60, 'court_minutes' => 60, 'courts_count' => 1,
+            ]);
+        }
+    }
+    $this->actingAs(User::factory()->create()->assignRole('manager'));
+    $this->get(route('communities.analytics', ['period' => 30]))->assertOk()->assertInertia(
+        fn (Assert $page) => $page->where('rows.0.status', 'Lama tidak main')->where('rows.1.status', 'Telat dari pola'),
+    );
+    $this->actingAs(User::factory()->create()->assignRole('investor'))->get(route('communities.analytics'))->assertForbidden();
+});

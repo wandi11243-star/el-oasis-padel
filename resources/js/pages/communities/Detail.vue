@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { usePermission } from '@/composables/usePermission';
 import { customerSearch, destroy, index } from '@/routes/communities';
+import { index as plays } from '@/routes/communities/plays';
 import * as contactRoutes from '@/routes/communities/contacts';
 import * as memberRoutes from '@/routes/communities/members';
 import * as officerRoutes from '@/routes/communities/officers';
@@ -174,6 +175,9 @@ function remove(): void {
         >
         <PageHeader :title="community?.name ?? 'Tambah komunitas'" />
 
+        <Button v-if="community" as-child variant="outline">
+            <Link :href="plays(community.id).url">Riwayat & pola main</Link>
+        </Button>
         <div
             v-if="community"
             class="flex flex-wrap gap-2"

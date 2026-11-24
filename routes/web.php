@@ -8,6 +8,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Coaching\CoachController;
 use App\Http\Controllers\Coaching\CoachSessionController;
 use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\CommunityPlayController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerSearchController;
 use App\Http\Controllers\DashboardController;
@@ -120,6 +121,12 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('{community}/members/{member}', [CommunityController::class, 'removeMember'])->whereNumber('member')->name('members.destroy');
             Route::delete('{community}/contacts/{contact}', [CommunityController::class, 'removeContact'])->whereNumber('contact')->name('contacts.destroy');
         });
+
+        Route::get('analytics', [CommunityPlayController::class, 'analytics'])->middleware('can:community.analytics')->name('analytics');
+        Route::get('{community}/plays', [CommunityPlayController::class, 'index'])->whereNumber('community')->middleware('can:community.view')->name('plays.index');
+        Route::post('{community}/plays', [CommunityPlayController::class, 'save'])->middleware('can:community.play')->name('plays.store');
+        Route::put('{community}/plays/{play}', [CommunityPlayController::class, 'save'])->whereNumber('play')->middleware('can:community.play')->name('plays.update');
+        Route::delete('{community}/plays/{play}', [CommunityPlayController::class, 'destroy'])->whereNumber('play')->middleware('can:community.delete')->name('plays.destroy');
 
         Route::get('{community}', [CommunityController::class, 'show'])->whereNumber('community')->middleware('can:community.view')->name('show');
     });

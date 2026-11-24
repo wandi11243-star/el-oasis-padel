@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Communities;
+
+use App\Models\Community;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use stdClass;
+
+class CommunityAnalyticsService
+{
+    public const array DAYS = [1 => 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+
+    /** @return list<array<string, mixed>> */
+    public function report(?int $id = null, ?int $days = 90): array
+    {
+        $today = CarbonImmutable::today('Asia/Jakarta');
+        $communities = Community::query()->when($id !== null, fn ($query) => $query->whereKey($id))->get();
+        $plays = DB::table('community_plays')
+            ->whereIn('community_id', $communities->modelKeys())
+            ->where('played_on', '<=', $today->toDateString())
+            ->orderBy('played_on')->get()->groupBy('community_id');
+
+        return array_values($communities->map(
+            fn (Community $community) => $this->summarize($community, $plays->get($community->getKey(), collect()), $today, $days),
+        )->sortBy([
+            ['count', 'desc'], ['name', 'asc'], ['id', 'asc'],
+        ])->all());
+    }
+
+    /** @param Collection<int, stdClass> $history
+     * @return array<string, mixed>
+     */
+    private function summarize(Community $community, Collection $history, CarbonImmutable $today, ?int $days): array
+    {
+        $start = $days === null ? null : $today->subDays($days - 1)->toDateString();
+        $previousStart = $days === null ? null : $today->subDays($days * 2 - 1)->toDateString();
+        $recent = $start === null ? $history : $history->filter(fn (stdClass $play) => $play->played_on >= $start);
+        $previous = $start === null ? null : $history->filter(
+            fn (stdClass $play) => $play->played_on >= $previousStart && $play->played_on < $start,
+        )->count();
+
+        $first = $history->first()->played_on ?? null;
+        $last = $history->last()->played_on ?? null;
+        $since = $last === null ? null : (int) CarbonImmutable::parse($last, 'Asia/Jakarta')->diffInDays($today);
+        $gap = $history->count() < 2 ? null : CarbonImmutable::parse($first, 'Asia/Jakarta')
+            ->diffInDays(CarbonImmutable::parse($last, 'Asia/Jakarta')) / ($history->count() - 1);
+        $status = match (true) {
+            $since === null => 'Belum pernah main',
+            $since > config('community.inactive_days') => 'Lama tidak main',
+            $gap !== null && $since > max(config('community.late_min_days'), $gap * config('community.late_gap_multiplier')) => 'Telat dari pola',
+            $history->count() < config('community.routine_min_plays') => 'Baru',
+            default => 'Rutin',
+        };
+
+        $weekdays = array_fill_keys(array_values(self::DAYS), 0);
+        $slots = array_fill_keys(['Pagi', 'Siang', 'Sore', 'Malam'], 0);
+        $matrix = array_fill_keys(array_values(self::DAYS), $slots);
+        foreach ($recent as $play) {
+            $day = self::DAYS[CarbonImmutable::parse($play->played_on, 'Asia/Jakarta')->dayOfWeekIso];
+            $weekdays[$day]++;
+            if ($play->start_hour === null) {
+                continue;
+            }
+            $hour = (int) substr($play->start_hour, 0, 2);
+            $slot = match (true) {
+                $hour < 11 => 'Pagi',
+                $hour < 15 => 'Siang',
+                $hour < 18 => 'Sore',
+                default => 'Malam',
+            };
+            $slots[$slot]++;
+            $matrix[$day][$slot]++;
+        }
+
+        $favorite = static function (array $counts): array {
+            $highest = $counts === [] ? 0 : max($counts);
+
+            return $highest === 0 ? [] : array_keys(array_filter(
+                $counts, static fn (int $total): bool => $total === $highest,
+            ));
+        };
+        $average = $recent->avg('player_count');
+        $count = $recent->count();
+
+        return [
+            'id' => $community->getKey(),
+            'name' => $community->getAttribute('name'),
+            'city' => $community->getAttribute('city'),
+            'status' => $status,
+            'count' => $count,
+            'total' => $history->count(),
+            'previous_count' => $previous,
+            'trend' => $previous === null ? null : ($count <=> $previous),
+            'first_play' => $first,
+            'last_play' => $last,
+            'days_since' => $since,
+            'average_gap' => $gap === null ? null : round($gap, 1),
+            'favorite_days' => $favorite($weekdays),
+            'favorite_slots' => $favorite($slots),
+            'favorite_times' => $recent->filter(fn (stdClass $play) => $play->start_hour !== null)
+                ->countBy(fn (stdClass $play) => substr($play->start_hour, 0, 5))->pipe(
+                    fn (Collection $times) => $times->isEmpty() ? [] : $favorite($times->all()),
+                ),
+            'average_players' => $average === null ? null : round($average, 1),
+            'court_minutes' => $recent->sum('court_minutes'),
+            'matrix' => $matrix,
+            'routine_days' => array_values(array_intersect_key(self::DAYS, array_flip($community->getAttribute('routine_days') ?? []))),
+            'routine_time' => $community->getAttribute('routine_time'),
+            'usual_venues' => $community->getAttribute('usual_venues') ?? [],
+        ];
+    }
+}

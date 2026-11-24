@@ -164,3 +164,8 @@ Satuan inventaris dikunci setelah pergerakan pertama agar saldo dan riwayat tida
 ## BR-112 Direktori komunitas
 
 Nama komunitas unik dalam kota yang sama, termasuk ketika kota belum diisi. Satu komunitas punya paling banyak satu ketua. Satu pelanggan dapat terdaftar sekali pada tiap komunitas dan dapat terdaftar di beberapa komunitas. Pengarsipan menyembunyikan profil beserta data terkait. Nomor WhatsApp pengurus dibatasi oleh izin dan tidak ditulis ke log aktivitas komunitas.
+
+
+### BR-113 — Analisa aktivitas komunitas
+
+Main komunitas dihitung sekali per komunitas dan tanggal WIB. Durasi bermain dan total menit seluruh lapangan dicatat terpisah. Tanggal masa depan tidak masuk analisa. Peringkat memakai jumlah main pada periode 30/90/180 hari atau sepanjang waktu, dengan tren relatif terhadap periode sebelumnya yang sama panjang. First/last play, hari sejak main terakhir dan pola keterlambatan memakai seluruh riwayat. Rata-rata pemain mengabaikan catatan tanpa jumlah pemain. Hari dan jam aktual ditampilkan bersama jadwal yang dimasukkan di profil.
