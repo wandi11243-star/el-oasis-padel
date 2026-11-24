@@ -283,7 +283,7 @@ const columns: ColumnDef<Row, unknown>[] = [
     <Head title="Pelanggan & Member" />
     <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
         <PageHeader
-            title="Member"
+            title="Iuran personal"
             description="Keanggotaan dan riwayat iuran bulanan."
         >
             <Button
@@ -293,6 +293,29 @@ const columns: ColumnDef<Row, unknown>[] = [
                 >Daftar member</Button
             > </PageHeader
         ><CustomerMembershipTabs active="members" />
+        <details class="rounded-xl border bg-card p-4 text-sm">
+            <summary class="cursor-pointer font-semibold">
+                Cara kerja iuran personal
+            </summary>
+            <ul class="mt-3 list-disc space-y-2 pl-5 text-muted-foreground">
+                <li>
+                    Iuran bulanan berlaku per orang yang terdaftar sebagai
+                    member Personal.
+                </li>
+                <li>
+                    Saat mendaftar, centang pencatatan iuran pertama jika
+                    uangnya sudah diterima.
+                </li>
+                <li>
+                    Setelah pembayaran berikutnya diterima, klik Perpanjang.
+                    Sistem menambah satu bulan dan mencatat iuran ke pendapatan.
+                </li>
+                <li>
+                    Potensi iuran adalah total tarif bulanan member aktif.
+                    Pembayaran yang sudah tercatat bisa dicek di Riwayat iuran.
+                </li>
+            </ul>
+        </details>
         <section class="rounded-xl bg-card p-4 shadow-sm">
             <div class="mb-4 flex flex-wrap gap-2 text-sm">
                 <span

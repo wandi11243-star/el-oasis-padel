@@ -8,6 +8,7 @@ use App\Actions\Communities\ManageCommunityPlay;
 use App\Models\Community;
 use App\Models\User;
 use App\Services\Communities\CommunityAnalyticsService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,12 +21,34 @@ class CommunityPlayController extends Controller
 {
     public function analytics(Request $request, CommunityAnalyticsService $analytics): Response
     {
-        $input = $request->validate(['period' => ['nullable', Rule::in(['30', '90', '180', 'all'])]]);
+        $today = CarbonImmutable::today('Asia/Jakarta');
+        $input = $request->validate([
+            'period' => ['nullable', Rule::in(['month', 'range', '30', '90', '180', 'all'])],
+            'month' => ['exclude_unless:period,month', 'required', 'date_format:Y-m', 'before_or_equal:'.$today->format('Y-m')],
+            'from' => ['exclude_unless:period,range', 'required', 'date_format:Y-m-d', 'before_or_equal:to'],
+            'to' => ['exclude_unless:period,range', 'required', 'date_format:Y-m-d', 'before_or_equal:'.$today->toDateString()],
+        ]);
         $period = $input['period'] ?? '90';
+        $start = match ($period) {
+            'month' => CarbonImmutable::parse($input['month'].'-01', 'Asia/Jakarta'),
+            'range' => CarbonImmutable::parse($input['from'], 'Asia/Jakarta'),
+            default => null,
+        };
+        $end = match ($period) {
+            'month' => $start->endOfMonth()->startOfDay()->min($today),
+            'range' => CarbonImmutable::parse($input['to'], 'Asia/Jakarta'),
+            default => null,
+        };
 
         return Inertia::render('communities/Analytics', [
-            'rows' => $analytics->report(days: $period === 'all' ? null : (int) $period),
+            'rows' => $analytics->report(days: is_numeric($period) ? (int) $period : null, from: $start, through: $end),
             'period' => (string) $period,
+            'filters' => [
+                'month' => $input['month'] ?? $today->format('Y-m'),
+                'from' => $input['from'] ?? $today->startOfMonth()->toDateString(),
+                'to' => $input['to'] ?? $today->toDateString(),
+                'today' => $today->toDateString(),
+            ],
         ]);
     }
 

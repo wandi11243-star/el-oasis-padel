@@ -1,16 +1,41 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ArrowDownRight, ArrowUpRight, Minus } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import CustomerMembershipTabs from '@/components/app/CustomerMembershipTabs.vue';
 import CommunityAnalyticsCharts from '@/components/app/communities/CommunityAnalyticsCharts.vue';
 import CommunityPlaySummary from '@/components/app/communities/CommunityPlaySummary.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
+import { Button } from '@/components/ui/button';
 import { analytics } from '@/routes/communities';
 import { index as plays } from '@/routes/communities/plays';
 import type { CommunityAnalytics } from '@/types/community-analytics';
 
-const props = defineProps<{ rows: CommunityAnalytics[]; period: string }>();
+const props = defineProps<{
+    rows: CommunityAnalytics[];
+    period: string;
+    filters: { month: string; from: string; to: string; today: string };
+}>();
+const form = useForm({
+    period: props.period,
+    month: props.filters.month,
+    from: props.filters.from,
+    to: props.filters.to,
+});
+watch(
+    () => [props.period, props.filters] as const,
+    ([period, filters]) => {
+        Object.assign(form, {
+            period,
+            month: filters.month,
+            from: filters.from,
+            to: filters.to,
+        });
+    },
+);
+const activeCount = computed(
+    () => props.rows.filter((row) => row.count > 0).length,
+);
 const selected = ref<number | null>(null);
 const detail = computed(
     () => props.rows.find((row) => row.id === selected.value) ?? props.rows[0],
@@ -46,13 +71,12 @@ const date = new Intl.DateTimeFormat('id-ID', {
     timeZone: 'UTC',
 });
 
-function setPeriod(event: Event): void {
-    const period = (event.target as HTMLSelectElement).value;
-    router.get(
-        analytics().url,
-        { period },
-        { preserveState: true, preserveScroll: true },
-    );
+function applyPeriod(): void {
+    form.transform(({ period, month, from, to }) => ({
+        period,
+        ...(period === 'month' ? { month } : {}),
+        ...(period === 'range' ? { from, to } : {}),
+    })).get(analytics().url, { preserveScroll: true, preserveState: true });
 }
 
 function statusLabel(row: CommunityAnalytics): string {
@@ -70,23 +94,73 @@ function dateLabel(value: string | null): string {
     <Head title="Analisa komunitas" />
     <div class="space-y-5 p-4 sm:p-6">
         <CustomerMembershipTabs active="analytics" />
-        <PageHeader title="Analisa komunitas">
-            <label class="flex flex-wrap items-center gap-2 text-sm"
-                >Lihat
+        <PageHeader
+            title="Analisa komunitas"
+            description="Ringkasan aktivitas dan pola main komunitas di El Oasis."
+        />
+        <form
+            class="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4"
+            @submit.prevent="applyPeriod"
+        >
+            <label class="grid gap-1 text-sm"
+                >Periode
                 <select
-                    :value="period"
+                    v-model="form.period"
                     class="h-9 rounded-md border bg-background px-3"
-                    @change="setPeriod"
                 >
+                    <option value="month">Bulanan</option>
+                    <option value="range">Rentang tanggal</option>
                     <option value="30">30 hari terakhir</option>
                     <option value="90">90 hari terakhir</option>
                     <option value="180">180 hari terakhir</option>
                     <option value="all">Sejak awal</option>
                 </select>
             </label>
-        </PageHeader>
+            <label v-if="form.period === 'month'" class="grid gap-1 text-sm"
+                >Bulan
+                <input
+                    v-model="form.month"
+                    type="month"
+                    :max="filters.today.slice(0, 7)"
+                    required
+                    class="h-9 rounded-md border bg-background px-3"
+                />
+            </label>
+            <template v-if="form.period === 'range'">
+                <label class="grid gap-1 text-sm"
+                    >Mulai
+                    <input
+                        v-model="form.from"
+                        type="date"
+                        :max="form.to || filters.today"
+                        required
+                        class="h-9 rounded-md border bg-background px-3"
+                    />
+                </label>
+                <label class="grid gap-1 text-sm"
+                    >Sampai
+                    <input
+                        v-model="form.to"
+                        type="date"
+                        :min="form.from"
+                        :max="filters.today"
+                        required
+                        class="h-9 rounded-md border bg-background px-3"
+                    />
+                </label>
+            </template>
+            <Button type="submit" :disabled="form.processing">Terapkan</Button>
+            <p
+                v-for="(message, key) in form.errors"
+                :key="key"
+                role="alert"
+                class="w-full text-sm text-destructive"
+            >
+                {{ message }}
+            </p>
+        </form>
 
-        <div class="grid gap-3 lg:grid-cols-3">
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <section class="min-w-0 rounded-xl border bg-card p-4 shadow-sm">
                 <h2
                     class="flex items-center gap-2 text-sm font-semibold text-muted-foreground"
@@ -110,7 +184,7 @@ function dateLabel(value: string | null): string {
                     v-if="period !== 'all'"
                     class="mt-1 text-sm text-muted-foreground"
                 >
-                    Sebelumnya {{ previous }} kali dalam {{ period }} hari.
+                    Periode sebelumnya (durasi sama): {{ previous }} kali.
                 </p>
                 <p v-else class="mt-1 text-sm text-muted-foreground">
                     Sejak pencatatan dimulai.
@@ -158,7 +232,23 @@ function dateLabel(value: string | null): string {
                     hari.
                 </p>
             </section>
+            <section class="min-w-0 rounded-xl border bg-card p-4 shadow-sm">
+                <h2 class="text-sm font-semibold text-muted-foreground">
+                    Komunitas yang datang
+                </h2>
+                <p class="mt-2 text-2xl font-semibold">
+                    {{ activeCount }} dari {{ rows.length }}
+                </p>
+                <p class="mt-1 text-sm text-muted-foreground">
+                    Main minimal sekali pada periode pilihan.
+                </p>
+            </section>
         </div>
+
+        <CommunityAnalyticsCharts
+            :rows="rows"
+            :show-comparison="period !== 'all'"
+        />
 
         <section
             v-if="attention.length"
@@ -187,11 +277,6 @@ function dateLabel(value: string | null): string {
                 </li>
             </ul>
         </section>
-
-        <CommunityAnalyticsCharts
-            :rows="rows"
-            :show-comparison="period !== 'all'"
-        />
 
         <section v-if="detail" class="space-y-4 rounded-xl border bg-card p-4">
             <div class="flex flex-wrap items-center justify-between gap-3">

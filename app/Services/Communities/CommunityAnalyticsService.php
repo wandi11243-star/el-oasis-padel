@@ -15,7 +15,7 @@ class CommunityAnalyticsService
     public const array DAYS = [1 => 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 
     /** @return list<array<string, mixed>> */
-    public function report(?int $id = null, ?int $days = 90): array
+    public function report(?int $id = null, ?int $days = 90, ?CarbonImmutable $from = null, ?CarbonImmutable $through = null): array
     {
         $today = CarbonImmutable::today('Asia/Jakarta');
         $communities = Community::query()->when($id !== null, fn ($query) => $query->whereKey($id))->get();
@@ -25,7 +25,7 @@ class CommunityAnalyticsService
             ->orderBy('played_on')->get()->groupBy('community_id');
 
         return array_values($communities->map(
-            fn (Community $community) => $this->summarize($community, $plays->get($community->getKey(), collect()), $today, $days),
+            fn (Community $community) => $this->summarize($community, $plays->get($community->getKey(), collect()), $today, $from ?? ($days === null ? null : $today->subDays($days - 1)), $through ?? $today),
         )->sortBy([
             ['count', 'desc'], ['name', 'asc'], ['id', 'asc'],
         ])->all());
@@ -34,11 +34,12 @@ class CommunityAnalyticsService
     /** @param Collection<int, stdClass> $history
      * @return array<string, mixed>
      */
-    private function summarize(Community $community, Collection $history, CarbonImmutable $today, ?int $days): array
+    private function summarize(Community $community, Collection $history, CarbonImmutable $today, ?CarbonImmutable $from, CarbonImmutable $through): array
     {
-        $start = $days === null ? null : $today->subDays($days - 1)->toDateString();
-        $previousStart = $days === null ? null : $today->subDays($days * 2 - 1)->toDateString();
-        $recent = $start === null ? $history : $history->filter(fn (stdClass $play) => $play->played_on >= $start);
+        $start = $from?->toDateString();
+        $end = $through->toDateString();
+        $previousStart = $from?->subDays((int) $from->diffInDays($through) + 1)->toDateString();
+        $recent = $history->filter(fn (stdClass $play) => ($start === null || $play->played_on >= $start) && $play->played_on <= $end);
         $previous = $start === null ? null : $history->filter(
             fn (stdClass $play) => $play->played_on >= $previousStart && $play->played_on < $start,
         )->count();
@@ -83,14 +84,32 @@ class CommunityAnalyticsService
                 $counts, static fn (int $total): bool => $total === $highest,
             ));
         };
-        $months = [];
-        foreach (range(5, 0) as $offset) {
-            $months[$today->startOfMonth()->subMonths($offset)->format('Y-m')] = 0;
+        $series = [];
+        $chartStart = $from ?? $through->startOfMonth()->subMonths(5);
+        $format = match (true) {
+            $from === null => 'Y-m',
+            $chartStart->diffInDays($through) <= 40 => 'Y-m-d',
+            $chartStart->diffInMonths($through) >= 24 => 'Y',
+            default => 'Y-m',
+        };
+        $cursor = match ($format) {
+            'Y' => $chartStart->startOfYear(),
+            'Y-m' => $chartStart->startOfMonth(),
+            default => $chartStart,
+        };
+        while ($cursor <= $through) {
+            $series[$cursor->format($format)] = 0;
+            $cursor = match ($format) {
+                'Y' => $cursor->addYear(),
+                'Y-m' => $cursor->addMonth(),
+                default => $cursor->addDay(),
+            };
         }
-        foreach ($history as $play) {
-            $month = substr($play->played_on, 0, 7);
-            if (isset($months[$month])) {
-                $months[$month]++;
+        $chartStartDate = $chartStart->toDateString();
+        $keyLength = strlen($chartStart->format($format));
+        foreach ($recent as $play) {
+            if ($play->played_on >= $chartStartDate) {
+                $series[substr($play->played_on, 0, $keyLength)]++;
             }
         }
 
@@ -119,7 +138,8 @@ class CommunityAnalyticsService
             'average_players' => $average === null ? null : round($average, 1),
             'court_minutes' => $recent->sum('court_minutes'),
             'matrix' => $matrix,
-            'months' => $months,
+            'weekdays' => $weekdays,
+            'series' => $series,
             'routine_days' => array_values(array_intersect_key(self::DAYS, array_flip($community->getAttribute('routine_days') ?? []))),
             'routine_time' => $community->getAttribute('routine_time'),
             'usual_venues' => $community->getAttribute('usual_venues') ?? [],

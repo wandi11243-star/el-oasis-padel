@@ -79,3 +79,25 @@ it('shows overdue and inactive communities even if they have no plays in the sel
     );
     $this->actingAs(User::factory()->create()->assignRole('investor'))->get(route('communities.analytics'))->assertForbidden();
 });
+
+it('filters monthly and custom dates inclusively and compares the same number of previous days', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-24 09:00:00', 'Asia/Jakarta'));
+    $community = Community::query()->create(['name' => 'Padel akhir pekan', 'status' => 'aktif']);
+    foreach (['2026-10-31', '2026-11-01', '2026-11-02', '2026-11-03', '2026-11-24', '2026-11-25'] as $date) {
+        DB::table('community_plays')->insert([
+            'community_id' => $community->getKey(), 'played_on' => $date,
+            'play_minutes' => 60, 'court_minutes' => 60, 'courts_count' => 1,
+        ]);
+    }
+    $this->actingAs(User::factory()->create()->assignRole('cashier'));
+    $this->get(route('communities.analytics', ['period' => 'month', 'month' => '2026-11']))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->where('rows.0.count', 4)
+        ->where('rows.0.series.2026-11-24', 1)->missing('rows.0.series.2026-11-25')
+        ->where('rows.0.weekdays.Minggu', 1));
+    $this->get(route('communities.analytics', ['period' => 'range', 'from' => '2026-11-02', 'to' => '2026-11-03']))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->where('rows.0.count', 2)
+        ->where('rows.0.previous_count', 2)->where('rows.0.series.2026-11-02', 1)
+        ->missing('rows.0.series.2026-11-01'));
+    $this->get(route('communities.analytics', ['period' => 'range', 'from' => '2026-11-03', 'to' => '2026-11-02']))
+        ->assertSessionHasErrors('from');
+});

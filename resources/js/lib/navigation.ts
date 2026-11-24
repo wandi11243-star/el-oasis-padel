@@ -25,6 +25,7 @@ import { index as activityLogIndex } from '@/routes/activity-log';
 import { show as clubSettingsShow } from '@/routes/club-settings';
 import { index as coachSessionsIndex } from '@/routes/coach-sessions';
 import { index as coachesIndex } from '@/routes/coaches';
+import { analytics as communityAnalytics } from '@/routes/communities';
 import { index as directoryIndex } from '@/routes/customer-directory';
 import { index as investmentIndex } from '@/routes/investment';
 import { index as eventsIndex } from '@/routes/events';
@@ -88,13 +89,24 @@ export const navigation: NavGroup[] = [
             },
             {
                 title: 'Pelanggan & Member',
+                href: communityAnalytics(),
+                icon: Users,
+                permissions: ['community.analytics'],
+            },
+            {
+                title: 'Pelanggan & Member',
+                hiddenWhen: ['community.analytics'],
                 href: directoryIndex(),
                 icon: Users,
                 permissions: ['customer.view', 'community.view'],
             },
             {
                 title: 'Pelanggan & Member',
-                hiddenWhen: ['customer.view', 'community.view'],
+                hiddenWhen: [
+                    'community.analytics',
+                    'customer.view',
+                    'community.view',
+                ],
                 href: membersIndex(),
                 icon: IdCard,
                 permissions: ['member.view'],

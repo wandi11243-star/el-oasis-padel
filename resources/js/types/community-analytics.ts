@@ -4,7 +4,8 @@ export type CommunityAnalytics = {
     city: string;
     status: string;
     count: number;
-    months: Record<string, number>;
+    series: Record<string, number>;
+    weekdays: Record<string, number>;
     total: number;
     previous_count: number | null;
     trend: number | null;
