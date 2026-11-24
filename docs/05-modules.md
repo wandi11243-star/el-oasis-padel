@@ -198,3 +198,8 @@ M14: /academy memakai layout/sidebar/tema Team, /academy/start halaman calon pub
 ### Revisi operasional F6-22
 
 Team Event menyediakan filter audience, alokasi lapangan dan pencatatan penerimaan/biaya aktual; endpoint POST events/{event}/finance-entries dan events/{event}/reconcile-finance memerlukan event.post-finance. Penjadwalan tetap melalui event.manage. Academy memiliki menu Permintaan masuk dengan request_status/request_q/page; daftar 20 baris mencakup riwayat, dashboard hanya pending. Navigasi Pelanggan & Member memakai tab profil pelanggan dan membership/iuran dengan izin masing-masing. Sesi coach baru diarahkan ke booking coaching; kelas Academy tetap enrollment paket. Ekspor Excel dibuat saat diminta tanpa antrean operasional terjadwal.
+
+## M16 — Investasi dan aktivitas pelanggan (24 November 2026)
+
+- **Investasi:** `GET /investment` (`investment.index`, `can:investment.view`) → `InvestmentController` → `pages/investment/Index.vue`. Query `from`/`to` (Y-m), `type`, `category`. Props `breakEven`, `canReports`, `filters`, `statement`, `monthly`, `transactions`, `categories`, `reportUrl`. Menu "Investasi" (ikon `TrendingUp`) setelah Dashboard; halaman awal setelah login bila hanya punya `investment.view`. Panel BEP dipindah dari Dashboard ke sini. BR-109.
+- **Pelanggan:** daftar memuat Datang, Lama main, Coach tersering, Terakhir datang; filter `sort` (name/visits/play_minutes/last_visit), `range` (all/30/90/365), `members`; kartu 5 besar. Profil `GET /customers/{customer}` (`customers.show`, `customer.view`). Daftar Member memuat kunjungan dan bisa diurutkan. Service `CustomerActivityService`. BR-110.

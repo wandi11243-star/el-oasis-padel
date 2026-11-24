@@ -17,6 +17,7 @@ use App\Http\Controllers\Events\PartnershipController;
 use App\Http\Controllers\Finance\TransactionController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\InvestmentController;
 use App\Http\Controllers\Members\MemberController;
 use App\Http\Controllers\Notifications\NotificationController;
 use App\Http\Controllers\PublicWebsiteController;
@@ -55,6 +56,9 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('can:dashboard.view')
         ->name('dashboard');
 
+    // M16 — Investasi
+    Route::get('investment', [InvestmentController::class, 'index'])->middleware('can:investment.view')->name('investment.index');
+
     // M2 — Reservasi
     Route::prefix('reservations')->name('reservations.')->group(function () {
         Route::middleware('can:reservation.view')->group(function () {
@@ -83,6 +87,7 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('can:customer.view')
         ->name('customers.search');
     Route::get('customers', [CustomerController::class, 'index'])->middleware('can:customer.view')->name('customers.index');
+    Route::get('customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer')->middleware('can:customer.view')->name('customers.show');
     Route::middleware('can:customer.manage')->group(function () {
         Route::post('customers', [CustomerController::class, 'store'])->name('customers.store');
         Route::put('customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');

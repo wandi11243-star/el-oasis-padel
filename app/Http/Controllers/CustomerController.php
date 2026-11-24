@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\Member;
+use App\Models\Reservation;
+use App\Services\Customers\CustomerActivityService;
 use App\Services\Customers\CustomerMetricsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,34 +21,85 @@ use Inertia\Response;
  */
 class CustomerController extends Controller
 {
-    public function index(Request $request, CustomerMetricsService $metrics): Response
+    public function index(Request $request, CustomerMetricsService $metrics, CustomerActivityService $activity): Response
     {
-        $filters = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'sort' => ['nullable', Rule::in(['name', 'visits', 'play_minutes', 'last_visit'])],
+            'range' => ['nullable', Rule::in(['all', '30', '90', '365'])],
+            'members' => ['nullable', 'boolean'],
+        ]);
         $term = $filters['q'] ?? null;
+        $sort = $filters['sort'] ?? 'name';
+        $range = $filters['range'] ?? 'all';
+        $members = $request->boolean('members');
+        $since = $activity->since($range);
         $phone = $term ? Customer::normalizePhone($term) : null;
 
-        $customers = $metrics->query()
+        $customers = $metrics->withActivity($since)
             ->when($term, fn ($q) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$term}%")
                 ->when($phone !== null && strlen($phone) >= 4, fn ($w2) => $w2->orWhere('phone', 'like', "%{$phone}%"))))
-            ->orderBy('name')
-            ->paginate(25)->withQueryString()
-            ->through(fn (Customer $c): array => [
-                'id' => $c->id,
-                'name' => $c->name,
-                'phone' => $c->phone,
-                'email' => $c->email,
-                'notes' => $c->notes,
-                'reservations_count' => (int) $c->getAttribute('reservations_count'),
-                'no_show_count' => (int) $c->getAttribute('no_show_count'),
-                'total_spent' => (int) $c->getAttribute('total_spent'),
-                'last_booking' => $c->getAttribute('last_booking'),
-            ]);
+            ->when($members, fn ($q) => $q->whereHas('members', fn ($m) => $m->where('end_date', '>=', today()->toDateString())))
+            ->when($sort !== 'name', fn ($q) => $q->orderByDesc('activity.'.$sort)
+                ->orderByDesc($sort === 'visits' ? 'activity.play_minutes' : 'activity.visits'))
+            ->orderBy('customers.name')->orderBy('customers.id')
+            ->paginate(25)->withQueryString();
+
+        $coaches = $activity->coaches(array_values(array_map(fn (Customer $c): int => $c->id, $customers->items())), $since);
+
+        $customers->through(fn (Customer $c): array => [
+            'id' => $c->id,
+            'name' => $c->name,
+            'phone' => $c->phone,
+            'email' => $c->email,
+            'notes' => $c->notes,
+            'reservations_count' => (int) $c->getAttribute('reservations_count'),
+            'no_show_count' => (int) $c->getAttribute('no_show_count'),
+            'total_spent' => (int) $c->getAttribute('total_spent'),
+            'last_booking' => $c->getAttribute('last_booking'),
+            'is_member' => (bool) $c->getAttribute('is_member'),
+            'favorite_coach' => $coaches[$c->id][0] ?? null,
+        ] + $activity->summaryRow($c->getAttributes()));
 
         return Inertia::render('customers/Index', [
             'customers' => $customers,
-            'filters' => $filters,
+            'filters' => ['q' => $term, 'sort' => $sort, 'range' => $range, 'members' => $members],
+            'topPlayers' => $activity->topPlayers($since),
             'canManage' => (bool) $request->user()?->can('customer.manage'),
+        ]);
+    }
+
+    public function show(Customer $customer, CustomerMetricsService $metrics, CustomerActivityService $activity): Response
+    {
+        $row = $metrics->withActivity(null)->whereKey($customer->id)->firstOrFail();
+        $summary = $activity->summaryRow($row->getAttributes());
+        $member = $customer->members()->orderByDesc('end_date')->orderByDesc('id')->first();
+
+        return Inertia::render('customers/Show', [
+            'customer' => [
+                'id' => $customer->id, 'name' => $customer->name, 'phone' => $customer->phone,
+                'email' => $customer->email, 'notes' => $customer->notes,
+                'member' => $member instanceof Member ? ['start_date' => $member->start_date->toDateString(),
+                    'end_date' => $member->end_date->toDateString(), 'is_active' => $member->isActive()] : null,
+            ],
+            'summary' => $summary + [
+                'visits_per_month' => $activity->visitsPerMonth($summary['visits'], $summary['first_visit']),
+                'reservations_count' => (int) $row->getAttribute('reservations_count'),
+                'no_show_count' => (int) $row->getAttribute('no_show_count'),
+                'total_spent' => (int) $row->getAttribute('total_spent'),
+            ],
+            'habits' => $activity->habits($customer->id),
+            'coaches' => array_slice($activity->coaches([$customer->id])[$customer->id] ?? [], 0, 5),
+            'monthly' => $activity->monthly($customer->id),
+            'reservations' => $customer->reservations()->with('court')
+                ->orderByDesc('date')->orderByDesc('start_hour')->orderByDesc('id')
+                ->paginate(15)->withQueryString()
+                ->through(fn (Reservation $r): array => [
+                    'id' => $r->id, 'code' => $r->code, 'date' => $r->date->toDateString(), 'start_hour' => $r->start_hour,
+                    'duration_hours' => $r->duration_hours, 'court' => $r->court->name, 'status' => $r->status->value,
+                    'attendance' => $r->attendance?->value, 'total_amount' => $r->total_amount,
+                ]),
         ]);
     }
 

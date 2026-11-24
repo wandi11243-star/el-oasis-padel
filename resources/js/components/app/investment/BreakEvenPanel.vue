@@ -22,8 +22,8 @@ const formatPercentage = (value: number | null): string =>
                     BEP & ROI Investasi
                 </h2>
                 <p class="mt-1 text-xs text-white/70">
-                    Akumulasi seluruh transaksi · tidak mengikuti filter periode
-                    dashboard.
+                    Akumulasi seluruh transaksi · tidak mengikuti filter bulan
+                    laporan di bawah.
                 </p>
             </div>
             <span

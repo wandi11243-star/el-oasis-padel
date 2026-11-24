@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
-import { h, ref } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { computed, h, ref } from 'vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
@@ -18,7 +18,9 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatDate, formatRupiah } from '@/lib/format';
+import { usePermission } from '@/composables/usePermission';
+import { formatDate, formatDuration, formatRupiah } from '@/lib/format';
+import { show as showCustomer } from '@/routes/customers';
 import {
     customerSearch,
     destroy,
@@ -27,6 +29,7 @@ import {
     store,
     update,
 } from '@/routes/members';
+import type { CoachUsage, CustomerActivity } from '@/types/customer-activity';
 
 type Period = {
     id: number;
@@ -36,7 +39,8 @@ type Period = {
     kind: string;
     is_paid: boolean;
 };
-type Row = {
+type Row = CustomerActivity & {
+    favorite_coach: CoachUsage | null;
     id: number;
     customer_id: number;
     name: string;
@@ -55,6 +59,32 @@ const props = defineProps<{
 }>();
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Member', href: index() }] },
+});
+const { can: hasPermission } = usePermission();
+type Sort = 'newest' | 'visits' | 'play_minutes' | 'last_visit';
+const sort = ref<Sort>('newest');
+const sorts: { value: Sort; label: string }[] = [
+    { value: 'newest', label: 'Member terbaru' },
+    { value: 'visits', label: 'Paling sering datang' },
+    { value: 'play_minutes', label: 'Paling lama main' },
+    { value: 'last_visit', label: 'Terakhir datang' },
+];
+const rows = computed(() => {
+    const list = [...props.members];
+
+    if (sort.value === 'last_visit') {
+        return list.sort((a, b) =>
+            (b.last_visit ?? '').localeCompare(a.last_visit ?? ''),
+        );
+    }
+
+    if (sort.value === 'visits' || sort.value === 'play_minutes') {
+        const key = sort.value;
+
+        return list.sort((a, b) => b[key] - a[key]);
+    }
+
+    return list;
 });
 const open = ref(false);
 const editing = ref<Row | null>(null);
@@ -114,8 +144,57 @@ function runConfirm(): void {
     else router.delete(destroy(confirm.value.row.id).url, options);
 }
 const columns: ColumnDef<Row, unknown>[] = [
-    { header: 'Nama', accessorKey: 'name' },
+    {
+        header: 'Nama',
+        cell: ({ row }) =>
+            hasPermission('customer.view')
+                ? h(
+                      Link,
+                      {
+                          href: showCustomer(row.original.customer_id).url,
+                          class: 'font-bold text-primary hover:underline',
+                      },
+                      () => row.original.name,
+                  )
+                : row.original.name,
+    },
     { header: 'HP', cell: ({ row }) => row.original.phone ?? '—' },
+    {
+        header: 'Datang',
+        cell: ({ row }) =>
+            h(
+                'span',
+                { class: 'whitespace-nowrap' },
+                `${row.original.visits} kali`,
+            ),
+        meta: { align: 'right' },
+    },
+    {
+        header: 'Lama main',
+        cell: ({ row }) =>
+            h('div', { class: 'whitespace-nowrap' }, [
+                h('p', formatDuration(row.original.play_minutes)),
+                row.original.visits
+                    ? h(
+                          'p',
+                          { class: 'text-xs text-muted-foreground' },
+                          `rata-rata ${formatDuration(row.original.average_minutes)}`,
+                      )
+                    : null,
+            ]),
+        meta: { align: 'right' },
+    },
+    {
+        header: 'Coach tersering',
+        cell: ({ row }) =>
+            row.original.favorite_coach
+                ? `${row.original.favorite_coach.name} (${row.original.favorite_coach.count}x)`
+                : '—',
+    },
+    {
+        header: 'Terakhir datang',
+        cell: ({ row }) => formatDate(row.original.last_visit),
+    },
     {
         header: 'Iuran/Bulan',
         cell: ({ row }) => formatRupiah(row.original.monthly_fee),
@@ -224,13 +303,22 @@ const columns: ColumnDef<Row, unknown>[] = [
                     >{{ summary.total }} total · potensi iuran
                     {{ formatRupiah(summary.potential) }}/bln</span
                 >
+                <select
+                    v-model="sort"
+                    class="h-9 rounded-md border border-input bg-card px-3 text-sm sm:ml-auto"
+                    aria-label="Urutkan"
+                >
+                    <option v-for="s in sorts" :key="s.value" :value="s.value">
+                        {{ s.label }}
+                    </option>
+                </select>
             </div>
             <p v-if="error" role="alert" class="mb-3 text-sm text-destructive">
                 {{ error }}
             </p>
             <DataTable
                 :columns="columns"
-                :data="members"
+                :data="rows"
                 empty-text="Belum ada member terdaftar."
             />
         </section>

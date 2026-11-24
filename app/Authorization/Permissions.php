@@ -22,6 +22,7 @@ final class Permissions
      */
     public const array GROUPS = [
         'dashboard' => 'Dashboard',
+        'investment' => 'Investasi',
         'reservation' => 'Reservasi',
         'customer' => 'Pelanggan',
         'inventory' => 'Inventaris',
@@ -44,7 +45,10 @@ final class Permissions
      */
     public const array CATALOG = [
         'dashboard.view' => ['dashboard', 'Lihat dashboard (KPI operasional)'],
-        'dashboard.view-financials' => ['dashboard', 'Lihat data keuangan, BEP & ROI di dashboard'],
+        'dashboard.view-financials' => ['dashboard', 'Lihat data keuangan di dashboard'],
+
+        'investment.view' => ['investment', 'Lihat halaman Investasi (BEP & ROI)'],
+        'investment.view-reports' => ['investment', 'Lihat laporan keuangan, pendapatan & pengeluaran di halaman Investasi'],
 
         'reservation.view' => ['reservation', 'Lihat jadwal & daftar reservasi'],
         'reservation.create' => ['reservation', 'Buat reservasi'],
@@ -168,6 +172,8 @@ final class Permissions
                 'academy.access',
                 'dashboard.view',
                 'dashboard.view-financials',
+                'investment.view',
+                'investment.view-reports',
                 'event.view',
                 'partnership.view',
                 'income.view',

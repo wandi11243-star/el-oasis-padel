@@ -80,6 +80,7 @@
         </tbody>
     </table>
 
+    @if ($showBreakEven ?? true)
     <div class="bep">
         <h2>BEP &amp; ROI</h2>
         <p class="muted">Posisi saat cetak · Seluruh buku besar, tidak dibatasi bulan laporan.</p>
@@ -97,5 +98,6 @@
         <p><strong>{{ str_replace('✅ ', '', $breakEven->estimate_label) }}</strong></p>
         <p class="muted">Mulai operasi {{ $breakEven->operation_start_date }}. Estimasi berdasarkan rata-rata profit seluruh periode operasi.</p>
     </div>
+    @endif
 </body>
 </html>
