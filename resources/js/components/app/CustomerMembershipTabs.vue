@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
+import { index as communities } from '@/routes/communities';
 import { Button } from '@/components/ui/button';
 import { usePermission } from '@/composables/usePermission';
 import { index as customers } from '@/routes/customers';
 import { index as members } from '@/routes/members';
-defineProps<{ active: 'customers' | 'members' }>();
+defineProps<{ active: 'customers' | 'members' | 'communities' }>();
 const { can } = usePermission();
 </script>
 <template>
@@ -12,13 +14,20 @@ const { can } = usePermission();
             v-if="can('customer.view')"
             as-child
             :variant="active === 'customers' ? 'default' : 'outline'"
-            ><a :href="customers().url">Data pelanggan</a></Button
+            ><a :href="customers().url">Personal</a></Button
         ><Button
             v-if="can('member.view')"
             as-child
             :variant="active === 'members' ? 'default' : 'outline'"
             ><a :href="members().url">Membership & iuran</a></Button
         >
+        <Button
+            v-if="can('community.view')"
+            as-child
+            :variant="active === 'communities' ? 'default' : 'outline'"
+        >
+            <Link :href="communities().url">Komunitas</Link>
+        </Button>
         <p class="w-full text-xs text-muted-foreground">
             Member memakai profil pelanggan yang sama. Murid Academy dikelola
             terpisah.

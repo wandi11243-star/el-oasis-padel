@@ -98,3 +98,8 @@ _Tidak ada saat ini._ Saat Fase 5: cek paket Rumahweb (versi PHP tersedia, akses
 | ADR-066 | Pengguna meminta laporan fitur seperti contoh HRIS dan penghapusan dua HTML prototype dari GitHub. Laporan HTML mandiri memakai tangkapan layar demo lokal tertanam; bedakan fitur produksi, tindakan manual dan tindak lanjut. | Tidak memasukkan data produksi atau mengubah contoh HRIS. File prototype bukan dependensi runtime/importer; versi historis tetap di Git. | F6-23, instruksi pengguna menggantikan larangan penghapusan prototype terdahulu. |
 
 | ADR-067 | Panel BEP & ROI dipindah dari Dashboard ke halaman Investasi dengan dua izin terpisah (`investment.view`, `investment.view-reports`) agar akses dapat dikelola Owner. Default: Owner, Manager, Investor. Kunjungan pelanggan dihitung dari booking yang sudah lewat kecuali batal/Tidak Hadir; teman main tidak dicatat. | Permintaan pengguna 24 November 2026. Menjaga akses lama Manager/Investor; peran custom yang dulu melihat BEP perlu diberi izin baru oleh Owner. Kehadiran belum terisi di data lama, jadi booking lewat dianggap datang. | F6-24, BR-109/110. |
+
+
+## ADR-069 — Komunitas memakai profil pelanggan
+
+Keanggotaan komunitas adalah relasi banyak-ke-banyak ke profil pelanggan. Direktori dan kontak masuk Tahap 1, sedangkan tabel play dan relasi reservasi ditambahkan ketika alurnya diimplementasikan. Lihat BR-112 dan plan 23.

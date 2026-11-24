@@ -103,3 +103,8 @@ F6-05/BR-17: create/update coaching pada booking membutuhkan coach-session.manag
 Peran sistem keenam: student, label Murid Academy. Default hanya academy.access dan academy.portal; tidak memberi akses operasional Team. Owner tetap semua izin. Manager mendapat izin Academy/inventaris selain portal personal; Kasir bisa melihat Academy/mencatat pembayaran dan melihat/mencatat inventaris; Coach mengajar kelas sendiri. Semua peran sistem mendapat academy.access; peran custom tetap diatur Owner melalui izin.
 
 Katalog baru: inventory.view, inventory.manage, inventory.move, academy.access, academy.view, academy.manage, academy.teach, academy.finance, academy.portal. Matriks lengkap dan scope server ada di [18-inventory-academy.md](18-inventory-academy.md#izin). Halaman calon murid adalah pengecualian publik yang tidak membuat akun. Tidak mengecek nama peran di Action/Controller.
+
+
+## M17 — Komunitas
+
+Owner, Manager, dan Kasir mendapat izin community.view, community.manage, community.contact, community.play, dan community.analytics. Izin community.delete hanya untuk Owner dan Manager. Izin main dan analisa disiapkan untuk tahap berikutnya. Nomor WhatsApp pengurus membutuhkan community.manage atau community.contact.

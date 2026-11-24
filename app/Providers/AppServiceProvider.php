@@ -19,6 +19,7 @@ use App\Models\AcademyTournament;
 use App\Models\ClubEvent;
 use App\Models\Coach;
 use App\Models\CoachSession;
+use App\Models\Community;
 use App\Models\Court;
 use App\Models\CourtBlock;
 use App\Models\Customer;
@@ -105,6 +106,7 @@ class AppServiceProvider extends ServiceProvider
             'price_slot' => PriceSlot::class,
             'holiday' => Holiday::class,
             'customer' => Customer::class,
+            'community' => Community::class,
             'transaction_category' => TransactionCategory::class,
             'transaction' => Transaction::class,
             'reservation' => Reservation::class,

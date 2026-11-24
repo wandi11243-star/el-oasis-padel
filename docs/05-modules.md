@@ -203,3 +203,8 @@ Team Event menyediakan filter audience, alokasi lapangan dan pencatatan penerima
 
 - **Investasi:** `GET /investment` (`investment.index`, `can:investment.view`) → `InvestmentController` → `pages/investment/Index.vue`. Query `from`/`to` (Y-m), `type`, `category`. Props `breakEven`, `canReports`, `filters`, `statement`, `monthly`, `transactions`, `categories`, `reportUrl`. Menu "Investasi" (ikon `TrendingUp`) setelah Dashboard; halaman awal setelah login bila hanya punya `investment.view`. Panel BEP dipindah dari Dashboard ke sini. BR-109.
 - **Pelanggan:** daftar memuat Datang, Lama main, Coach tersering, Terakhir datang; filter `sort` (name/visits/play_minutes/last_visit), `range` (all/30/90/365), `members`; kartu 5 besar. Profil `GET /customers/{customer}` (`customers.show`, `customer.view`). Daftar Member memuat kunjungan dan bisa diurutkan. Service `CustomerActivityService`. BR-110.
+
+
+## M17 — Komunitas
+
+Tab Komunitas di Pelanggan & Member membuka /communities dengan pencarian nama/kota dan filter status. Detail komunitas menampilkan Profil, Pengurus, Anggota, serta Catatan & follow-up sesuai izin. Anggota dipilih dari profil pelanggan yang sudah ada.

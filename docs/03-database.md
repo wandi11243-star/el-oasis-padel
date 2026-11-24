@@ -348,3 +348,8 @@ Migration `2026_11_17_000000`: `academy_tournaments.club_event_id` nullable UNIQ
 `club_events` menambah `audience` (general/academy), `court_ids` JSON dan `start_hour`/`end_hour` nullable. `court_blocks.club_event_id` nullable menunjuk sumber event dengan RESTRICT saat delete. Agenda tetap satu database dan identitas bersama; detail kompetisi tetap pada academy_tournaments.
 
 `event_finance_entries`: club_event_id (FK RESTRICT), type income/expense, date, amount unsignedBigInteger Rupiah, description, method, token UUID UNIQUE, created_by nullable, timestamps. Setiap bukti memiliki morph source event_finance_entry pada transactions; tidak menjadikan registered_count/budget sebagai pembayaran. Posting historis source club_event tetap terpisah sampai rekonsiliasi eksplisit dengan snapshot audit. Migration 2026_11_18 hanya telah diterapkan lokal demo/test.
+
+
+## M17 Tahap 1 — Direktori komunitas
+
+communities menyimpan profil dan status hubungan, dengan nama+kota unik dan soft delete. community_officers memakai leader_of unik dan nullable untuk membatasi satu ketua. community_members menghubungkan pelanggan yang sudah ada dengan komunitas lewat pasangan unik; pelanggan dengan hubungan anggota tidak dapat dihapus. community_contacts menyimpan riwayat komunikasi dan penyelesaian tindak lanjut.
