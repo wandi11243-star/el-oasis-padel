@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Reservations;
 
+use App\Actions\Communities\SyncCommunityPlay;
 use App\Actions\Reservations\Concerns\ManagesReservationState;
 use App\Enums\BookingSource;
 use App\Enums\PaymentKind;
@@ -33,7 +34,7 @@ final class CreateReservation
     /**
      * @param  array{
      *     date: string, court_id: int, start_hour: int, duration_hours: int,
-     *     customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null,
+     *     community_id?: int|null, customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null,
      *     source: string, racket_qty?: int, discount_amount?: int, notes?: string|null,
      *     payment_mode: 'full'|'dp', payment_amount?: int|null, payment_method?: string|null,
      *     recurring_group?: string|null,
@@ -62,6 +63,9 @@ final class CreateReservation
 
         return DB::transaction(function () use ($data, $by, $date, $start, $duration, $quote, $initialPayment): Reservation {
             Court::query()->whereKey((int) $data['court_id'])->lockForUpdate()->firstOrFail();
+            $community = $data['community_id'] ?? null;
+            $sync = app(SyncCommunityPlay::class);
+            $sync->lock(null, $community);
             [$customerId, $customerName] = $this->resolveCustomer($data);
 
             $reservation = Reservation::query()->create([
@@ -69,6 +73,7 @@ final class CreateReservation
                 'court_id' => (int) $data['court_id'],
                 'start_hour' => $start,
                 'duration_hours' => $duration,
+                'community_id' => $community,
                 'customer_id' => $customerId,
                 'customer_name' => $customerName,
                 'source' => BookingSource::from($data['source']),
@@ -108,7 +113,9 @@ final class CreateReservation
                 ],
             ]);
 
+            $sync->handle($community, $date->toDateString());
+
             return $reservation;
-        });
+        }, attempts: 3);
     }
 }

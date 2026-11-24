@@ -37,6 +37,7 @@ const props = defineProps<{
     days: ScheduleDay[];
     courts: CourtOption[];
     coachingOptions: CoachingCoachOption[];
+    communityOptions: { id: number; name: string }[];
     openHour: number;
     closeHour: number;
     reservations: ReservationRow[];
@@ -147,6 +148,7 @@ const polling = usePoll(30000, {
         'days',
         'today',
         'coachingOptions',
+        'communityOptions',
         'can',
     ],
 });
@@ -391,6 +393,7 @@ function onAction(type: 'pay' | 'cancel' | 'delete', r: ReservationRow): void {
             :preset="preset"
             :can="can"
             :coaching-options="coachingOptions"
+            :community-options="communityOptions"
             @pay="(r) => onAction('pay', r)"
             @cancel="(r) => onAction('cancel', r)"
             @delete="(r) => onAction('delete', r)"

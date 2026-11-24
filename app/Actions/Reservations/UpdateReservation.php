@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Reservations;
 
+use App\Actions\Communities\SyncCommunityPlay;
 use App\Actions\Reservations\Concerns\ManagesReservationState;
 use App\Enums\BookingSource;
 use App\Models\Court;
@@ -31,7 +32,7 @@ final class UpdateReservation
     /**
      * @param  array{
      *     date: string, court_id: int, start_hour: int, duration_hours: int,
-     *     customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null,
+     *     community_id?: int|null, customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null,
      *     source: string, racket_qty?: int, discount_amount?: int, notes?: string|null,
      * }  $data
      */
@@ -75,6 +76,11 @@ final class UpdateReservation
             $before = $locked->only(['date', 'court_id', 'start_hour', 'duration_hours', 'customer_name', 'total_amount']);
             $before['date'] = $locked->date->toDateString();
 
+            $oldCommunity = $locked->community_id;
+            $oldDate = $locked->date->toDateString();
+            $community = array_key_exists('community_id', $data) ? $data['community_id'] : $oldCommunity;
+            $sync = app(SyncCommunityPlay::class);
+            $sync->lock($oldCommunity, $community);
             [$customerId, $customerName] = $this->resolveCustomer($data);
 
             $locked->fill([
@@ -82,6 +88,7 @@ final class UpdateReservation
                 'court_id' => (int) $data['court_id'],
                 'start_hour' => $start,
                 'duration_hours' => $duration,
+                'community_id' => $community,
                 'customer_id' => $customerId,
                 'customer_name' => $customerName,
                 'source' => BookingSource::from($data['source']),
@@ -106,7 +113,12 @@ final class UpdateReservation
                 'attributes' => array_diff_assoc($after, $before),
             ]);
 
+            $sync->handle($community, $date->toDateString());
+            if ($oldCommunity !== $community || $oldDate !== $date->toDateString()) {
+                $sync->handle($oldCommunity, $oldDate);
+            }
+
             return $locked;
-        });
+        }, attempts: 3);
     }
 }

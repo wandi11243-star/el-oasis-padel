@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, setLayoutProps } from '@inertiajs/vue3';
 import { ArrowLeft } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
-import { computed, h } from 'vue';
+import { computed, h, watchEffect } from 'vue';
 import VisitChart from '@/components/app/customers/VisitChart.vue';
 import DataTable from '@/components/app/DataTable.vue';
 import KpiCard from '@/components/app/KpiCard.vue';
@@ -64,16 +64,21 @@ const props = defineProps<{
         minutes: number;
     }[];
     reservations: Paginated<ReservationRow>;
+    backUrl: string | null;
 }>();
 
-defineOptions({
-    layout: {
+const backLabel = computed(() =>
+    props.backUrl ? 'Daftar member' : 'Pelanggan',
+);
+const backHref = computed(() => props.backUrl ?? index().url);
+watchEffect(() =>
+    setLayoutProps({
         breadcrumbs: [
-            { title: 'Pelanggan', href: index() },
+            { title: backLabel.value, href: backHref.value },
             { title: 'Profil', href: '#' },
         ],
-    },
-});
+    }),
+);
 
 const contact = computed(
     () =>
@@ -153,8 +158,8 @@ const heading =
                 :color="customer.member.is_active ? 'success' : 'muted'"
             />
             <Button as-child variant="outline"
-                ><Link :href="index().url"
-                    ><ArrowLeft /> Semua pelanggan</Link
+                ><Link :href="backHref"
+                    ><ArrowLeft /> Kembali ke {{ backLabel }}</Link
                 ></Button
             >
         </PageHeader>

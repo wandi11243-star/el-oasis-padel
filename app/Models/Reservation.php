@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property int $court_id
  * @property int $start_hour
  * @property int $duration_hours
+ * @property int|null $community_id
  * @property int|null $customer_id
  * @property string $customer_name
  * @property BookingSource $source
@@ -62,7 +63,7 @@ class Reservation extends Model implements PostsToLedger
     use HasFactory, HasFinancialPostings, SoftDeletes;
 
     protected $fillable = [
-        'date', 'court_id', 'start_hour', 'duration_hours', 'customer_id', 'customer_name',
+        'date', 'court_id', 'start_hour', 'duration_hours', 'customer_id', 'customer_name', 'community_id',
         'source', 'racket_qty', 'court_amount', 'racket_amount', 'discount_amount',
         'total_amount', 'paid_amount', 'forfeited_amount', 'status', 'attendance',
         'cancelled_reason', 'cancelled_at', 'recurring_group', 'notes', 'created_by',

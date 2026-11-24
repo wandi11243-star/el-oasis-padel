@@ -203,3 +203,21 @@ Team Event menyediakan filter audience, alokasi lapangan dan pencatatan penerima
 
 - **Investasi:** `GET /investment` (`investment.index`, `can:investment.view`) → `InvestmentController` → `pages/investment/Index.vue`. Query `from`/`to` (Y-m), `type`, `category`. Props `breakEven`, `canReports`, `filters`, `statement`, `monthly`, `transactions`, `categories`, `reportUrl`. Menu "Investasi" (ikon `TrendingUp`) setelah Dashboard; halaman awal setelah login bila hanya punya `investment.view`. Panel BEP dipindah dari Dashboard ke sini. BR-109.
 - **Pelanggan:** daftar memuat Datang, Lama main, Coach tersering, Terakhir datang; filter `sort` (name/visits/play_minutes/last_visit), `range` (all/30/90/365), `members`; kartu 5 besar. Profil `GET /customers/{customer}` (`customers.show`, `customer.view`). Daftar Member memuat kunjungan dan bisa diurutkan. Service `CustomerActivityService`. BR-110.
+
+
+## M17 — Komunitas
+
+Tab Komunitas di Pelanggan & Member membuka /communities dengan pencarian nama/kota dan filter status. Detail komunitas menampilkan Profil, Pengurus, Anggota, serta Catatan & follow-up sesuai izin. Anggota dipilih dari profil pelanggan yang sudah ada.
+
+
+### Riwayat & pola main komunitas
+
+/communities/analytics menampilkan peringkat, tren, daftar perlu tindak lanjut, dan matriks hari × waktu per komunitas. /communities/{community}/plays menampilkan riwayat dan mendukung catat/ubah/hapus main manual serta kehadiran. Izin community.analytics, community.play, dan community.delete mengendalikan masing-masing fungsi.
+
+
+### Daftar member
+
+/customer-directory menampilkan profil personal dan komunitas dalam satu daftar berpaginasi. Pencarian memakai nama atau kota komunitas; filter jenis hanya tersedia sesuai izin pengguna. Tombol Tambah member membuka satu formulir dengan kategori Personal dan Komunitas sesuai izin. Personal memakai alur pendaftaran membership dengan iuran standar dan masa berlaku satu bulan jika tidak diatur. Komunitas hanya membutuhkan nama dan dimulai sebagai prospek. Setelah simpan daftar memakai filter kategori yang baru dibuat. Pengelolaan khusus tetap tersedia di Pengelolaan lanjutan. Analisa komunitas membuka dengan ringkasan perubahan jumlah main, komunitas yang paling sering datang, dan yang perlu dihubungi, lalu menampilkan grafik tren dan hari ramai untuk periode pilihan, grafik lima komunitas teratas, dan matriks hari × waktu dengan intensitas warna berdasarkan jumlah main.
+
+
+Menu Pelanggan & Member membuka Analisa komunitas bagi pengguna dengan community.analytics. Periode analisa dapat dipilih berdasarkan bulan kalender WIB, rentang tanggal inklusif, atau preset. Untuk periode terbatas, total, peringkat, dan grafik mengikuti tanggal pilihan. Daftar tindak lanjut tetap menunjukkan kondisi terbaru dari seluruh riwayat.

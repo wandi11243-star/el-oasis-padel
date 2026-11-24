@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Reservations;
 
 use App\Actions\Coaching\CancelBookingCoaching;
+use App\Actions\Communities\SyncCommunityPlay;
 use App\Actions\Reservations\Concerns\ManagesReservationState;
 use App\Enums\PaymentKind;
 use App\Enums\PaymentMethod;
@@ -61,6 +62,8 @@ final class CancelReservation
                 ]);
             }
 
+            $sync = app(SyncCommunityPlay::class);
+            $sync->lock($locked->community_id, null);
             $forfeited = $locked->paid_amount - $refundAmount;
 
             $locked->fill([
@@ -84,7 +87,9 @@ final class CancelReservation
                     : '',
             ));
 
+            $sync->handle($locked->community_id, $locked->date->toDateString());
+
             return $locked;
-        });
+        }, attempts: 3);
     }
 }

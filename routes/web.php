@@ -7,7 +7,10 @@ use App\Http\Controllers\AcademyPublicController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Coaching\CoachController;
 use App\Http\Controllers\Coaching\CoachSessionController;
+use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\CommunityPlayController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\CustomerDirectoryController;
 use App\Http\Controllers\CustomerSearchController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employees\EmployeeController;
@@ -83,6 +86,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('inventory/{item}/movements', [InventoryController::class, 'movement'])->middleware('can:inventory.move')->name('inventory.movement');
 
     // M3 — Pelanggan
+    Route::get('customer-directory', CustomerDirectoryController::class)->name('customer-directory.index');
+    Route::get('customer-directory/personal/{customer}', [CustomerController::class, 'show'])->whereNumber('customer')->middleware('can:customer.view')->name('customer-directory.personal');
+    Route::get('customer-directory/community/{community}', [CommunityController::class, 'show'])->whereNumber('community')->middleware('can:community.view')->name('customer-directory.community');
+    Route::put('customer-directory/community/{community}', [CommunityController::class, 'update'])->whereNumber('community')->middleware(['can:community.view', 'can:community.manage'])->name('customer-directory.update-community');
     Route::get('customers/search', CustomerSearchController::class)
         ->middleware('can:customer.view')
         ->name('customers.search');
@@ -92,6 +99,42 @@ Route::middleware(['auth'])->group(function () {
         Route::post('customers', [CustomerController::class, 'store'])->name('customers.store');
         Route::put('customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
         Route::delete('customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+    });
+
+    Route::prefix('communities')->name('communities.')->group(function () {
+        Route::get('/', [CommunityController::class, 'index'])->middleware('can:community.view')->name('index');
+
+        Route::middleware('can:community.manage')->group(function () {
+            Route::get('create', [CommunityController::class, 'create'])->name('create');
+            Route::get('customer-search', CustomerSearchController::class)->name('customer-search');
+            Route::post('/', [CommunityController::class, 'store'])->name('store');
+            Route::put('{community}', [CommunityController::class, 'update'])->name('update');
+            Route::post('{community}/officers', [CommunityController::class, 'officer'])->name('officers.store');
+            Route::put('{community}/officers/{officer}', [CommunityController::class, 'officer'])->whereNumber('officer')->name('officers.update');
+            Route::post('{community}/members', [CommunityController::class, 'member'])->name('members.store');
+            Route::put('{community}/members/{member}', [CommunityController::class, 'member'])->whereNumber('member')->name('members.update');
+        });
+
+        Route::middleware('can:community.contact')->group(function () {
+            Route::post('{community}/contacts', [CommunityController::class, 'contact'])->name('contacts.store');
+            Route::put('{community}/contacts/{contact}', [CommunityController::class, 'contact'])->whereNumber('contact')->name('contacts.update');
+            Route::post('{community}/contacts/{contact}/complete', [CommunityController::class, 'completeContact'])->whereNumber('contact')->name('contacts.complete');
+        });
+
+        Route::middleware('can:community.delete')->group(function () {
+            Route::delete('{community}', [CommunityController::class, 'destroy'])->name('destroy');
+            Route::delete('{community}/officers/{officer}', [CommunityController::class, 'removeOfficer'])->whereNumber('officer')->name('officers.destroy');
+            Route::delete('{community}/members/{member}', [CommunityController::class, 'removeMember'])->whereNumber('member')->name('members.destroy');
+            Route::delete('{community}/contacts/{contact}', [CommunityController::class, 'removeContact'])->whereNumber('contact')->name('contacts.destroy');
+        });
+
+        Route::get('analytics', [CommunityPlayController::class, 'analytics'])->middleware('can:community.analytics')->name('analytics');
+        Route::get('{community}/plays', [CommunityPlayController::class, 'index'])->whereNumber('community')->middleware('can:community.view')->name('plays.index');
+        Route::post('{community}/plays', [CommunityPlayController::class, 'save'])->middleware('can:community.play')->name('plays.store');
+        Route::put('{community}/plays/{play}', [CommunityPlayController::class, 'save'])->whereNumber('play')->middleware('can:community.play')->name('plays.update');
+        Route::delete('{community}/plays/{play}', [CommunityPlayController::class, 'destroy'])->whereNumber('play')->middleware('can:community.delete')->name('plays.destroy');
+
+        Route::get('{community}', [CommunityController::class, 'show'])->whereNumber('community')->middleware('can:community.view')->name('show');
     });
 
     // M4 — Coach & sesi coach

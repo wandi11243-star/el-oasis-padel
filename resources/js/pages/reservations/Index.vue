@@ -45,6 +45,7 @@ const props = defineProps<{
     summary: { count: number; revenue: number };
     courts: CourtOption[];
     coachingOptions: CoachingCoachOption[];
+    communityOptions: { id: number; name: string }[];
     can: ReservationAbilities;
 }>();
 
@@ -358,6 +359,7 @@ const selectClass =
 
         <ReservationFormSheet
             :coaching-options="coachingOptions"
+            :community-options="communityOptions"
             v-model:open="sheetOpen"
             :courts="courts"
             :open-hour="openHour"

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Reservations;
 
 use App\Actions\Coaching\CancelBookingCoaching;
+use App\Actions\Communities\SyncCommunityPlay;
 use App\Actions\Reservations\Concerns\ManagesReservationState;
 use App\Models\Reservation;
 use App\Models\User;
@@ -24,6 +25,9 @@ final class DeleteReservation
     public function handle(Reservation $reservation, User $by): void
     {
         DB::transaction(function () use ($reservation, $by): void {
+            $reservation = Reservation::query()->whereKey($reservation->id)->lockForUpdate()->firstOrFail();
+            $sync = app(SyncCommunityPlay::class);
+            $sync->lock($reservation->community_id, null);
             $reservation->loadMissing('court');
             $summary = $this->summary($reservation);
 
@@ -31,8 +35,9 @@ final class DeleteReservation
             $reservation->slots()->delete();
             $this->poster->clear($reservation);
             $reservation->delete();
+            $sync->handle($reservation->community_id, $reservation->date->toDateString());
 
             $this->logActivity($reservation, $by, 'deleted', 'Menghapus reservasi '.$summary);
-        });
+        }, attempts: 3);
     }
 }

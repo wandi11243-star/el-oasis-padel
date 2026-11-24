@@ -159,3 +159,13 @@ Satuan inventaris dikunci setelah pergerakan pertama agar saldo dan riwayat tida
 
 - **BR-109 Halaman Investasi.** `investment.view` membuka halaman dan panel BEP/ROI (BR-70..75, tidak berubah, tidak mengikuti filter). `investment.view-reports` membuka laporan keuangan: filter bulan awal-akhir inklusif (maksimal 120 bulan; default sejak mulai operasi atau transaksi pertama sampai bulan ini atau transaksi terakhir, sehingga total sama dengan akumulasi BEP), ringkasan, tabel per bulan beserta akumulasi, pendapatan dan pengeluaran per kategori beserta porsi, serta rincian transaksi (lihat saja, 25 per halaman). Semua dari buku besar. Tanpa izin laporan, datanya dikirim null termasuk partial reload. Dashboard tidak lagi memuat BEP. PDF bulanan memuat bagian BEP hanya bagi pemilik `investment.view`.
 - **BR-110 Kunjungan pelanggan.** Datang = jumlah tanggal berbeda dari reservasi tidak batal, tidak dihapus, bukan Tidak Hadir, dan sudah mulai (tanggal lewat, atau hari ini dengan jam mulai sudah tercapai atau sudah check-in), ditambah sesi coach Selesai yang tidak punya reservasi. Beberapa booking sehari = satu kunjungan. Lama main = jumlah durasi booking (menit) + durasi sesi coach tersebut. Rata-rata = lama main / datang. Kehadiran kosong tetap dihitung datang. Booking tanpa pelanggan (walk-in tanpa HP) tidak terhitung. Coach tersering dari sesi Selesai. Peringkat dan daftar bisa dibatasi 30/90/365 hari; Tidak hadir dan Total belanja selalu sepanjang waktu.
+
+
+## BR-112 Direktori komunitas
+
+Nama komunitas unik dalam kota yang sama, termasuk ketika kota belum diisi. Satu komunitas punya paling banyak satu ketua. Satu pelanggan dapat terdaftar sekali pada tiap komunitas dan dapat terdaftar di beberapa komunitas. Pengarsipan menyembunyikan profil beserta data terkait. Nomor WhatsApp pengurus dibatasi oleh izin dan tidak ditulis ke log aktivitas komunitas.
+
+
+### BR-113 — Analisa aktivitas komunitas
+
+Main komunitas dihitung sekali per komunitas dan tanggal WIB. Durasi bermain dan total menit seluruh lapangan dicatat terpisah. Tanggal masa depan tidak masuk analisa. Peringkat memakai jumlah main pada periode 30/90/180 hari atau sepanjang waktu, dengan tren relatif terhadap periode sebelumnya yang sama panjang. First/last play, hari sejak main terakhir dan pola keterlambatan memakai seluruh riwayat. Rata-rata pemain mengabaikan catatan tanpa jumlah pemain. Hari dan jam aktual ditampilkan bersama jadwal yang dimasukkan di profil.

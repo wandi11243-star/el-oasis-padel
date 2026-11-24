@@ -132,3 +132,13 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 - [x] **F6-23 laporan fitur dan pensiun prototype:** buat laporan-fitur-el-oasis.html mengikuti susunan contoh HRIS, gambar demo tertanam, cetak/PDF dan zoom. Hapus dua HTML prototype dari Git sesuai instruksi pengguna; riwayat Git tetap menyimpan versi sebelumnya, importer JSON tidak terpengaruh.
 
 - [x] **F6-24 halaman Investasi dan aktivitas pelanggan (lokal):** halaman Investasi dengan izin `investment.view`/`investment.view-reports`; BEP & ROI dipindah dari Dashboard; laporan keuangan per bulan/kategori/rincian; PDF bulanan menyembunyikan BEP tanpa izin. Pelanggan dan Member memuat jumlah datang, lama main, coach tersering, peringkat, dan profil pelanggan. Tanpa migrasi. Pest 599, Pint/PHPStan, lint/types/Vitest/build lulus; belum push/PR. Rencana: docs/22.
+
+
+## F8 — Komunitas
+
+- [x] F8-01 Direktori komunitas, pengurus, anggota, catatan kontak, tindak lanjut, dan izin.
+- [x] F8-02 Riwayat main manual, kehadiran, peringkat, tren dan pola aktual.
+- [x] Tambahan analisa dari spesifikasi: tujuh kondisi peringatan, promo, pembooking, dan asal kota.
+- [x] Direktori Personal dan Komunitas terpadu, dengan grafik dashboard analisa komunitas.
+- [x] F8-03 Booking komunitas dan sinkronisasi riwayat.
+- [ ] F8-04 Gabungan aktivitas personal dan komunitas.

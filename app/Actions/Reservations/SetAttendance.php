@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Reservations;
 
+use App\Actions\Communities\SyncCommunityPlay;
 use App\Enums\Attendance;
 use App\Models\Reservation;
 use App\Models\User;
@@ -23,13 +24,16 @@ final class SetAttendance
                 return $locked;
             }
 
+            $sync = app(SyncCommunityPlay::class);
+            $sync->lock($locked->community_id, null);
             $before = $locked->attendance;
             $locked->update(['attendance' => $attendance]);
+            $sync->handle($locked->community_id, $locked->date->toDateString());
             activity('reservation')->performedOn($locked)->causedBy($by)->event('attendance_updated')
                 ->withProperties(['old' => ['attendance' => $before?->value], 'attributes' => ['attendance' => $attendance?->value]])
                 ->log(sprintf('Mengubah kehadiran %s: %s → %s', $locked->code, $before?->label() ?? 'Belum dicatat', $attendance?->label() ?? 'Belum dicatat'));
 
             return $locked;
-        });
+        }, attempts: 3);
     }
 }

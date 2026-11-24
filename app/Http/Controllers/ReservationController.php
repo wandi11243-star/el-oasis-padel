@@ -17,6 +17,7 @@ use App\Http\Presenters\ReservationPresenter;
 use App\Http\Requests\Reservations\ReservationRequest;
 use App\Http\Requests\Reservations\StoreRecurringReservationsRequest;
 use App\Http\Requests\Reservations\StoreReservationRequest;
+use App\Models\Community;
 use App\Models\Court;
 use App\Models\CourtBlock;
 use App\Models\Reservation;
@@ -75,6 +76,7 @@ class ReservationController extends Controller
             'reservations' => $rows instanceof LengthAwarePaginator ? [] : $rows->map(ReservationPresenter::row(...)),
             'tableReservations' => $rows instanceof LengthAwarePaginator ? $rows->through(ReservationPresenter::row(...)) : null,
             'can' => $this->abilities($request),
+            'communityOptions' => Community::query()->orderBy('name')->get(['id', 'name']),
             'coachingOptions' => $request->user()?->can('coach-session.manage') ? app(BookingCoachingService::class)->options() : [],
         ]);
     }
@@ -120,6 +122,7 @@ class ReservationController extends Controller
             'summary' => ['count' => (int) ($summary->count ?? 0), 'revenue' => (int) ($summary->revenue ?? 0)],
             'courts' => Court::query()->active()->ordered()->get(['id', 'name']),
             'can' => $this->abilities($request),
+            'communityOptions' => Community::query()->orderBy('name')->get(['id', 'name']),
             'coachingOptions' => $request->user()?->can('coach-session.manage') ? app(BookingCoachingService::class)->options() : [],
         ]);
     }
