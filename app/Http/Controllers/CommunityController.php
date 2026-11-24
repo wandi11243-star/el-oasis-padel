@@ -196,6 +196,10 @@ class CommunityController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Profil komunitas tersimpan.']);
 
+        if ($community === null && $request->boolean('return_to_list') && Gate::allows('community.view')) {
+            return to_route('customer-directory.index', ['kind' => 'community']);
+        }
+
         return to_route('communities.show', $record);
     }
 

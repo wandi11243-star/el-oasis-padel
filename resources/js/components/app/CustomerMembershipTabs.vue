@@ -21,14 +21,14 @@ const { can } = usePermission();
                     : 'outline'
             "
         >
-            <Link :href="directory().url">Direktori</Link>
+            <Link :href="directory().url">Daftar member</Link>
         </Button>
         <Button
             v-if="can('member.view')"
             as-child
             :variant="active === 'members' ? 'default' : 'outline'"
         >
-            <Link :href="members().url">Membership & iuran</Link>
+            <Link :href="members().url">Iuran personal</Link>
         </Button>
         <Button
             v-if="can('community.analytics')"

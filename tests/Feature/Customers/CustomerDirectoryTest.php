@@ -33,3 +33,20 @@ it('keeps the combined directory restricted to profile types the user can view',
     );
     $this->actingAs(User::factory()->create()->assignRole('investor'))->get(route('customer-directory.index'))->assertForbidden();
 });
+
+it('adds either category from the same list and returns to the matching filter', function (): void {
+    $this->actingAs(User::factory()->create()->assignRole('cashier'));
+
+    $this->post(route('members.store'), ['customer_name' => 'Alfa Personal', 'return_to_list' => true])
+        ->assertRedirect(route('customer-directory.index', ['kind' => 'personal']));
+    $customer = Customer::query()->where('name', 'Alfa Personal')->firstOrFail();
+    $this->assertDatabaseHas('members', ['customer_id' => $customer->id]);
+    $this->get(route('customer-directory.index', ['kind' => 'personal']))->assertOk()->assertInertia(
+        fn (Assert $page) => $page->where('entries.data.0.status', 'Member aktif'),
+    );
+
+    $this->post(route('communities.store'), ['name' => 'Beta Komunitas', 'status' => 'prospek', 'return_to_list' => true])
+        ->assertRedirect(route('customer-directory.index', ['kind' => 'community']));
+    $this->assertDatabaseHas('communities', ['name' => 'Beta Komunitas', 'status' => 'prospek']);
+    $this->assertDatabaseCount('members', 1);
+});

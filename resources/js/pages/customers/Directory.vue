@@ -1,18 +1,15 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { UserRound, UsersRound } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import AddMemberDialog from '@/components/app/customers/AddMemberDialog.vue';
 import CustomerMembershipTabs from '@/components/app/CustomerMembershipTabs.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import PaginationBar from '@/components/app/PaginationBar.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { usePermission } from '@/composables/usePermission';
-import {
-    create,
-    index as communities,
-    show as community,
-} from '@/routes/communities';
+import { index as communities, show as community } from '@/routes/communities';
 import { index as customers, show as customer } from '@/routes/customers';
 import { index } from '@/routes/customer-directory';
 import type { Paginated } from '@/types';
@@ -28,9 +25,21 @@ const props = defineProps<{
     entries: Paginated<Entry>;
     filters: { q: string; kind: string };
     available: Entry['kind'][];
+    monthlyFee: number | null;
 }>();
 const { can } = usePermission();
 const q = ref(props.filters.q);
+watch(
+    () => props.filters.q,
+    (value) => {
+        q.value = value;
+    },
+);
+const addKinds = computed(() =>
+    props.available.filter((kind) =>
+        can(kind === 'personal' ? 'member.manage' : 'community.manage'),
+    ),
+);
 const labels = { all: 'Semua', personal: 'Personal', community: 'Komunitas' };
 
 function search(kind = props.filters.kind): void {
@@ -45,39 +54,17 @@ function search(kind = props.filters.kind): void {
 <template>
     <Head title="Pelanggan & Member" />
     <div class="space-y-5 p-4 sm:p-6">
-        <PageHeader title="Pelanggan & Member" />
+        <PageHeader title="Pelanggan & Member">
+            <AddMemberDialog
+                :kinds="addKinds"
+                :preferred="filters.kind"
+                :monthly-fee="monthlyFee"
+            />
+        </PageHeader>
         <CustomerMembershipTabs active="directory" />
         <section
             class="space-y-4 rounded-xl border bg-card p-4 shadow-sm sm:p-5"
         >
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <h2 class="font-semibold">Direktori</h2>
-                <div class="flex flex-wrap gap-2">
-                    <Button
-                        v-if="can('customer.view')"
-                        as-child
-                        variant="outline"
-                        size="sm"
-                        ><Link :href="customers().url"
-                            >Kelola personal</Link
-                        ></Button
-                    >
-                    <Button
-                        v-if="can('community.view')"
-                        as-child
-                        variant="outline"
-                        size="sm"
-                        ><Link :href="communities().url"
-                            >Kelola komunitas</Link
-                        ></Button
-                    >
-                    <Button v-if="can('community.manage')" as-child size="sm"
-                        ><Link :href="create().url"
-                            >Tambah komunitas</Link
-                        ></Button
-                    >
-                </div>
-            </div>
             <form class="flex flex-wrap gap-2" @submit.prevent="search()">
                 <Input
                     v-model="q"
@@ -90,8 +77,11 @@ function search(kind = props.filters.kind): void {
             <div
                 v-if="available.length > 1"
                 class="flex flex-wrap gap-2"
-                aria-label="Jenis profil"
+                aria-label="Filter kategori"
             >
+                <span class="self-center text-sm text-muted-foreground"
+                    >Kategori</span
+                >
                 <Button
                     v-for="kind in ['all', ...available] as const"
                     :key="kind"
@@ -154,6 +144,23 @@ function search(kind = props.filters.kind): void {
                 </li>
             </ul>
             <PaginationBar :paginator="entries" />
+            <details class="text-sm text-muted-foreground">
+                <summary class="cursor-pointer">Pengelolaan lanjutan</summary>
+                <div class="mt-2 flex flex-wrap gap-4">
+                    <Link
+                        v-if="can('customer.view')"
+                        :href="customers().url"
+                        class="underline"
+                        >Data pelanggan personal</Link
+                    >
+                    <Link
+                        v-if="can('community.view')"
+                        :href="communities().url"
+                        class="underline"
+                        >Pengaturan komunitas</Link
+                    >
+                </div>
+            </details>
         </section>
     </div>
 </template>

@@ -24,6 +24,7 @@ const props = defineProps<{
     id?: string;
     disabled?: boolean;
     searchUrl?: string;
+    placeholder?: string;
 }>();
 
 const results = ref<Customer[]>([]);
@@ -68,7 +69,7 @@ function pick(c: Customer): void {
             <Input
                 :id="id"
                 :model-value="name"
-                placeholder="Nama pemesan"
+                :placeholder="placeholder ?? 'Nama pemesan'"
                 autocomplete="off"
                 :disabled="disabled"
                 :class="customerId ? 'pr-9' : ''"

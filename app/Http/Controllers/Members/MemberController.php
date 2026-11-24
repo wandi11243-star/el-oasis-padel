@@ -57,6 +57,12 @@ class MemberController extends Controller
         $by = $request->user();
         $action->handle($request->only(['customer_id', 'customer_name', 'customer_phone', 'monthly_fee', 'start_date', 'end_date', 'record_first_payment']), $by);
 
+        if ($request->boolean('return_to_list') && $by->can('customer.view')) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Member personal terdaftar.']);
+
+            return to_route('customer-directory.index', ['kind' => 'personal']);
+        }
+
         return $this->toast('Member terdaftar.');
     }
 

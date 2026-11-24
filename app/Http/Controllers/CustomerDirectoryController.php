@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Settings\ClubSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -13,7 +14,7 @@ use Inertia\Response;
 
 class CustomerDirectoryController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, ClubSettings $settings): Response
     {
         $personal = Gate::allows('customer.view');
         $community = Gate::allows('community.view');
@@ -27,8 +28,12 @@ class CustomerDirectoryController extends Controller
         $kind = $input['kind'] ?? 'all';
         $term = $input['q'] ?? '';
 
+        $memberStatus = Gate::allows('member.view')
+            ? "CASE WHEN EXISTS (SELECT 1 FROM members WHERE members.customer_id = customers.id AND members.end_date >= ?) THEN 'Member aktif' END"
+            : 'NULL';
+        $memberBindings = $memberStatus === 'NULL' ? [] : [today()->toDateString()];
         $customers = DB::table('customers')
-            ->select('id', 'name')->selectRaw("'personal' as kind, NULL as city, NULL as status")
+            ->select('id', 'name')->selectRaw("'personal' as kind, NULL as city, {$memberStatus} as status", $memberBindings)
             ->when($term !== '', fn ($query) => $query->whereLike('name', "%{$term}%"));
         $communities = DB::table('communities')->whereNull('deleted_at')
             ->select('id', 'name')->selectRaw("'community' as kind, city, status")
@@ -46,6 +51,7 @@ class CustomerDirectoryController extends Controller
                 ->orderBy('kind')->orderBy('id')->paginate(25)->withQueryString(),
             'filters' => ['q' => $term, 'kind' => $kind],
             'available' => $available,
+            'monthlyFee' => Gate::allows('member.manage') ? $settings->default_member_fee : null,
         ]);
     }
 }
