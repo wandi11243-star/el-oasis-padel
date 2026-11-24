@@ -8,6 +8,7 @@ import type { CommunityAnalytics } from '@/types/community-analytics';
 const props = defineProps<{
     rows: CommunityAnalytics[];
     showComparison: boolean;
+    singleCommunity?: boolean;
 }>();
 const leaders = computed(() => props.rows.slice(0, 5));
 const ranks = computed<ChartData<'bar'>>(() => ({
@@ -120,6 +121,21 @@ const weekdayOptions: ChartOptions<'bar'> = {
         x: { grid: { display: false } },
     },
 };
+const byTime = computed(() =>
+    ['Pagi', 'Siang', 'Sore', 'Malam'].map(
+        (slot) =>
+            [
+                slot,
+                Object.values(props.rows[0]?.matrix ?? {}).reduce(
+                    (sum, day) => sum + (day[slot] ?? 0),
+                    0,
+                ),
+            ] as const,
+    ),
+);
+const topTime = computed(() =>
+    Math.max(0, ...byTime.value.map(([, count]) => count)),
+);
 </script>
 
 <template>
@@ -167,7 +183,27 @@ const weekdayOptions: ChartOptions<'bar'> = {
                 </li>
             </ul>
         </section>
+        <section
+            v-if="singleCommunity"
+            class="rounded-xl border bg-card p-4 shadow-sm lg:col-span-2"
+        >
+            <h2 class="mb-3 font-semibold">Waktu main favorit</h2>
+            <ul class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                <li
+                    v-for="[slot, count] in byTime"
+                    :key="slot"
+                    class="rounded-lg border p-3"
+                    :class="
+                        count > 0 && count === topTime ? 'bg-primary/10' : ''
+                    "
+                >
+                    <p class="text-muted-foreground">{{ slot }}</p>
+                    <p class="text-lg font-semibold">{{ count }} kali</p>
+                </li>
+            </ul>
+        </section>
         <details
+            v-if="!singleCommunity"
             class="min-w-0 rounded-xl border bg-card p-4 shadow-sm sm:p-5 lg:col-span-2"
         >
             <summary class="cursor-pointer font-semibold">

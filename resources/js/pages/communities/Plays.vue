@@ -26,6 +26,12 @@ type Play = {
     courts_count: number;
     player_count: number | null;
     booker_name: string | null;
+    booker_phone?: string | null;
+    booker_customer_id: number | null;
+    court_id: number | null;
+    court_name: string | null;
+    partnership_id: number | null;
+    amount: number | null;
     booking_channel: string | null;
     has_promo: boolean | number;
     promo_label: string | null;
@@ -37,22 +43,35 @@ const props = defineProps<{
     plays: Paginated<Play>;
     summary: CommunityAnalytics | null;
     members: { id: number; name: string }[];
+    defaults: { minutes: number; channel: string | null };
+    courts: { id: number; name: string }[];
+    promotions: { id: number; name: string }[];
 }>();
 const { can } = usePermission();
 const today = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Asia/Jakarta',
 }).format(new Date());
+const monthFormat = new Intl.DateTimeFormat('id-ID', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+});
 const editId = ref<number | null>(null);
 const removeId = ref<number | null>(null);
 const form = useForm({
     played_on: today,
     start_hour: '',
-    play_minutes: 120,
-    court_minutes: 120,
+    play_minutes: props.defaults.minutes,
+    court_minutes: props.defaults.minutes,
     courts_count: 1,
     player_count: '' as number | string,
     booker_name: '',
-    booking_channel: '',
+    booker_phone: '',
+    booker_customer_id: null as number | null,
+    court_id: null as number | null,
+    partnership_id: null as number | null,
+    amount: '' as string | number,
+    booking_channel: props.defaults.channel ?? '',
     has_promo: false,
     promo_label: '',
     notes: '',
@@ -71,6 +90,11 @@ function edit(play?: Play): void {
         court_minutes: play.court_minutes,
         courts_count: play.courts_count,
         player_count: play.player_count ?? '',
+        booker_phone: play.booker_phone ?? '',
+        booker_customer_id: play.booker_customer_id,
+        court_id: play.court_id,
+        partnership_id: play.partnership_id,
+        amount: play.amount ?? '',
         booker_name: play.booker_name ?? '',
         booking_channel: play.booking_channel ?? '',
         has_promo: Boolean(play.has_promo),
@@ -123,10 +147,24 @@ function remove(): void {
             </p>
             <ul v-else class="divide-y rounded-lg border bg-card">
                 <li
-                    v-for="play in plays.data"
+                    v-for="(play, index) in plays.data"
                     :key="play.id"
                     class="flex flex-wrap items-start justify-between gap-2 p-4"
                 >
+                    <h3
+                        v-if="
+                            index === 0 ||
+                            play.played_on.slice(0, 7) !==
+                                plays.data[index - 1].played_on.slice(0, 7)
+                        "
+                        class="w-full rounded-md bg-muted px-2 py-1 text-sm font-semibold"
+                    >
+                        {{
+                            monthFormat.format(
+                                new Date(play.played_on + 'T00:00:00Z'),
+                            )
+                        }}
+                    </h3>
                     <div class="min-w-0 break-words">
                         <p class="font-medium">
                             {{ play.played_on
@@ -144,7 +182,33 @@ function remove(): void {
                             >
                         </p>
                         <p v-if="play.booker_name" class="text-sm">
-                            Pembooking {{ play.booker_name }}
+                            Pembooking {{ play.booker_name
+                            }}<span v-if="play.booking_channel">
+                                lewat {{ play.booking_channel }}</span
+                            >
+                        </p>
+                        <p class="text-sm text-muted-foreground">
+                            {{
+                                play.has_promo
+                                    ? play.promo_label || 'Pakai promo'
+                                    : 'Tanpa promo'
+                            }}
+                            <span v-if="play.court_name">
+                                · {{ play.court_name }}</span
+                            >
+                            <span v-if="play.amount !== null">
+                                ·
+                                {{
+                                    Number(play.amount).toLocaleString(
+                                        'id-ID',
+                                        {
+                                            style: 'currency',
+                                            currency: 'IDR',
+                                            maximumFractionDigits: 0,
+                                        },
+                                    )
+                                }}</span
+                            >
                         </p>
                         <p v-if="play.attendees.length" class="text-sm">
                             Kehadiran tercatat
@@ -178,6 +242,7 @@ function remove(): void {
             <PaginationBar :paginator="plays" />
         </section>
         <form
+            id="catat-main"
             v-if="can('community.play')"
             class="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2"
             @submit.prevent="save"
@@ -228,6 +293,7 @@ function remove(): void {
             <label class="grid gap-1 text-sm"
                 >Nama pembooking dari komunitas<Input
                     v-model="form.booker_name"
+                    required
             /></label>
             <label class="grid gap-1 text-sm"
                 >Channel booking<Input v-model="form.booking_channel"
@@ -238,6 +304,74 @@ function remove(): void {
             >
             <label v-if="form.has_promo" class="grid gap-1 text-sm"
                 >Nama promo<Input v-model="form.promo_label"
+            /></label>
+            <label class="grid gap-1 text-sm"
+                >WhatsApp pembooking<Input
+                    v-model="form.booker_phone"
+                    type="tel"
+            /></label>
+            <label class="grid gap-1 text-sm"
+                >Tautkan pembooking ke anggota
+                <select
+                    v-model="form.booker_customer_id"
+                    class="h-9 rounded-md border bg-background px-3"
+                    @change="
+                        form.booker_name =
+                            members.find(
+                                (member) =>
+                                    member.id === form.booker_customer_id,
+                            )?.name ?? form.booker_name
+                    "
+                >
+                    <option :value="null">Tanpa tautan</option>
+                    <option
+                        v-for="member in members"
+                        :key="member.id"
+                        :value="member.id"
+                    >
+                        {{ member.name }}
+                    </option>
+                </select>
+            </label>
+            <label class="grid gap-1 text-sm"
+                >Lapangan
+                <select
+                    v-model="form.court_id"
+                    class="h-9 rounded-md border bg-background px-3"
+                >
+                    <option :value="null">
+                        Beberapa lapangan atau belum diketahui
+                    </option>
+                    <option
+                        v-for="court in courts"
+                        :key="court.id"
+                        :value="court.id"
+                    >
+                        {{ court.name }}
+                    </option>
+                </select>
+            </label>
+            <label v-if="form.has_promo" class="grid gap-1 text-sm"
+                >Promo dari Promo & Partner
+                <select
+                    v-model="form.partnership_id"
+                    class="h-9 rounded-md border bg-background px-3"
+                >
+                    <option :value="null">Isi nama promo sendiri</option>
+                    <option
+                        v-for="promotion in promotions"
+                        :key="promotion.id"
+                        :value="promotion.id"
+                    >
+                        {{ promotion.name }}
+                    </option>
+                </select>
+            </label>
+            <label class="grid gap-1 text-sm"
+                >Nilai bayar (opsional, Rp)<Input
+                    v-model.number="form.amount"
+                    type="number"
+                    min="0"
             /></label>
             <fieldset v-if="members.length" class="space-y-2 sm:col-span-2">
                 <legend class="text-sm font-medium">Anggota yang hadir</legend>

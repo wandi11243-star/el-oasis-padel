@@ -172,8 +172,9 @@ function save(): void {
                             required
                     /></label>
                     <label class="grid gap-1.5 text-sm"
-                        >Kota (opsional)<Input
+                        >Asal kota<Input
                             v-model="community.city"
+                            required
                             maxlength="100"
                     /></label>
                     <p class="text-xs text-muted-foreground">

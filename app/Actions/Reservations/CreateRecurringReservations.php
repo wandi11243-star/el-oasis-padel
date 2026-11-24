@@ -19,7 +19,7 @@ final class CreateRecurringReservations
     /**
      * @param array{
      *     date: string, court_id: int, start_hour: int, duration_hours: int,
-     *     customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null,
+     *     community_id?: int|null, customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null,
      *     source: string, racket_qty?: int, discount_amount?: int, notes?: string|null,
      *     payment_mode: 'full'|'dp', payment_amount?: int|null, payment_method?: string|null,
      *     coaching_enabled?: bool|null, coach_id?: int|null, participant_count?: int|null,
@@ -64,6 +64,6 @@ final class CreateRecurringReservations
             }
 
             return new RecurringReservationResult($group, $created, $skipped);
-        });
+        }, attempts: 3);
     }
 }

@@ -48,6 +48,7 @@ const props = defineProps<{
     preset?: NewBookingPreset | null;
     can: ReservationAbilities;
     coachingOptions?: CoachingCoachOption[];
+    communityOptions?: { id: number; name: string }[];
 }>();
 
 const emit = defineEmits<{
@@ -98,6 +99,7 @@ function blank() {
             | null,
         duration_hours: 1,
         weeks: 1,
+        community_id: null as number | null,
         customer_id: null as number | null,
         customer_name: '',
         customer_phone: '',
@@ -133,6 +135,7 @@ watch(open, (isOpen) => {
                   court_id: r.court_id,
                   start_hour: r.start_hour,
                   duration_hours: r.duration_hours,
+                  community_id: r.community_id ?? null,
                   customer_id: r.customer_id,
                   customer_name: r.customer_name,
                   customer_phone: r.customer_phone ?? '',
@@ -339,6 +342,35 @@ const selectClass =
                         </p>
                         <InputError :message="form.errors.duration_hours" />
                     </div>
+                    <label class="grid gap-1.5 text-sm">
+                        Booking untuk
+                        <select
+                            v-model="form.community_id"
+                            :disabled="readOnly"
+                            class="h-9 rounded-md border bg-background px-3"
+                        >
+                            <option :value="null">Personal</option>
+                            <option
+                                v-if="
+                                    form.community_id &&
+                                    !communityOptions?.some(
+                                        (item) => item.id === form.community_id,
+                                    )
+                                "
+                                :value="form.community_id"
+                            >
+                                Komunitas diarsipkan
+                            </option>
+                            <option
+                                v-for="item in communityOptions"
+                                :key="item.id"
+                                :value="item.id"
+                            >
+                                {{ item.name }}
+                            </option>
+                        </select>
+                        <InputError :message="form.errors.community_id" />
+                    </label>
                     <div class="grid gap-1.5">
                         <Label for="customer_name">Nama pelanggan</Label>
                         <CustomerCombobox

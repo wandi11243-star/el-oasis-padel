@@ -46,6 +46,7 @@ export type ReservationRow = {
     court_name: string;
     start_hour: number;
     duration_hours: number;
+    community_id?: number | null;
     customer_id: number | null;
     customer_name: string;
     customer_phone: string | null;

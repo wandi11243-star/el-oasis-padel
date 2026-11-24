@@ -6,13 +6,22 @@ import CustomerMembershipTabs from '@/components/app/CustomerMembershipTabs.vue'
 import CommunityAnalyticsCharts from '@/components/app/communities/CommunityAnalyticsCharts.vue';
 import CommunityPlaySummary from '@/components/app/communities/CommunityPlaySummary.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
+import { usePermission } from '@/composables/usePermission';
 import { Button } from '@/components/ui/button';
-import { analytics } from '@/routes/communities';
+import { analytics, create } from '@/routes/communities';
 import { index as plays } from '@/routes/communities/plays';
 import type { CommunityAnalytics } from '@/types/community-analytics';
 
 const props = defineProps<{
     rows: CommunityAnalytics[];
+    alerts: { id: number; name: string; priority: number; message: string }[];
+    latest: {
+        id: number;
+        community_id: number;
+        played_on: string;
+        booker_name: string | null;
+        has_promo: boolean | number;
+    }[];
     period: string;
     filters: { month: string; from: string; to: string; today: string };
 }>();
@@ -33,6 +42,10 @@ watch(
         });
     },
 );
+const { can } = usePermission();
+const freshCount = computed(
+    () => props.rows.filter((row) => row.first_in_period).length,
+);
 const activeCount = computed(
     () => props.rows.filter((row) => row.count > 0).length,
 );
@@ -40,12 +53,48 @@ const selected = ref<number | null>(null);
 const detail = computed(
     () => props.rows.find((row) => row.id === selected.value) ?? props.rows[0],
 );
-const attention = computed(() =>
-    props.rows
-        .filter((row) =>
-            ['Telat dari pola', 'Lama tidak main'].includes(row.status),
-        )
-        .sort((a, b) => (b.days_since ?? 0) - (a.days_since ?? 0)),
+const alertCount = computed(
+    () => new Set(props.alerts.map((alert) => alert.id)).size,
+);
+const cities = computed(() => {
+    const counts = new Map<string, number>();
+    for (const row of props.rows) {
+        const city = row.city.trim() || 'Belum diisi';
+        counts.set(city, (counts.get(city) ?? 0) + 1);
+    }
+    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+});
+const people = computed(() => {
+    const samples = props.rows.reduce(
+        (sum, row) => sum + row.player_samples,
+        0,
+    );
+    return samples
+        ? (
+              props.rows.reduce((sum, row) => sum + row.player_sum, 0) / samples
+          ).toLocaleString('id-ID', { maximumFractionDigits: 1 })
+        : '—';
+});
+const hours = computed(() =>
+    (
+        props.rows.reduce((sum, row) => sum + row.play_minutes, 0) / 60
+    ).toLocaleString('id-ID', { maximumFractionDigits: 1 }),
+);
+const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+const slots = ['Pagi', 'Siang', 'Sore', 'Malam'];
+const cells = computed(() =>
+    days.map((day) =>
+        slots.map((slot) =>
+            props.rows.reduce(
+                (sum, row) => sum + (row.matrix[day]?.[slot] ?? 0),
+                0,
+            ),
+        ),
+    ),
+);
+const peak = computed(() => Math.max(1, ...cells.value.flat()));
+const names = computed(
+    () => new Map(props.rows.map((row) => [row.id, row.name])),
 );
 const total = computed(() =>
     props.rows.reduce((sum, row) => sum + row.count, 0),
@@ -98,6 +147,22 @@ function dateLabel(value: string | null): string {
             title="Analisa komunitas"
             description="Ringkasan aktivitas dan pola main komunitas di El Oasis."
         />
+        <div class="flex flex-wrap gap-2">
+            <Button
+                v-if="detail && can('community.play') && can('community.view')"
+                as-child
+            >
+                <Link :href="plays(detail.id).url + '#catat-main'"
+                    >Catat main {{ detail.name }}</Link
+                >
+            </Button>
+            <Button
+                v-else-if="!rows.length && can('community.manage')"
+                as-child
+            >
+                <Link :href="create().url">Tambah komunitas</Link>
+            </Button>
+        </div>
         <form
             class="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4"
             @submit.prevent="applyPeriod"
@@ -180,6 +245,9 @@ function dateLabel(value: string | null): string {
                     {{ period === 'all' ? 'Total aktivitas' : direction }}
                 </h2>
                 <p class="mt-2 text-2xl font-semibold">{{ total }} kali main</p>
+                <p class="mt-1 text-sm text-muted-foreground">
+                    {{ hours }} jam main · rata-rata {{ people }} pemain
+                </p>
                 <p
                     v-if="period !== 'all'"
                     class="mt-1 text-sm text-muted-foreground"
@@ -225,7 +293,7 @@ function dateLabel(value: string | null): string {
                     Perlu dihubungi
                 </h2>
                 <p class="mt-2 text-2xl font-semibold">
-                    {{ attention.length }} komunitas
+                    {{ alertCount }} komunitas
                 </p>
                 <p class="mt-1 text-sm text-muted-foreground">
                     Sudah lebih lama absen dari biasanya atau lebih dari 60
@@ -240,7 +308,8 @@ function dateLabel(value: string | null): string {
                     {{ activeCount }} dari {{ rows.length }}
                 </p>
                 <p class="mt-1 text-sm text-muted-foreground">
-                    Main minimal sekali pada periode pilihan.
+                    {{ freshCount }} komunitas main pertama kali pada periode
+                    ini.
                 </p>
             </section>
         </div>
@@ -251,28 +320,74 @@ function dateLabel(value: string | null): string {
         />
 
         <section
-            v-if="attention.length"
+            v-if="rows.length"
+            class="overflow-x-auto rounded-xl border bg-card p-4"
+        >
+            <h2 class="mb-3 font-semibold">Kapan komunitas main?</h2>
+            <table class="w-full text-sm">
+                <thead>
+                    <tr>
+                        <th scope="col" class="text-left">Hari</th>
+                        <th
+                            v-for="slot in slots"
+                            :key="slot"
+                            scope="col"
+                            class="px-2 py-1"
+                        >
+                            {{ slot }}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr
+                        v-for="(day, index) in days"
+                        :key="day"
+                        class="border-t"
+                    >
+                        <th scope="row" class="py-1 text-left font-normal">
+                            {{ day }}
+                        </th>
+                        <td
+                            v-for="(count, column) in cells[index]"
+                            :key="column"
+                            class="px-2 text-center tabular-nums"
+                            :style="{
+                                backgroundColor: count
+                                    ? 'rgba(23, 162, 184, ' +
+                                      (0.08 + (count / peak) * 0.32) +
+                                      ')'
+                                    : undefined,
+                            }"
+                        >
+                            {{ count || '—' }}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+        <section
+            v-if="alerts.length"
             class="space-y-2 rounded-xl border bg-card p-4"
         >
             <h2 class="font-semibold">Siapa yang perlu dihubungi?</h2>
             <ul class="divide-y text-sm">
                 <li
-                    v-for="row in attention.slice(0, 10)"
-                    :key="row.id"
-                    class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5"
+                    v-for="(alert, i) in alerts"
+                    :key="alert.id + ':' + i"
+                    class="flex flex-wrap items-start justify-between gap-2 py-2"
                 >
                     <div>
                         <Link
-                            :href="plays(row.id).url"
+                            :href="plays(alert.id).url"
                             class="font-medium underline"
-                            >{{ row.name }}</Link
+                            >{{ alert.name }}</Link
                         >
-                        <p class="text-muted-foreground">
-                            {{ statusLabel(row) }}
-                        </p>
+                        <p class="text-muted-foreground">{{ alert.message }}</p>
                     </div>
-                    <span class="rounded-full bg-muted px-2.5 py-1 tabular-nums"
-                        >{{ row.days_since }} hari sejak main terakhir</span
+                    <span
+                        v-if="alert.priority === 1"
+                        class="rounded-full bg-destructive/10 px-2 py-1 text-xs text-destructive"
+                        >Prioritas</span
                     >
                 </li>
             </ul>
@@ -349,6 +464,8 @@ function dateLabel(value: string | null): string {
                                 Sebelumnya
                             </th>
                             <th class="p-2">Kebiasaan</th>
+                            <th class="p-2">Hari dan waktu favorit</th>
+                            <th class="p-2">Main pakai promo</th>
                             <th class="p-2">Terakhir main</th>
                         </tr>
                     </thead>
@@ -365,7 +482,34 @@ function dateLabel(value: string | null): string {
                             <td v-if="period !== 'all'" class="p-2">
                                 {{ row.previous_count }}
                             </td>
-                            <td class="p-2">{{ statusLabel(row) }}</td>
+                            <td class="p-2">
+                                {{ statusLabel(row) }}
+                                <p class="text-xs text-muted-foreground">
+                                    {{ row.plays_per_month }} kali/bulan<span
+                                        v-if="row.average_gap !== null"
+                                    >
+                                        · jeda {{ row.average_gap }} hari</span
+                                    >
+                                </p>
+                            </td>
+                            <td class="p-2">
+                                {{
+                                    [
+                                        row.favorite_days.join(', '),
+                                        row.favorite_slots.join(', '),
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ') || '—'
+                                }}
+                            </td>
+                            <td class="p-2">
+                                {{
+                                    row.count
+                                        ? Math.round(row.promo_share * 100) +
+                                          '%'
+                                        : '—'
+                                }}
+                            </td>
                             <td class="p-2 whitespace-nowrap">
                                 {{ dateLabel(row.last_play) }}
                             </td>
@@ -374,6 +518,58 @@ function dateLabel(value: string | null): string {
                 </table>
             </div>
         </details>
+        <div v-if="rows.length" class="grid gap-4 lg:grid-cols-2">
+            <section class="rounded-xl border bg-card p-4">
+                <h2 class="font-semibold">Main terbaru</h2>
+                <p
+                    v-if="!latest.length"
+                    class="py-2 text-sm text-muted-foreground"
+                >
+                    Belum ada riwayat main.
+                </p>
+                <ul v-else class="divide-y">
+                    <li
+                        v-for="play in latest"
+                        :key="play.id"
+                        class="flex flex-wrap justify-between gap-2 py-2 text-sm"
+                    >
+                        <div>
+                            <Link
+                                :href="plays(play.community_id).url"
+                                class="font-medium underline"
+                                >{{ names.get(play.community_id) }}</Link
+                            >
+                            <p class="text-muted-foreground">
+                                {{
+                                    [
+                                        play.booker_name,
+                                        play.has_promo
+                                            ? 'Pakai promo'
+                                            : 'Tanpa promo',
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')
+                                }}
+                            </p>
+                        </div>
+                        <span>{{ dateLabel(play.played_on) }}</span>
+                    </li>
+                </ul>
+            </section>
+            <section class="rounded-xl border bg-card p-4">
+                <h2 class="font-semibold">Asal kota</h2>
+                <ul class="divide-y">
+                    <li
+                        v-for="[city, count] in cities"
+                        :key="city"
+                        class="flex justify-between gap-2 py-2 text-sm"
+                    >
+                        <span>{{ city }}</span
+                        ><span>{{ count }} komunitas</span>
+                    </li>
+                </ul>
+            </section>
+        </div>
         <p class="text-xs text-muted-foreground">
             Satu komunitas dihitung sekali per tanggal main (WIB).
         </p>

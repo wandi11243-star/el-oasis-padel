@@ -24,6 +24,7 @@ class StoreReservationRequest extends ReservationRequest
     /**
      * @return array{
      *     date: string, court_id: int, start_hour: int, duration_hours: int,
+     *     community_id?: int|null,
      *     customer_id: int|null, customer_name: string|null, customer_phone: string|null,
      *     source: string, racket_qty: int, discount_amount: int, notes: string|null,
      *     payment_mode: 'full'|'dp', payment_amount: int|null, payment_method: string,

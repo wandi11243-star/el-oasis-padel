@@ -68,7 +68,15 @@ class ManageCommunity
     public function addContact(Community $community, array $fields, User $actor): void
     {
         $this->change($community, $actor, 'contact_added', fn (Community $record) => $this->writeChild(
-            'community_contacts', $record, null, [...$fields, 'contacted_by' => $actor->id],
+            'community_contacts', $record, null, [...$fields, 'contacted_by' => $fields['contacted_by'] ?? $actor->id],
+        ));
+    }
+
+    /** @param array<string, mixed> $fields */
+    public function updateContact(Community $community, int $id, array $fields, User $actor): void
+    {
+        $this->change($community, $actor, 'contact_updated', fn (Community $record) => $this->writeChild(
+            'community_contacts', $record, $id, $fields,
         ));
     }
 

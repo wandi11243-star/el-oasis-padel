@@ -27,7 +27,7 @@ class CommunityAnalyticsService
         return array_values($communities->map(
             fn (Community $community) => $this->summarize($community, $plays->get($community->getKey(), collect()), $today, $from ?? ($days === null ? null : $today->subDays($days - 1)), $through ?? $today),
         )->sortBy([
-            ['count', 'desc'], ['name', 'asc'], ['id', 'asc'],
+            ['count', 'desc'], ['total', 'desc'], ['name', 'asc'], ['id', 'asc'],
         ])->all());
     }
 
@@ -113,7 +113,22 @@ class CommunityAnalyticsService
             }
         }
 
-        $average = $recent->avg('player_count');
+        $bookerGroups = $history->filter(fn (stdClass $play) => trim((string) $play->booker_name) !== '')
+            ->groupBy(fn (stdClass $play) => $play->booker_customer_id !== null
+                ? 'id:'.$play->booker_customer_id
+                : 'name:'.mb_strtolower(trim($play->booker_name)));
+        $bookers = $bookerGroups->map(fn (Collection $group) => [
+            'name' => trim($group->first()->booker_name),
+            'count' => $group->count(),
+            'share' => $group->count() / $history->count(),
+        ])->sortByDesc('count')->values()->all();
+        $promos = $recent->countBy(fn (stdClass $play) => $play->has_promo
+            ? ($play->promo_label ?: 'Promo tanpa nama') : 'Tanpa promo')->sortDesc()->all();
+        $historicalPromo = $history->where('has_promo', true)->count();
+        $monthly = $first === null ? 0 : $history->count() / max(1, ((int) CarbonImmutable::parse($first, 'Asia/Jakarta')->diffInDays($today) + 1) / 30.4);
+        $next = $gap === null ? null : CarbonImmutable::parse($last, 'Asia/Jakarta')->addDays((int) round($gap))->toDateString();
+
+        $average = $recent->where('player_count', '>', 0)->avg('player_count');
         $count = $recent->count();
 
         return [
@@ -126,6 +141,7 @@ class CommunityAnalyticsService
             'previous_count' => $previous,
             'trend' => $previous === null ? null : ($count <=> $previous),
             'first_play' => $first,
+            'first_in_period' => $first !== null && ($start === null || $first >= $start) && $first <= $end,
             'last_play' => $last,
             'days_since' => $since,
             'average_gap' => $gap === null ? null : round($gap, 1),
@@ -135,6 +151,19 @@ class CommunityAnalyticsService
                 ->countBy(fn (stdClass $play) => substr($play->start_hour, 0, 5))->pipe(
                     fn (Collection $times) => $times->isEmpty() ? [] : $favorite($times->all()),
                 ),
+            'relationship_status' => $community->getAttribute('status'),
+            'last_30_days' => $history->where('played_on', '>=', $today->subDays(29)->toDateString())->count(),
+            'plays_per_month' => round($monthly, 1),
+            'next_expected' => $next,
+            'bookers' => $bookers,
+            'top_booker' => $bookers[0]['name'] ?? null,
+            'top_share' => $bookers[0]['share'] ?? 0,
+            'promos' => $promos,
+            'promo_share' => $count === 0 ? 0 : $recent->where('has_promo', true)->count() / $count,
+            'historic_promo_share' => $history->isEmpty() ? 0 : $historicalPromo / $history->count(),
+            'play_minutes' => $recent->sum('play_minutes'),
+            'player_sum' => $recent->where('player_count', '>', 0)->sum('player_count'),
+            'player_samples' => $recent->where('player_count', '>', 0)->count(),
             'average_players' => $average === null ? null : round($average, 1),
             'court_minutes' => $recent->sum('court_minutes'),
             'matrix' => $matrix,

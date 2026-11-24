@@ -4,6 +4,7 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { communitySocial } from '@/lib/community-links';
 import { store, update } from '@/routes/communities';
 
 type Profile = {
@@ -35,6 +36,7 @@ const props = defineProps<{
     community?: Profile;
     statuses: string[];
     updateUrl?: string | null;
+    cities?: string[];
     users: { id: number; name: string }[];
     editable: boolean;
 }>();
@@ -105,6 +107,45 @@ function save(): void {
 
 <template>
     <form class="rounded-lg border bg-card p-4" @submit.prevent="save">
+        <div v-if="record" class="mb-4 flex flex-wrap gap-3 text-sm">
+            <a
+                v-if="communitySocial(record.instagram, 'instagram')"
+                :href="
+                    communitySocial(record.instagram, 'instagram') ?? undefined
+                "
+                target="_blank"
+                rel="noopener noreferrer"
+                class="underline"
+                >Instagram</a
+            >
+            <a
+                v-if="communitySocial(record.tiktok, 'tiktok')"
+                :href="communitySocial(record.tiktok, 'tiktok') ?? undefined"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="underline"
+                >TikTok</a
+            >
+            <a
+                v-if="record.wa_group_url?.startsWith('https://')"
+                :href="record.wa_group_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="underline"
+                >Grup WhatsApp</a
+            >
+            <a
+                v-if="record.other_url?.startsWith('https://')"
+                :href="record.other_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="underline"
+                >Tautan lain</a
+            >
+        </div>
+        <datalist id="community-city-options">
+            <option v-for="city in cities" :key="city" :value="city" />
+        </datalist>
         <fieldset
             :disabled="!editable"
             class="grid min-w-0 gap-4 sm:grid-cols-2"
@@ -118,7 +159,10 @@ function save(): void {
                 <Input
                     v-model="form[key]"
                     :type="type"
-                    :required="key === 'name'"
+                    :required="key === 'name' || key === 'city'"
+                    :list="
+                        key === 'city' ? 'community-city-options' : undefined
+                    "
                 />
             </label>
             <label class="grid gap-1.5 text-sm">

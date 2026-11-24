@@ -1,6 +1,6 @@
 # 23 — Plan: Modul Komunitas (gabungan Personal & Komunitas)
 
-Status: **Tahap 1 tersedia lokal** (24 November 2026).
+Status: **Direktori, analisa, dan sinkronisasi reservasi tersedia lokal** (24 November 2026).
 Acuan: "Spesifikasi Modul Komunitas & Analisa — El Oasis" (PDF, 15 halaman) dan prototipe "Komunitas El Oasis" (HTML).
 
 ## Permintaan pengguna
@@ -148,3 +148,16 @@ Tiap tahap: Pest, Pint, PHPStan, lint, type check, Vitest, build, cek browser 36
 ## Catatan lingkungan
 
 PHP `C:\laragon\bin\php\php-8.3.36-Win32-vs16-x64`, `mysqldump` di `C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin`. Server lokal http://127.0.0.1:8000 (`--env=demo`). Hindari heredoc bash panjang. `laporan-fitur-hris.html` jangan ikut di-commit.
+
+
+## Audit terhadap PDF (24 November 2026)
+
+| Halaman | Penerapan di El Oasis |
+| --- | --- |
+| 1–5 | Profil, pengurus, anggota, riwayat, kontak, status hubungan, dan arsip komunitas. Istilah dan relasi mengikuti penyesuaian MySQL pada plan ini. |
+| 6–8 | Periode WIB, empat slot waktu, pola keterlambatan, rata-rata per bulan, perkiraan main berikutnya, pembooking, porsi promo, dan tujuh kondisi peringatan. Akses kontak membatasi isi peringatan yang berasal dari catatan kontak. |
+| 9–10 | Dashboard pada Pelanggan & Member, tren, grafik hari ramai, matriks waktu, peringkat, main terbaru, asal kota, dan detail analisa. Daftar memuat ketua serta main terakhir. Riwayat terpaginasi dan ditata per bulan. |
+| 11–12 | Form manual dengan pembooking, pelanggan tertaut, lapangan, promo, dan nilai bayar informasional. Kontak bisa dibuat, diubah, diselesaikan, dan dihapus sesuai izin. Kota asal wajib, diisi sebagai teks bebas, dengan saran dari data yang sudah ada pada form profil. |
+| 13–15 | Reservasi Personal/Komunitas, satu main per komunitas per tanggal WIB, dan sinkronisasi saat penyimpanan, pemindahan, pembatalan, penghapusan, dan perubahan kehadiran. Catatan manual dipertahankan. Impor prototipe dikecualikan sesuai keputusan mulai dari data kosong. |
+
+Acuan menu dan tampilan mengikuti iterasi terbaru Pelanggan & Member. Suite lokal mencakup kasus WIB, pola, kondisi peringatan, akses, dan alur reservasi dua lapangan. Cek browser 360 px lulus untuk Analisa, Daftar Komunitas, Detail, Riwayat Main, dan Daftar Member. Migrasi lulus di database demo lokal. Verifikasi staging serta perbandingan dengan fixture persis dari prototipe belum dilakukan.

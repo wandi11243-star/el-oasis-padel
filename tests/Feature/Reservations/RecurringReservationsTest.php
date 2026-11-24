@@ -7,6 +7,7 @@ use App\Actions\Reservations\CreateRecurringReservations;
 use App\Actions\Reservations\CreateReservation;
 use App\Enums\ReservationStatus;
 use App\Enums\RevenueRecognition;
+use App\Models\Community;
 use App\Models\Court;
 use App\Models\Customer;
 use App\Models\Holiday;
@@ -16,6 +17,7 @@ use App\Models\ReservationSlot;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Settings\ClubSettings;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Spatie\Activitylog\Models\Activity;
@@ -202,4 +204,21 @@ it('booking biasa tetap tanpa grup dan batch terpisah mendapat UUID berbeda', fu
     $one = app(CreateRecurringReservations::class)->handle(recurringBookingInput(['date' => '2026-11-12']), 1, $by);
     $two = app(CreateRecurringReservations::class)->handle(recurringBookingInput(['date' => '2026-11-13']), 1, $by);
     expect($one->recurring_group)->not->toBe($two->recurring_group);
+});
+
+it('syncs recurring community bookings without replacing a manual play for the same date', function (): void {
+    $actor = User::factory()->withRole('manager')->create();
+    $community = Community::query()->create(['name' => 'Komunitas rutin', 'city' => 'Pekanbaru', 'status' => 'aktif']);
+    DB::table('community_plays')->insert([
+        'community_id' => $community->getKey(), 'played_on' => '2026-11-11',
+        'origin' => 'manual', 'play_minutes' => 60, 'court_minutes' => 60, 'courts_count' => 1, 'notes' => 'Riwayat asli',
+    ]);
+    $result = app(CreateRecurringReservations::class)->handle(recurringBookingInput(['community_id' => $community->getKey()]), 2, $actor);
+    expect($result->created)->toHaveCount(2);
+    $this->assertDatabaseHas('community_plays', ['played_on' => '2026-11-11', 'origin' => 'manual', 'notes' => 'Riwayat asli']);
+    $this->assertDatabaseHas('community_plays', ['played_on' => '2026-11-18', 'origin' => 'reservation', 'play_minutes' => 120]);
+    $this->actingAs($actor)->delete(route('reservations.destroy', $result->created[0]['id']))->assertRedirect();
+    $this->delete(route('reservations.destroy', $result->created[1]['id']))->assertRedirect();
+    $this->assertDatabaseCount('community_plays', 1);
+    $this->assertDatabaseHas('community_plays', ['played_on' => '2026-11-11', 'origin' => 'manual', 'notes' => 'Riwayat asli']);
 });

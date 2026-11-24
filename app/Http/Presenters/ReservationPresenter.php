@@ -36,6 +36,7 @@ final class ReservationPresenter
             'duration_hours' => $r->duration_hours,
             'customer_id' => $r->customer_id,
             'customer_name' => $r->customer_name,
+            'community_id' => $r->community_id,
             'customer_phone' => $r->customer?->phone,
             'source' => $r->source->value,
             'racket_qty' => $r->racket_qty,

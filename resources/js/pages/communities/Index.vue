@@ -16,6 +16,14 @@ type CommunityRow = {
     city: string;
     area: string | null;
     status: string;
+    instagram: string | null;
+    tiktok: string | null;
+    usual_venues: string[] | null;
+    member_estimate: number | null;
+    last_play: string | null;
+    play_count: number;
+    leader_name: string | null;
+    leader_phone?: string | null;
 };
 const props = defineProps<{
     communities: Paginated<CommunityRow>;
@@ -48,8 +56,8 @@ function filter(): void {
             <Input
                 v-model="filters.q"
                 class="w-full sm:w-64"
-                aria-label="Cari nama atau kota"
-                placeholder="Cari nama atau kota"
+                aria-label="Cari nama, kota, pengurus, atau venue"
+                placeholder="Cari nama, kota, pengurus, atau venue"
             />
             <select
                 v-model="filters.status"
@@ -82,6 +90,27 @@ function filter(): void {
                             [item.city, item.area]
                                 .filter(Boolean)
                                 .join(' · ') || 'Lokasi belum diisi'
+                        }}</span>
+                        <span v-if="item.leader_name" class="block text-sm"
+                            >Ketua: {{ item.leader_name
+                            }}<span v-if="item.leader_phone">
+                                · {{ item.leader_phone }}</span
+                            ></span
+                        >
+                        <span
+                            v-if="item.usual_venues?.length"
+                            class="block text-sm text-muted-foreground"
+                            >Biasa main di
+                            {{ item.usual_venues.join(', ') }}</span
+                        >
+                        <span class="block text-sm text-muted-foreground">{{
+                            item.last_play
+                                ? 'Terakhir main ' +
+                                  item.last_play +
+                                  ' · ' +
+                                  item.play_count +
+                                  ' kali'
+                                : 'Belum pernah main'
                         }}</span>
                     </span>
                     <span

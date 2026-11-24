@@ -4,12 +4,16 @@ import { ref } from 'vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
 import CustomerMembershipTabs from '@/components/app/CustomerMembershipTabs.vue';
+import CommunityAnalyticsCharts from '@/components/app/communities/CommunityAnalyticsCharts.vue';
+import CommunityPlaySummary from '@/components/app/communities/CommunityPlaySummary.vue';
+import type { CommunityAnalytics } from '@/types/community-analytics';
 import CommunityProfile from '@/components/app/communities/CommunityProfile.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { communitySocial, communityWhatsApp } from '@/lib/community-links';
 import { usePermission } from '@/composables/usePermission';
 import { customerSearch, destroy, index } from '@/routes/communities';
 import { index as plays } from '@/routes/communities/plays';
@@ -40,6 +44,7 @@ type Contact = {
     channel: string;
     summary: string;
     staff_name: string | null;
+    contacted_by: number | null;
     next_action: string | null;
     next_action_on: string | null;
     next_action_done: boolean;
@@ -52,6 +57,10 @@ const props = defineProps<{
     statuses: string[];
     users: { id: number; name: string }[];
     officers?: Officer[];
+    cities?: string[];
+    summary?: CommunityAnalytics | null;
+    playCount?: number;
+    contactCount?: number | null;
     backUrl?: string | null;
     updateUrl?: string | null;
     members?: Member[];
@@ -59,7 +68,7 @@ const props = defineProps<{
 }>();
 
 const { can } = usePermission();
-const section = ref('Profil');
+const section = ref(props.summary ? 'Analisa' : 'Profil');
 const officerId = ref<number | null>(null);
 const memberId = ref<number | null>(null);
 const officerCustomer = ref('');
@@ -80,8 +89,10 @@ const memberForm = useForm({
 const today = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Asia/Jakarta',
 }).format(new Date());
+const editingContact = ref<number | null>(null);
 const contactForm = useForm({
     contacted_on: today,
+    contacted_by: null as number | null,
     channel: 'whatsapp',
     summary: '',
     next_action: '',
@@ -144,11 +155,32 @@ function saveMember(id: number): void {
     }
 }
 
-function saveContact(id: number): void {
-    contactForm.post(contactRoutes.store(id).url, {
-        preserveScroll: true,
-        onSuccess: () => contactForm.reset(),
+function editContact(contact?: Contact): void {
+    editingContact.value = contact?.id ?? null;
+    contactForm.resetAndClearErrors();
+    if (!contact) return;
+    Object.assign(contactForm, {
+        contacted_on: contact.contacted_on,
+        contacted_by: contact.contacted_by,
+        channel: contact.channel,
+        summary: contact.summary,
+        next_action: contact.next_action ?? '',
+        next_action_on: contact.next_action_on ?? '',
     });
+}
+
+function saveContact(id: number): void {
+    const options = { preserveScroll: true, onSuccess: () => editContact() };
+    if (editingContact.value === null)
+        contactForm.post(contactRoutes.store(id).url, options);
+    else
+        contactForm.put(
+            contactRoutes.update({
+                community: id,
+                contact: editingContact.value,
+            }).url,
+            options,
+        );
 }
 
 const removal = ref<{ url: string; label: string } | null>(null);
@@ -180,7 +212,7 @@ function remove(): void {
         <PageHeader :title="community?.name ?? 'Tambah komunitas'" />
 
         <Button v-if="community" as-child variant="outline">
-            <Link :href="plays(community.id).url">Riwayat & pola main</Link>
+            <Link :href="plays(community.id).url">Riwayat & catat main</Link>
         </Button>
         <div
             v-if="community"
@@ -189,6 +221,7 @@ function remove(): void {
         >
             <Button
                 v-for="tab in [
+                    ...(summary ? ['Analisa'] : []),
                     'Profil',
                     'Pengurus',
                     'Anggota',
@@ -204,11 +237,22 @@ function remove(): void {
             >
         </div>
 
+        <CommunityPlaySummary
+            v-if="section === 'Analisa' && summary"
+            :row="summary"
+        />
+        <CommunityAnalyticsCharts
+            v-if="section === 'Analisa' && summary?.total"
+            :rows="[summary]"
+            :show-comparison="false"
+            single-community
+        />
         <CommunityProfile
             v-if="section === 'Profil'"
             :key="community?.id ?? 'new'"
             :community="community"
             :update-url="updateUrl"
+            :cities="cities"
             :statuses="statuses"
             :users="users"
             :editable="can('community.manage')"
@@ -239,10 +283,39 @@ function remove(): void {
                                 Profil pelanggan · {{ officer.customer_name }}
                             </p>
                             <p v-if="officer.phone" class="text-sm">
-                                {{ officer.phone }}
+                                <a
+                                    v-if="communityWhatsApp(officer.phone)"
+                                    :href="
+                                        communityWhatsApp(officer.phone) ??
+                                        undefined
+                                    "
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="underline"
+                                    >{{ officer.phone }}</a
+                                >
+                                <span v-else>{{ officer.phone }}</span>
                             </p>
                             <p v-if="officer.instagram" class="text-sm">
-                                {{ officer.instagram }}
+                                <a
+                                    v-if="
+                                        communitySocial(
+                                            officer.instagram,
+                                            'instagram',
+                                        )
+                                    "
+                                    :href="
+                                        communitySocial(
+                                            officer.instagram,
+                                            'instagram',
+                                        ) ?? undefined
+                                    "
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="underline"
+                                    >{{ officer.instagram }}</a
+                                >
+                                <span v-else>{{ officer.instagram }}</span>
                             </p>
                         </div>
                         <div class="flex flex-wrap gap-2">
@@ -501,6 +574,13 @@ function remove(): void {
                                 >Tandai selesai</Button
                             >
                             <Button
+                                size="sm"
+                                variant="outline"
+                                @click="editContact(contact)"
+                                >Ubah</Button
+                            >
+
+                            <Button
                                 v-if="can('community.delete')"
                                 size="sm"
                                 variant="ghost"
@@ -525,7 +605,13 @@ function remove(): void {
                     class="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2"
                     @submit.prevent="saveContact(community.id)"
                 >
-                    <h2 class="font-semibold sm:col-span-2">Catat kontak</h2>
+                    <h2 class="font-semibold sm:col-span-2">
+                        {{
+                            editingContact === null
+                                ? 'Catat kontak'
+                                : 'Ubah catatan kontak'
+                        }}
+                    </h2>
                     <label class="grid gap-1 text-sm"
                         >Tanggal kontak<Input
                             v-model="contactForm.contacted_on"
@@ -546,6 +632,28 @@ function remove(): void {
                             </option>
                         </select></label
                     >
+                    <label class="grid gap-1 text-sm"
+                        >Dihubungi oleh
+                        <select
+                            v-model="contactForm.contacted_by"
+                            class="h-9 rounded-md border bg-background px-3"
+                        >
+                            <option :value="null">
+                                {{
+                                    editingContact === null
+                                        ? 'Saya'
+                                        : 'Tidak ditentukan'
+                                }}
+                            </option>
+                            <option
+                                v-for="user in users"
+                                :key="user.id"
+                                :value="user.id"
+                            >
+                                {{ user.name }}
+                            </option>
+                        </select>
+                    </label>
                     <label class="grid gap-1 text-sm sm:col-span-2"
                         >Ringkasan<Textarea
                             v-model="contactForm.summary"
@@ -566,6 +674,13 @@ function remove(): void {
                             :key="key"
                             :message="message"
                         />
+                        <Button
+                            v-if="editingContact !== null"
+                            type="button"
+                            variant="outline"
+                            @click="editContact()"
+                            >Batal ubah</Button
+                        >
                         <Button type="submit" :disabled="contactForm.processing"
                             >Simpan catatan</Button
                         >
@@ -579,7 +694,17 @@ function remove(): void {
                 @click="
                     removal = {
                         url: destroy(community.id).url,
-                        label: community.name,
+                        label: [
+                            community.name,
+                            playCount !== undefined
+                                ? playCount + ' riwayat main'
+                                : '',
+                            contactCount != null
+                                ? contactCount + ' catatan kontak'
+                                : '',
+                        ]
+                            .filter(Boolean)
+                            .join(' · '),
                     }
                 "
                 >Arsipkan komunitas</Button

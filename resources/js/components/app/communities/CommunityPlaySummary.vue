@@ -79,6 +79,61 @@ function shade(count: number): string {
                 </dd>
             </div>
         </dl>
+        <div v-if="row.total" class="grid gap-3 sm:grid-cols-2">
+            <section class="rounded-md border p-3 text-sm">
+                <h3 class="font-semibold">Ringkasan main</h3>
+                <p>
+                    {{ row.total }} kali main sejak awal,
+                    {{ row.last_30_days }} kali dalam 30 hari terakhir.
+                </p>
+                <p>Rata-rata {{ row.plays_per_month }} kali main per bulan.</p>
+                <p v-if="row.next_expected">
+                    {{
+                        ['Telat dari pola', 'Lama tidak main'].includes(
+                            row.status,
+                        )
+                            ? 'Perkiraan jadwal yang terlewat'
+                            : 'Perkiraan main berikutnya'
+                    }}
+                    · {{ row.next_expected }}
+                </p>
+                <p
+                    v-if="
+                        row.routine_days.length &&
+                        row.favorite_days.length &&
+                        !row.favorite_days.some((day) =>
+                            row.routine_days.includes(day),
+                        )
+                    "
+                >
+                    Hari favorit aktual berbeda dari jadwal yang disebut
+                    pengurus.
+                </p>
+            </section>
+            <section class="rounded-md border p-3 text-sm">
+                <h3 class="font-semibold">Pembooking dan promo</h3>
+                <p v-if="!row.bookers.length">Pembooking belum tercatat.</p>
+                <ul v-else class="space-y-1">
+                    <li
+                        v-for="booker in row.bookers"
+                        :key="booker.name + ':' + booker.count"
+                    >
+                        {{ booker.name }} · {{ booker.count }} kali ({{
+                            Math.round(booker.share * 100)
+                        }}%)
+                    </li>
+                </ul>
+                <p class="mt-2">
+                    {{ Math.round(row.promo_share * 100) }}% main pada periode
+                    ini memakai promo.
+                </p>
+                <ul>
+                    <li v-for="(count, label) in row.promos" :key="label">
+                        {{ label }} · {{ count }} kali
+                    </li>
+                </ul>
+            </section>
+        </div>
         <div class="rounded-md bg-muted/60 p-3 text-sm">
             <p class="font-medium">Jadwal yang disebut komunitas</p>
             <p>

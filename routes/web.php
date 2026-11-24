@@ -117,6 +117,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::middleware('can:community.contact')->group(function () {
             Route::post('{community}/contacts', [CommunityController::class, 'contact'])->name('contacts.store');
+            Route::put('{community}/contacts/{contact}', [CommunityController::class, 'contact'])->whereNumber('contact')->name('contacts.update');
             Route::post('{community}/contacts/{contact}/complete', [CommunityController::class, 'completeContact'])->whereNumber('contact')->name('contacts.complete');
         });
 

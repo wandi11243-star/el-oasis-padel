@@ -29,6 +29,7 @@ class ReservationRequest extends FormRequest
             'court_id' => ['required', 'integer', Rule::exists('courts', 'id')],
             'start_hour' => ['required', 'integer', 'between:0,23'],
             'duration_hours' => ['required', 'integer', 'between:1,24'],
+            'community_id' => ['sometimes', 'nullable', 'integer', Rule::exists('communities', 'id')],
             'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')],
             'customer_name' => ['required_without:customer_id', 'nullable', 'string', 'max:100'],
             'customer_phone' => ['nullable', 'string', 'max:20'],
@@ -47,6 +48,7 @@ class ReservationRequest extends FormRequest
      *
      * @return array{
      *     date: string, court_id: int, start_hour: int, duration_hours: int,
+     *     community_id?: int|null,
      *     customer_id: int|null, customer_name: string|null, customer_phone: string|null,
      *     source: string, racket_qty: int, discount_amount: int, notes: string|null,
      *     coaching_enabled: bool|null, coach_id: int|null, participant_count: int|null,
@@ -57,6 +59,7 @@ class ReservationRequest extends FormRequest
         $this->validated();
 
         return [
+            ...($this->has('community_id') ? ['community_id' => $this->filled('community_id') ? $this->integer('community_id') : null] : []),
             'date' => $this->string('date')->toString(),
             'court_id' => $this->integer('court_id'),
             'start_hour' => $this->integer('start_hour'),

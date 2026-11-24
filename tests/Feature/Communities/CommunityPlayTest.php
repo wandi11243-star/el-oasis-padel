@@ -16,7 +16,7 @@ it('records one play per WIB date and keeps minutes across courts separate', fun
     DB::table('community_members')->insert(['community_id' => $community->getKey(), 'customer_id' => $customer->id]);
     $this->actingAs(User::factory()->create()->assignRole('cashier'));
     $fields = [
-        'played_on' => '2026-11-24', 'start_hour' => '08:00', 'play_minutes' => 120, 'court_minutes' => 360,
+        'played_on' => '2026-11-24', 'booker_name' => 'Pembooking uji', 'start_hour' => '08:00', 'play_minutes' => 120, 'court_minutes' => 360,
         'courts_count' => 3, 'player_count' => 12, 'has_promo' => false, 'attendees' => [$customer->id],
     ];
     $this->post(route('communities.plays.store', $community), $fields)->assertRedirect();
@@ -75,7 +75,7 @@ it('shows overdue and inactive communities even if they have no plays in the sel
     }
     $this->actingAs(User::factory()->create()->assignRole('manager'));
     $this->get(route('communities.analytics', ['period' => 30]))->assertOk()->assertInertia(
-        fn (Assert $page) => $page->where('rows.0.status', 'Lama tidak main')->where('rows.1.status', 'Telat dari pola'),
+        fn (Assert $page) => $page->where('rows.0.status', 'Telat dari pola')->where('rows.1.status', 'Lama tidak main'),
     );
     $this->actingAs(User::factory()->create()->assignRole('investor'))->get(route('communities.analytics'))->assertForbidden();
 });
@@ -100,4 +100,35 @@ it('filters monthly and custom dates inclusively and compares the same number of
         ->missing('rows.0.series.2026-11-01'));
     $this->get(route('communities.analytics', ['period' => 'range', 'from' => '2026-11-03', 'to' => '2026-11-02']))
         ->assertSessionHasErrors('from');
+});
+
+it('shows the seven PDF follow-up conditions and hides contact notes without permission', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-24 00:30:00', 'Asia/Jakarta'));
+    $old = Community::query()->create(['name' => 'A Lama', 'status' => 'aktif']);
+    $late = Community::query()->create(['name' => 'B Telat', 'status' => 'aktif']);
+    $stale = Community::query()->create(['name' => 'C Prospek Lama', 'status' => 'prospek']);
+    Community::query()->create(['name' => 'D Prospek Baru', 'status' => 'prospek']);
+    DB::table('community_contacts')->insert([
+        'community_id' => $stale->getKey(), 'contacted_on' => '2026-10-31', 'channel' => 'whatsapp',
+        'summary' => 'Uji', 'next_action' => 'Detail pribadi pengurus', 'next_action_on' => '2026-11-24',
+    ]);
+    foreach (['2026-07-01' => $old, '2026-10-01' => $late, '2026-10-02' => $late, '2026-10-03' => $late, '2026-10-04' => $late] as $day => $community) {
+        DB::table('community_plays')->insert([
+            'community_id' => $community->getKey(), 'played_on' => $day,
+            'booker_name' => $day === '2026-10-03' ? ' budi ' : 'Budi',
+            'play_minutes' => 120, 'court_minutes' => 120, 'courts_count' => 1,
+            'has_promo' => $day !== '2026-10-04',
+        ]);
+    }
+    $this->actingAs(User::factory()->create()->assignRole('manager'));
+    $this->get(route('communities.analytics', ['period' => 30]))->assertOk()->assertInertia(
+        fn (Assert $page) => $page->has('alerts', 7)
+            ->where('alerts.0.priority', 1)->where('alerts.1.message', 'Tindak lanjut 2026-11-24: Detail pribadi pengurus.')
+            ->where('alerts.3.message', '100% booking hanya lewat Budi.')
+            ->where('alerts.4.message', '75% main pakai promo.'),
+    );
+    $this->actingAs(User::factory()->create()->givePermissionTo('community.analytics'));
+    $this->get(route('communities.analytics'))->assertOk()->assertInertia(
+        fn (Assert $page) => $page->has('alerts', 4),
+    );
 });

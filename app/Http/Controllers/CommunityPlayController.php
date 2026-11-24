@@ -8,6 +8,7 @@ use App\Actions\Communities\ManageCommunityPlay;
 use App\Models\Community;
 use App\Models\User;
 use App\Services\Communities\CommunityAnalyticsService;
+use App\Services\Communities\CommunityFollowUpService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ use Inertia\Response;
 
 class CommunityPlayController extends Controller
 {
-    public function analytics(Request $request, CommunityAnalyticsService $analytics): Response
+    public function analytics(Request $request, CommunityAnalyticsService $analytics, CommunityFollowUpService $followUp): Response
     {
         $today = CarbonImmutable::today('Asia/Jakarta');
         $input = $request->validate([
@@ -40,8 +41,15 @@ class CommunityPlayController extends Controller
             default => null,
         };
 
+        $rows = $analytics->report(days: is_numeric($period) ? (int) $period : null, from: $start, through: $end);
+        $latest = DB::table('community_plays')->whereIn('community_id', array_column($rows, 'id'))
+            ->where('played_on', '<=', $today->toDateString())->orderByDesc('played_on')->orderByDesc('id')->limit(8)
+            ->get(['id', 'community_id', 'played_on', 'start_hour', 'booker_name', 'has_promo']);
+
         return Inertia::render('communities/Analytics', [
-            'rows' => $analytics->report(days: is_numeric($period) ? (int) $period : null, from: $start, through: $end),
+            'latest' => $latest,
+            'alerts' => $followUp->alerts($rows, Gate::allows('community.contact')),
+            'rows' => $rows,
             'period' => (string) $period,
             'filters' => [
                 'month' => $input['month'] ?? $today->format('Y-m'),
@@ -54,12 +62,13 @@ class CommunityPlayController extends Controller
 
     public function index(Community $community, CommunityAnalyticsService $analytics): Response
     {
-        $plays = DB::table('community_plays')->where('community_id', $community->getKey())
-            ->orderByDesc('played_on')->paginate(15);
+        $plays = DB::table('community_plays')->leftJoin('courts', 'courts.id', '=', 'community_plays.court_id')->where('community_id', $community->getKey())
+            ->orderByDesc('played_on')->paginate(15, ['community_plays.*', 'courts.name as court_name']);
         $attendees = DB::table('community_play_attendees')->whereIn('play_id', $plays->pluck('id'))
             ->get()->groupBy('play_id');
+        $mayEdit = Gate::allows('community.play');
         $plays->through(fn ($play) => [
-            ...(array) $play,
+            ...array_diff_key((array) $play, $mayEdit ? [] : ['booker_phone' => true]),
             'attendees' => $attendees->get($play->id, collect())->pluck('customer_id')->all(),
         ]);
 
@@ -67,6 +76,9 @@ class CommunityPlayController extends Controller
             'community' => $community->only('id', 'name'),
             'summary' => Gate::allows('community.analytics') ? ($analytics->report((int) $community->getKey())[0] ?? null) : null,
             'plays' => $plays,
+            'defaults' => ['minutes' => $community->getAttribute('routine_minutes') ?? 120, 'channel' => $community->getAttribute('booking_channel')],
+            'courts' => Gate::allows('community.play') ? DB::table('courts')->orderBy('name')->get(['id', 'name']) : [],
+            'promotions' => Gate::allows('community.play') ? DB::table('partnerships')->orderBy('name')->get(['id', 'name']) : [],
             'members' => Gate::allows('community.play')
                 ? DB::table('community_members')->join('customers', 'customers.id', '=', 'community_members.customer_id')
                     ->where('community_id', $community->getKey())->orderBy('customers.name')->get(['customers.id', 'customers.name'])
@@ -83,7 +95,12 @@ class CommunityPlayController extends Controller
             'court_minutes' => 'required|integer|gte:play_minutes|max:144000',
             'courts_count' => 'required|integer|between:1,100',
             'player_count' => 'nullable|integer|between:1,1000',
-            'booker_name' => 'nullable|string|max:120',
+            'booker_name' => 'required|string|max:120',
+            'booker_customer_id' => 'nullable|integer|exists:customers,id',
+            'booker_phone' => 'nullable|string|max:30',
+            'court_id' => 'nullable|integer|exists:courts,id',
+            'amount' => 'nullable|integer|min:0|max:999999999999',
+            'partnership_id' => 'nullable|integer|exists:partnerships,id',
             'booking_channel' => 'nullable|string|max:100',
             'has_promo' => 'required|boolean',
             'promo_label' => 'nullable|string|max:255',
@@ -93,6 +110,12 @@ class CommunityPlayController extends Controller
         ]);
         $actor = $request->user();
         abort_unless($actor instanceof User, 403);
+        if (! $fields['has_promo']) {
+            $fields['partnership_id'] = null;
+            $fields['promo_label'] = null;
+        } elseif (! empty($fields['partnership_id'])) {
+            $fields['promo_label'] = DB::table('partnerships')->where('id', $fields['partnership_id'])->value('name');
+        }
         $action->save($community, $play, $fields, $actor);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Riwayat main tersimpan.']);

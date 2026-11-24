@@ -45,7 +45,7 @@ it('adds either category from the same list and returns to the matching filter',
         fn (Assert $page) => $page->where('entries.data.0.status', 'Member aktif'),
     );
 
-    $this->post(route('communities.store'), ['name' => 'Beta Komunitas', 'status' => 'prospek', 'return_to_list' => true])
+    $this->post(route('communities.store'), ['name' => 'Beta Komunitas', 'city' => 'Pekanbaru', 'status' => 'prospek', 'return_to_list' => true])
         ->assertRedirect(route('customer-directory.index', ['kind' => 'community']));
     $this->assertDatabaseHas('communities', ['name' => 'Beta Komunitas', 'status' => 'prospek']);
     $this->assertDatabaseCount('members', 1);
@@ -73,7 +73,7 @@ it('keeps detail links within their origin and restores list state', function ()
     );
     $this->put(route('customer-directory.update-community', [
         'community' => $community, 'kind' => 'community', 'list_page' => 2,
-    ]), ['name' => 'Beta Baru', 'status' => 'aktif'])->assertRedirect(route('customer-directory.community', [
+    ]), ['name' => 'Beta Baru', 'city' => 'Pekanbaru', 'status' => 'aktif'])->assertRedirect(route('customer-directory.community', [
         'community' => $community, 'kind' => 'community', 'list_page' => 2,
     ]));
     $this->actingAs(User::factory()->create()->givePermissionTo('community.view'));

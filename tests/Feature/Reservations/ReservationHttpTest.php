@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\ReservationStatus;
+use App\Models\Community;
 use App\Models\Court;
 use App\Models\Customer;
 use App\Models\Reservation;
@@ -172,4 +173,26 @@ it('menolak booking panjang yang melewati jam tutup', function () {
     $this->actingAs($this->cashier)->post(route('reservations.store'), bookingPayload(['start_hour' => 18, 'duration_hours' => 6]))
         ->assertSessionHasErrors('duration_hours');
     expect(Reservation::query()->count())->toBe(0);
+});
+
+it('syncs two courts into one community play and rolls up changes, no-shows and cancellations', function () {
+    $community = Community::query()->create(['name' => 'Lokal Padel', 'status' => 'aktif']);
+    $otherCourt = Court::query()->whereKeyNot($this->court->id)->firstOrFail();
+    $payload = bookingPayload(['community_id' => $community->getKey()]);
+    $this->actingAs($this->cashier)->post(route('reservations.store'), $payload)->assertRedirect();
+    $this->post(route('reservations.store'), [...$payload, 'court_id' => $otherCourt->id])->assertRedirect();
+    [$first, $second] = Reservation::query()->orderBy('id')->get()->all();
+
+    $this->assertDatabaseCount('community_plays', 1);
+    $this->assertDatabaseHas('community_plays', [
+        'community_id' => $community->getKey(), 'played_on' => '2026-11-11', 'origin' => 'reservation',
+        'play_minutes' => 120, 'court_minutes' => 240, 'courts_count' => 2,
+    ]);
+    $this->post(route('reservations.attendance', $second), ['attendance' => 'no_show'])->assertRedirect();
+    $this->assertDatabaseHas('community_plays', ['play_minutes' => 120, 'court_minutes' => 120, 'courts_count' => 1]);
+    $this->put(route('reservations.update', $first), [...$payload, 'date' => '2026-11-12'])->assertRedirect();
+    $this->assertDatabaseMissing('community_plays', ['played_on' => '2026-11-11']);
+    $this->assertDatabaseHas('community_plays', ['played_on' => '2026-11-12']);
+    $this->post(route('reservations.cancel', $first), ['reason' => 'Uji', 'refund_amount' => 0])->assertRedirect();
+    $this->assertDatabaseCount('community_plays', 0);
 });

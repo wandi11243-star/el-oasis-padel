@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\Communities\ManageCommunity;
 use App\Models\Community;
 use App\Models\User;
+use App\Services\Communities\CommunityAnalyticsService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,11 +27,25 @@ class CommunityController extends Controller
             'status' => ['nullable', Rule::in(Community::STATUSES)],
         ]);
 
-        $communities = Community::query()
+        $plays = DB::table('community_plays')->whereColumn('community_id', 'communities.id')
+            ->where('played_on', '<=', now('Asia/Jakarta')->toDateString());
+        $leader = DB::table('community_officers')->whereColumn('leader_of', 'communities.id');
+        $query = Community::query()->select(['id', 'name', 'city', 'status', 'area', 'instagram', 'tiktok', 'usual_venues', 'member_estimate'])
+            ->addSelect([
+                'last_play' => (clone $plays)->selectRaw('MAX(played_on)'),
+                'play_count' => $plays->selectRaw('COUNT(*)'),
+                'leader_name' => (clone $leader)->select('name'),
+            ])
             ->when($filters['q'] ?? null, fn ($query, $term) => $query->where(fn ($query) => $query
-                ->whereLike('name', "%{$term}%")->orWhereLike('city', "%{$term}%")))
-            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
-            ->orderBy('name')->orderBy('id')->paginate(20, ['id', 'name', 'city', 'status', 'area'])->withQueryString();
+                ->whereLike('name', "%{$term}%")->orWhereLike('city', "%{$term}%")->orWhereLike('area', "%{$term}%")
+                ->orWhereLike('instagram', "%{$term}%")->orWhereLike('type', "%{$term}%")
+                ->orWhereRaw('CAST(usual_venues AS CHAR) LIKE ?', ["%{$term}%"])
+                ->orWhereExists((clone $leader)->whereLike('name', "%{$term}%"))))
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status));
+        if (Gate::allows('community.manage') || Gate::allows('community.contact')) {
+            $query->addSelect(['leader_phone' => $leader->select('phone')]);
+        }
+        $communities = $query->orderBy('city')->orderBy('name')->orderBy('id')->paginate(20)->withQueryString();
 
         return Inertia::render('communities/Index', [
             'communities' => $communities,
@@ -44,10 +59,11 @@ class CommunityController extends Controller
         return Inertia::render('communities/Detail', [
             'statuses' => Community::STATUSES,
             'users' => $this->activeUsers(),
+            'cities' => $this->cities(),
         ]);
     }
 
-    public function show(Request $request, Community $community): Response
+    public function show(Request $request, Community $community, CommunityAnalyticsService $analytics): Response
     {
         $officerFields = ['community_officers.id', 'community_officers.name', 'community_officers.role', 'community_officers.instagram', 'leader_of', 'customer_id', 'customers.name as customer_name'];
         if (Gate::allows('community.manage') || Gate::allows('community.contact')) {
@@ -56,6 +72,11 @@ class CommunityController extends Controller
 
         return Inertia::render('communities/Detail', [
             'community' => $community,
+            'summary' => Gate::allows('community.analytics') ? ($analytics->report((int) $community->getKey(), days: null)[0] ?? null) : null,
+            'playCount' => DB::table('community_plays')->where('community_id', $community->getKey())->count(),
+            'contactCount' => Gate::allows('community.contact')
+                ? DB::table('community_contacts')->where('community_id', $community->getKey())->count()
+                : null,
             'backUrl' => $request->routeIs('customer-directory.community')
                 ? CustomerDirectoryController::returnUrl($request)
                 : null,
@@ -63,7 +84,8 @@ class CommunityController extends Controller
                 ? route('customer-directory.update-community', ['community' => $community, ...CustomerDirectoryController::returnFilters($request, 'list_page')], absolute: false)
                 : null,
             'statuses' => Community::STATUSES,
-            'users' => Gate::allows('community.manage') ? $this->activeUsers() : [],
+            'users' => Gate::allows('community.manage') || Gate::allows('community.contact') ? $this->activeUsers() : [],
+            'cities' => Gate::allows('community.manage') ? $this->cities() : [],
             'officers' => DB::table('community_officers')->leftJoin('customers', 'customers.id', '=', 'community_officers.customer_id')->where('community_id', $community->getKey())
                 ->orderByDesc('leader_of')->orderBy('community_officers.name')->get($officerFields),
             'members' => DB::table('community_members')->join('customers', 'customers.id', '=', 'community_members.customer_id')
@@ -123,16 +145,21 @@ class CommunityController extends Controller
         return back();
     }
 
-    public function contact(Request $request, Community $community, ManageCommunity $action): RedirectResponse
+    public function contact(Request $request, Community $community, ManageCommunity $action, ?int $contact = null): RedirectResponse
     {
         $fields = $request->validate([
             'contacted_on' => 'required|date_format:Y-m-d',
+            'contacted_by' => ['nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
             'channel' => ['required', Rule::in(['whatsapp', 'instagram', 'telepon', 'langsung'])],
             'summary' => 'required|string|max:3000',
             'next_action' => 'nullable|string|max:255',
             'next_action_on' => 'nullable|date_format:Y-m-d|required_with:next_action',
         ]);
-        $action->addContact($community, $fields, $this->actor($request));
+        if ($contact === null) {
+            $action->addContact($community, $fields, $this->actor($request));
+        } else {
+            $action->updateContact($community, $contact, $fields, $this->actor($request));
+        }
 
         return back();
     }
@@ -169,7 +196,7 @@ class CommunityController extends Controller
     {
         $fields = $request->validate([
             'name' => 'required|string|max:120',
-            'city' => 'nullable|string|max:100',
+            'city' => 'required|string|max:100',
             'status' => ['required', Rule::in(Community::STATUSES)],
             'area' => 'nullable|string|max:100',
             'type' => 'nullable|string|max:100',
@@ -218,6 +245,12 @@ class CommunityController extends Controller
     {
         return array_values(User::query()->where('is_active', true)->orderBy('name')->get(['id', 'name'])
             ->map(fn (User $user) => ['id' => $user->id, 'name' => $user->name])->all());
+    }
+
+    /** @return list<string> */
+    private function cities(): array
+    {
+        return array_values(Community::query()->where('city', '!=', '')->distinct()->orderBy('city')->pluck('city')->all());
     }
 
     private function actor(Request $request): User
