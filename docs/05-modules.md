@@ -213,3 +213,8 @@ Tab Komunitas di Pelanggan & Member membuka /communities dengan pencarian nama/k
 ### Riwayat & pola main komunitas
 
 /communities/analytics menampilkan peringkat, tren, daftar perlu tindak lanjut, dan matriks hari × waktu per komunitas. /communities/{community}/plays menampilkan riwayat dan mendukung catat/ubah/hapus main manual serta kehadiran. Izin community.analytics, community.play, dan community.delete mengendalikan masing-masing fungsi.
+
+
+### Direktori Pelanggan & Member
+
+/customer-directory menampilkan profil personal dan komunitas dalam satu daftar berpaginasi. Pencarian memakai nama atau kota komunitas; filter jenis hanya tersedia sesuai izin pengguna. Aksi khusus tetap tersedia dari halaman pengelolaan tiap jenis. Analisa komunitas memakai kartu KPI dashboard, grafik enam bulan kalender terakhir, grafik lima komunitas teratas pada periode pilihan, dan matriks hari × waktu dengan intensitas warna berdasarkan jumlah main.

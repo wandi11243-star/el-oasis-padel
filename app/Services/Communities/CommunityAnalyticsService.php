@@ -83,6 +83,17 @@ class CommunityAnalyticsService
                 $counts, static fn (int $total): bool => $total === $highest,
             ));
         };
+        $months = [];
+        foreach (range(5, 0) as $offset) {
+            $months[$today->startOfMonth()->subMonths($offset)->format('Y-m')] = 0;
+        }
+        foreach ($history as $play) {
+            $month = substr($play->played_on, 0, 7);
+            if (isset($months[$month])) {
+                $months[$month]++;
+            }
+        }
+
         $average = $recent->avg('player_count');
         $count = $recent->count();
 
@@ -108,6 +119,7 @@ class CommunityAnalyticsService
             'average_players' => $average === null ? null : round($average, 1),
             'court_minutes' => $recent->sum('court_minutes'),
             'matrix' => $matrix,
+            'months' => $months,
             'routine_days' => array_values(array_intersect_key(self::DAYS, array_flip($community->getAttribute('routine_days') ?? []))),
             'routine_time' => $community->getAttribute('routine_time'),
             'usual_venues' => $community->getAttribute('usual_venues') ?? [],

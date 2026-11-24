@@ -1,34 +1,34 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { analytics, index as communities } from '@/routes/communities';
 import { Button } from '@/components/ui/button';
 import { usePermission } from '@/composables/usePermission';
-import { index as customers } from '@/routes/customers';
+import { analytics } from '@/routes/communities';
+import { index as directory } from '@/routes/customer-directory';
 import { index as members } from '@/routes/members';
 defineProps<{
-    active: 'customers' | 'members' | 'communities' | 'analytics';
+    active: 'directory' | 'customers' | 'members' | 'communities' | 'analytics';
 }>();
 const { can } = usePermission();
 </script>
 <template>
-    <div class="flex flex-wrap gap-2">
+    <nav class="flex flex-wrap gap-2" aria-label="Pelanggan dan member">
         <Button
-            v-if="can('customer.view')"
+            v-if="can('customer.view') || can('community.view')"
             as-child
-            :variant="active === 'customers' ? 'default' : 'outline'"
-            ><a :href="customers().url">Personal</a></Button
-        ><Button
+            :variant="
+                ['directory', 'customers', 'communities'].includes(active)
+                    ? 'default'
+                    : 'outline'
+            "
+        >
+            <Link :href="directory().url">Direktori</Link>
+        </Button>
+        <Button
             v-if="can('member.view')"
             as-child
             :variant="active === 'members' ? 'default' : 'outline'"
-            ><a :href="members().url">Membership & iuran</a></Button
         >
-        <Button
-            v-if="can('community.view')"
-            as-child
-            :variant="active === 'communities' ? 'default' : 'outline'"
-        >
-            <Link :href="communities().url">Komunitas</Link>
+            <Link :href="members().url">Membership & iuran</Link>
         </Button>
         <Button
             v-if="can('community.analytics')"
@@ -37,9 +37,5 @@ const { can } = usePermission();
         >
             <Link :href="analytics().url">Analisa komunitas</Link>
         </Button>
-        <p class="w-full text-xs text-muted-foreground">
-            Member memakai profil pelanggan yang sama. Murid Academy dikelola
-            terpisah.
-        </p>
-    </div>
+    </nav>
 </template>

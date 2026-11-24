@@ -2,6 +2,8 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import CustomerMembershipTabs from '@/components/app/CustomerMembershipTabs.vue';
+import KpiCard from '@/components/app/KpiCard.vue';
+import CommunityAnalyticsCharts from '@/components/app/communities/CommunityAnalyticsCharts.vue';
 import CommunityPlaySummary from '@/components/app/communities/CommunityPlaySummary.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import { analytics } from '@/routes/communities';
@@ -56,21 +58,23 @@ function setPeriod(event: Event): void {
             </select>
         </label>
         <div class="grid gap-3 sm:grid-cols-3">
-            <div class="rounded-lg border bg-card p-4">
-                <p class="text-sm text-muted-foreground">Total komunitas</p>
-                <p class="text-2xl font-semibold">{{ rows.length }}</p>
-            </div>
-            <div class="rounded-lg border bg-card p-4">
-                <p class="text-sm text-muted-foreground">Main dalam periode</p>
-                <p class="text-2xl font-semibold">{{ total }}</p>
-            </div>
-            <div class="rounded-lg border bg-card p-4">
-                <p class="text-sm text-muted-foreground">
-                    Mulai jarang atau lama tidak main
-                </p>
-                <p class="text-2xl font-semibold">{{ attention.length }}</p>
-            </div>
+            <KpiCard label="Total komunitas" :value="rows.length" />
+            <KpiCard
+                label="Main dalam periode"
+                :value="total"
+                tone="positive"
+            />
+            <KpiCard
+                label="Perlu tindak lanjut"
+                :value="attention.length"
+                :tone="attention.length ? 'negative' : 'default'"
+                sub="Telat dari pola atau lama tidak main"
+            />
         </div>
+        <CommunityAnalyticsCharts
+            :rows="rows"
+            :show-comparison="period !== 'all'"
+        />
         <section class="space-y-2 rounded-lg border bg-card p-4">
             <h2 class="font-semibold">Perlu ditindaklanjuti</h2>
             <p v-if="!attention.length" class="text-sm text-muted-foreground">

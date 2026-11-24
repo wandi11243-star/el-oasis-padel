@@ -1,8 +1,25 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { CommunityAnalytics } from '@/types/community-analytics';
 
-defineProps<{ row: CommunityAnalytics }>();
+const props = defineProps<{ row: CommunityAnalytics }>();
 const slots = ['Pagi', 'Siang', 'Sore', 'Malam'];
+const peak = computed(() =>
+    Math.max(1, ...Object.values(props.row.matrix).flatMap(Object.values)),
+);
+const intensity = [
+    'bg-primary/10',
+    'bg-primary/20',
+    'bg-primary/30',
+    'bg-primary/40',
+];
+function shade(count: number): string {
+    if (!count) return 'text-muted-foreground';
+    return (
+        intensity[Math.ceil((count / peak.value) * intensity.length) - 1] +
+        ' font-semibold'
+    );
+}
 </script>
 
 <template>
@@ -107,11 +124,7 @@ const slots = ['Pagi', 'Siang', 'Sore', 'Malam'];
                             v-for="slot in slots"
                             :key="slot"
                             class="px-2 text-center tabular-nums"
-                            :class="
-                                counts[slot]
-                                    ? 'bg-primary/10 font-semibold'
-                                    : 'text-muted-foreground'
-                            "
+                            :class="shade(counts[slot])"
                         >
                             {{ counts[slot] || '—' }}
                         </td>

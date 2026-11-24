@@ -10,6 +10,7 @@ use App\Http\Controllers\Coaching\CoachSessionController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\CommunityPlayController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\CustomerDirectoryController;
 use App\Http\Controllers\CustomerSearchController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employees\EmployeeController;
@@ -85,6 +86,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('inventory/{item}/movements', [InventoryController::class, 'movement'])->middleware('can:inventory.move')->name('inventory.movement');
 
     // M3 — Pelanggan
+    Route::get('customer-directory', CustomerDirectoryController::class)->name('customer-directory.index');
     Route::get('customers/search', CustomerSearchController::class)
         ->middleware('can:customer.view')
         ->name('customers.search');
