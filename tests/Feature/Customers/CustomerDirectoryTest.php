@@ -50,3 +50,32 @@ it('adds either category from the same list and returns to the matching filter',
     $this->assertDatabaseHas('communities', ['name' => 'Beta Komunitas', 'status' => 'prospek']);
     $this->assertDatabaseCount('members', 1);
 });
+
+it('keeps detail links within their origin and restores list state', function (): void {
+    $customer = Customer::factory()->create();
+    $community = Community::query()->create(['name' => 'Beta Padel', 'status' => 'aktif']);
+    $this->actingAs(User::factory()->create()->assignRole('cashier'));
+
+    $this->get(route('customers.show', $customer))->assertOk()->assertInertia(
+        fn (Assert $page) => $page->where('backUrl', null),
+    );
+    $this->get(route('customer-directory.personal', [
+        'customer' => $customer, 'kind' => 'personal', 'q' => 'Padel pagi', 'list_page' => 2,
+    ]))->assertOk()->assertInertia(
+        fn (Assert $page) => $page->where('backUrl', route('customer-directory.index', [
+            'kind' => 'personal', 'q' => 'Padel pagi', 'page' => 2,
+        ], absolute: false)),
+    );
+    $this->get(route('customer-directory.community', [
+        'community' => $community, 'kind' => 'community',
+    ]))->assertOk()->assertInertia(
+        fn (Assert $page) => $page->where('backUrl', '/customer-directory?kind=community'),
+    );
+    $this->put(route('customer-directory.update-community', [
+        'community' => $community, 'kind' => 'community', 'list_page' => 2,
+    ]), ['name' => 'Beta Baru', 'status' => 'aktif'])->assertRedirect(route('customer-directory.community', [
+        'community' => $community, 'kind' => 'community', 'list_page' => 2,
+    ]));
+    $this->actingAs(User::factory()->create()->givePermissionTo('community.view'));
+    $this->get(route('customer-directory.personal', $customer))->assertForbidden();
+});

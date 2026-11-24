@@ -9,9 +9,9 @@ import PaginationBar from '@/components/app/PaginationBar.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { usePermission } from '@/composables/usePermission';
-import { index as communities, show as community } from '@/routes/communities';
-import { index as customers, show as customer } from '@/routes/customers';
-import { index } from '@/routes/customer-directory';
+import { index as communities } from '@/routes/communities';
+import { index as customers } from '@/routes/customers';
+import { community, index, personal } from '@/routes/customer-directory';
 import type { Paginated } from '@/types';
 
 type Entry = {
@@ -41,6 +41,17 @@ const addKinds = computed(() =>
     ),
 );
 const labels = { all: 'Semua', personal: 'Personal', community: 'Komunitas' };
+
+function detailUrl(entry: Entry): string {
+    const query = {
+        kind: props.filters.kind,
+        q: props.filters.q || undefined,
+        list_page: props.entries.current_page,
+    };
+    return entry.kind === 'personal'
+        ? personal(entry.id, { query }).url
+        : community(entry.id, { query }).url;
+}
 
 function search(kind = props.filters.kind): void {
     router.get(
@@ -104,11 +115,7 @@ function search(kind = props.filters.kind): void {
                     :key="entry.kind + ':' + entry.id"
                 >
                     <Link
-                        :href="
-                            entry.kind === 'personal'
-                                ? customer(entry.id).url
-                                : community(entry.id).url
-                        "
+                        :href="detailUrl(entry)"
                         class="flex flex-wrap items-center gap-3 p-3 hover:bg-muted/60"
                     >
                         <span

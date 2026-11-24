@@ -71,13 +71,16 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function show(Customer $customer, CustomerMetricsService $metrics, CustomerActivityService $activity): Response
+    public function show(Request $request, Customer $customer, CustomerMetricsService $metrics, CustomerActivityService $activity): Response
     {
         $row = $metrics->withActivity(null)->whereKey($customer->id)->firstOrFail();
         $summary = $activity->summaryRow($row->getAttributes());
         $member = $customer->members()->orderByDesc('end_date')->orderByDesc('id')->first();
 
         return Inertia::render('customers/Show', [
+            'backUrl' => $request->routeIs('customer-directory.personal')
+                ? CustomerDirectoryController::returnUrl($request)
+                : null,
             'customer' => [
                 'id' => $customer->id, 'name' => $customer->name, 'phone' => $customer->phone,
                 'email' => $customer->email, 'notes' => $customer->notes,

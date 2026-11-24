@@ -54,4 +54,28 @@ class CustomerDirectoryController extends Controller
             'monthlyFee' => Gate::allows('member.manage') ? $settings->default_member_fee : null,
         ]);
     }
+
+    public static function returnUrl(Request $request): string
+    {
+        return route('customer-directory.index', self::returnFilters($request, 'page'), absolute: false);
+    }
+
+    /** @return array<string, string|int> */
+    public static function returnFilters(Request $request, string $pageKey): array
+    {
+        $kind = $request->query('kind');
+        $q = $request->query('q');
+        $page = $request->query('list_page');
+        $canUseKind = match ($kind) {
+            'personal' => Gate::allows('customer.view'),
+            'community' => Gate::allows('community.view'),
+            default => false,
+        };
+
+        return array_filter([
+            'kind' => $canUseKind ? $kind : null,
+            'q' => is_string($q) && mb_strlen($q) <= 120 ? $q : null,
+            $pageKey => is_string($page) && ctype_digit($page) && (int) $page > 1 ? (int) $page : null,
+        ], fn ($value) => $value !== null);
+    }
 }

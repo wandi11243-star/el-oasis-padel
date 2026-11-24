@@ -87,6 +87,9 @@ Route::middleware(['auth'])->group(function () {
 
     // M3 — Pelanggan
     Route::get('customer-directory', CustomerDirectoryController::class)->name('customer-directory.index');
+    Route::get('customer-directory/personal/{customer}', [CustomerController::class, 'show'])->whereNumber('customer')->middleware('can:customer.view')->name('customer-directory.personal');
+    Route::get('customer-directory/community/{community}', [CommunityController::class, 'show'])->whereNumber('community')->middleware('can:community.view')->name('customer-directory.community');
+    Route::put('customer-directory/community/{community}', [CommunityController::class, 'update'])->whereNumber('community')->middleware(['can:community.view', 'can:community.manage'])->name('customer-directory.update-community');
     Route::get('customers/search', CustomerSearchController::class)
         ->middleware('can:customer.view')
         ->name('customers.search');

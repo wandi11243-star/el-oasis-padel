@@ -52,6 +52,8 @@ const props = defineProps<{
     statuses: string[];
     users: { id: number; name: string }[];
     officers?: Officer[];
+    backUrl?: string | null;
+    updateUrl?: string | null;
     members?: Member[];
     contacts?: Contact[];
 }>();
@@ -171,7 +173,9 @@ function remove(): void {
     <div class="space-y-5 p-4 sm:p-6">
         <CustomerMembershipTabs active="communities" />
         <Button as-child variant="outline" size="sm"
-            ><Link :href="index().url">Kembali ke komunitas</Link></Button
+            ><Link :href="backUrl ?? index().url"
+                >Kembali ke {{ backUrl ? 'Daftar member' : 'Komunitas' }}</Link
+            ></Button
         >
         <PageHeader :title="community?.name ?? 'Tambah komunitas'" />
 
@@ -204,6 +208,7 @@ function remove(): void {
             v-if="section === 'Profil'"
             :key="community?.id ?? 'new'"
             :community="community"
+            :update-url="updateUrl"
             :statuses="statuses"
             :users="users"
             :editable="can('community.manage')"

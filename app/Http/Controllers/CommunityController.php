@@ -47,7 +47,7 @@ class CommunityController extends Controller
         ]);
     }
 
-    public function show(Community $community): Response
+    public function show(Request $request, Community $community): Response
     {
         $officerFields = ['community_officers.id', 'community_officers.name', 'community_officers.role', 'community_officers.instagram', 'leader_of', 'customer_id', 'customers.name as customer_name'];
         if (Gate::allows('community.manage') || Gate::allows('community.contact')) {
@@ -56,6 +56,12 @@ class CommunityController extends Controller
 
         return Inertia::render('communities/Detail', [
             'community' => $community,
+            'backUrl' => $request->routeIs('customer-directory.community')
+                ? CustomerDirectoryController::returnUrl($request)
+                : null,
+            'updateUrl' => $request->routeIs('customer-directory.community')
+                ? route('customer-directory.update-community', ['community' => $community, ...CustomerDirectoryController::returnFilters($request, 'list_page')], absolute: false)
+                : null,
             'statuses' => Community::STATUSES,
             'users' => Gate::allows('community.manage') ? $this->activeUsers() : [],
             'officers' => DB::table('community_officers')->leftJoin('customers', 'customers.id', '=', 'community_officers.customer_id')->where('community_id', $community->getKey())
@@ -198,6 +204,10 @@ class CommunityController extends Controller
 
         if ($community === null && $request->boolean('return_to_list') && Gate::allows('community.view')) {
             return to_route('customer-directory.index', ['kind' => 'community']);
+        }
+
+        if ($request->routeIs('customer-directory.update-community')) {
+            return to_route('customer-directory.community', ['community' => $record, ...CustomerDirectoryController::returnFilters($request, 'list_page')]);
         }
 
         return to_route('communities.show', $record);

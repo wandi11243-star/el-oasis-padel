@@ -34,6 +34,7 @@ type Profile = {
 const props = defineProps<{
     community?: Profile;
     statuses: string[];
+    updateUrl?: string | null;
     users: { id: number; name: string }[];
     editable: boolean;
 }>();
@@ -93,7 +94,9 @@ function save(): void {
         needs: lines(data.needs),
     }));
     if (record) {
-        form.put(update(record.id).url, { preserveScroll: true });
+        form.put(props.updateUrl ?? update(record.id).url, {
+            preserveScroll: true,
+        });
     } else {
         form.post(store().url);
     }
