@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Enums\TransactionType;
 use App\Models\Reservation;
 use App\Models\Transaction;
-use App\Services\Dashboard\BreakEvenService;
 use App\Services\Dashboard\DashboardDetailsService;
 use App\Services\Dashboard\MetricsService;
 use App\Services\Dashboard\PeriodResolver;
@@ -22,7 +21,7 @@ use Inertia\Response;
  */
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, PeriodResolver $resolver, MetricsService $metrics, DashboardDetailsService $details, BreakEvenService $breakEven): Response
+    public function __invoke(Request $request, PeriodResolver $resolver, MetricsService $metrics, DashboardDetailsService $details): Response
     {
         $filters = $request->validate([
             'period' => ['nullable', Rule::in(['daily', 'weekly', 'monthly', 'yearly'])],
@@ -64,7 +63,6 @@ class DashboardController extends Controller
             'otherIncomeByCategory' => $financial ? Inertia::defer(fn () => $details->otherIncome($period), 'financial-details') : null,
             'upcomingEvents' => Inertia::defer(fn () => $details->upcomingEvents(), 'club-activity'),
             'activePartnerships' => Inertia::defer(fn () => $details->activePartnerships(), 'club-activity'),
-            'breakEven' => $financial ? Inertia::defer(fn () => $breakEven->summary()->toArray(), 'break-even') : null,
         ]);
     }
 

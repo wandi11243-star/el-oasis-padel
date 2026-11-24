@@ -12,6 +12,7 @@ import {
     Settings,
     ShieldCheck,
     Ticket,
+    TrendingUp,
     Trophy,
     UserCog,
     UserPlus,
@@ -25,6 +26,7 @@ import { show as clubSettingsShow } from '@/routes/club-settings';
 import { index as coachSessionsIndex } from '@/routes/coach-sessions';
 import { index as coachesIndex } from '@/routes/coaches';
 import { index as customersIndex } from '@/routes/customers';
+import { index as investmentIndex } from '@/routes/investment';
 import { index as eventsIndex } from '@/routes/events';
 import { index as employeesIndex } from '@/routes/employees';
 import { index as membersIndex } from '@/routes/members';
@@ -54,6 +56,12 @@ export const navigation: NavGroup[] = [
                 href: dashboard(),
                 icon: LayoutDashboard,
                 permissions: ['dashboard.view'],
+            },
+            {
+                title: 'Investasi',
+                href: investmentIndex(),
+                icon: TrendingUp,
+                permissions: ['investment.view'],
             },
         ],
     },

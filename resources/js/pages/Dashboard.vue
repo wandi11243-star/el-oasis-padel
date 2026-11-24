@@ -7,7 +7,6 @@ import TrendChart from '@/components/app/dashboard/TrendChart.vue';
 import CategoryDonut from '@/components/app/dashboard/CategoryDonut.vue';
 import FinancialTables from '@/components/app/dashboard/FinancialTables.vue';
 import ClubActivity from '@/components/app/dashboard/ClubActivity.vue';
-import BreakEvenPanel from '@/components/app/dashboard/BreakEvenPanel.vue';
 import type {
     CategoryAmount,
     BookingSourceSummary,
@@ -57,7 +56,6 @@ const props = defineProps<{
     otherIncomeByCategory?: CategoryAmount[] | null;
     upcomingEvents?: UpcomingEvent[];
     activePartnerships?: ActivePartnership[];
-    breakEven?: App.Data.BreakEvenSummary | null;
 }>();
 
 defineOptions({
@@ -319,9 +317,5 @@ const selectClass = 'h-9 rounded-md border border-input bg-card px-3 text-sm';
                 />
             </Deferred>
         </template>
-        <Deferred v-if="canFinancials" data="breakEven">
-            <template #fallback><Skeleton class="h-64 w-full" /></template>
-            <BreakEvenPanel v-if="breakEven" :data="breakEven" />
-        </Deferred>
     </div>
 </template>

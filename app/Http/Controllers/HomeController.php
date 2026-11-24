@@ -25,6 +25,7 @@ class HomeController extends Controller
     private const array LANDING = [
         'dashboard.view' => 'dashboard',
         'reservation.view' => 'reservations.schedule',
+        'investment.view' => 'investment.index',
         'settings.operational' => 'club-settings.show',
         'coach-session.view-own' => 'coach-sessions.index',
         'inventory.view' => 'inventory.index',

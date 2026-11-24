@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Member;
 use App\Models\MembershipPeriod;
 use App\Models\User;
+use App\Services\Customers\CustomerActivityService;
 use App\Services\Members\MemberMetricsService;
 use App\Settings\ClubSettings;
 use Illuminate\Http\RedirectResponse;
@@ -21,20 +22,25 @@ use Inertia\Response;
 
 class MemberController extends Controller
 {
-    public function index(Request $request, ClubSettings $settings, MemberMetricsService $metrics): Response
+    public function index(Request $request, ClubSettings $settings, MemberMetricsService $metrics, CustomerActivityService $activity): Response
     {
-        $members = Member::query()->with(['customer', 'periods' => fn ($q) => $q->orderByDesc('id')])
-            ->orderByDesc('id')->get()->map(fn (Member $member): array => [
-                'id' => $member->id, 'customer_id' => $member->customer_id,
-                'name' => $member->customer->name, 'phone' => $member->customer->phone,
-                'monthly_fee' => $member->monthly_fee, 'start_date' => $member->start_date->toDateString(),
-                'end_date' => $member->end_date->toDateString(), 'is_active' => $member->isActive(),
-                'periods' => $member->periods->map(fn (MembershipPeriod $period): array => [
-                    'id' => $period->id, 'period_start' => $period->period_start->toDateString(),
-                    'period_end' => $period->period_end->toDateString(), 'amount' => $period->amount,
-                    'kind' => $period->kind, 'is_paid' => $period->is_paid,
-                ]),
-            ]);
+        $records = Member::query()->with(['customer', 'periods' => fn ($q) => $q->orderByDesc('id')])->orderByDesc('id')->get();
+        $customerIds = array_values($records->map(fn (Member $member): int => $member->customer_id)->unique()->all());
+        $visits = $activity->forCustomers($customerIds);
+        $coaches = $activity->coaches($customerIds);
+
+        $members = $records->map(fn (Member $member): array => [
+            'id' => $member->id, 'customer_id' => $member->customer_id,
+            'name' => $member->customer->name, 'phone' => $member->customer->phone,
+            'monthly_fee' => $member->monthly_fee, 'start_date' => $member->start_date->toDateString(),
+            'end_date' => $member->end_date->toDateString(), 'is_active' => $member->isActive(),
+            'periods' => $member->periods->map(fn (MembershipPeriod $period): array => [
+                'id' => $period->id, 'period_start' => $period->period_start->toDateString(),
+                'period_end' => $period->period_end->toDateString(), 'amount' => $period->amount,
+                'kind' => $period->kind, 'is_paid' => $period->is_paid,
+            ]),
+            'favorite_coach' => $coaches[$member->customer_id][0] ?? null,
+        ] + ($visits[$member->customer_id] ?? $activity->summaryRow([])));
 
         return Inertia::render('members/Index', [
             'members' => $members,

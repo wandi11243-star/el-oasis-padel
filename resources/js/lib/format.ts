@@ -81,3 +81,18 @@ export function formatDateTime(
 export function formatHour(hour: number): string {
     return `${String(hour).padStart(2, '0')}:00`;
 }
+
+/** Lama main dalam menit: 750 → "12 jam 30 mnt"; 0 → "0 jam". */
+export function formatDuration(minutes: number | null | undefined): string {
+    const total = Math.round(minutes ?? 0);
+    const hours = Math.floor(total / 60);
+    const rest = total % 60;
+
+    if (rest === 0) {
+        return `${formatNumber(hours)} jam`;
+    }
+
+    return hours === 0
+        ? `${rest} mnt`
+        : `${formatNumber(hours)} jam ${rest} mnt`;
+}

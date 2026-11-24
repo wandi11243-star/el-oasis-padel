@@ -30,7 +30,8 @@ Jadwal Lapangan: seluruh kombinasi Hari/Minggu/Bulan dan Lapangan/Tabel memakai 
 | Permission                                                                                                     | Arti                                                                                  |
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `dashboard.view`                                                                                               | Lihat dashboard (KPI operasional: booking, okupansi, sesi coach, member)              |
-| `dashboard.view-financials`                                                                                    | Lihat omset, pengeluaran, profit, BEP/ROI, grafik keuangan                            |
+| `dashboard.view-financials`                                                                                    | Lihat omset, pengeluaran, profit, grafik keuangan (BEP/ROI pindah ke `investment.view`)                            |
+| `investment.view` / `investment.view-reports` | Halaman Investasi: BEP & ROI / laporan keuangan, pendapatan, pengeluaran, rincian transaksi |
 | `reservation.view` / `reservation.create` / `reservation.update` / `reservation.cancel` / `reservation.delete` | Reservasi                                                                             |
 | `customer.view` / `customer.manage`                                                                            | Pelanggan                                                                             |
 | `coach.view` / `coach.manage`                                                                                  | Profil coach                                                                          |
@@ -55,6 +56,7 @@ Jadwal Lapangan: seluruh kombinasi Hari/Minggu/Bulan dan Lapangan/Tabel memakai 
 | ------------------------------------- | :---: | :-----: | :-----: | :------: | :---: |
 | dashboard.view                        |  ✅   |   ✅    |   ✅    |    ✅    |   —   |
 | dashboard.view-financials             |  ✅   |   ✅    |    —    |    ✅    |   —   |
+| investment.view / view-reports        |  ✅   |   ✅    |    —    |    ✅    |   —   |
 | reservation.view/create/update/cancel |  ✅   |   ✅    |   ✅    |    —     |   —   |
 | reservation.delete                    |  ✅   |   ✅    |    —    |    —     |   —   |
 | customer.view/manage                  |  ✅   |   ✅    |   ✅    |    —     |   —   |

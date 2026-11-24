@@ -16,7 +16,8 @@ final readonly class DownloadMonthlyPdf
     public function handle(int $month, int $year, User $by): Response
     {
         abort_unless($by->is_active && $by->can('report.export'), 403);
-        $data = $this->report->summary($month, $year);
+        // BR-109: BEP/ROI hanya untuk pemilik izin halaman Investasi.
+        $data = $this->report->summary($month, $year) + ['showBreakEven' => $by->can('investment.view')];
         /** @var PDF $pdf */
         $pdf = app('dompdf.wrapper');
         $response = $pdf->setOptions([

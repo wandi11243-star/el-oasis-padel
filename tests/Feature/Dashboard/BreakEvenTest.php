@@ -117,36 +117,27 @@ it('sumber yang belum diposting tidak dihitung sebagai profit', function () {
     expect(app(BreakEvenService::class)->summary()->accumulated_profit)->toBe(1500000);
 });
 
-it('owner manager dan investor menerima BEP deferred terpisah dari filter dashboard', function (string $role) {
+it('owner manager dan investor menerima BEP di halaman Investasi terlepas dari filter bulan', function (string $role) {
     Transaction::factory()->create(['date' => '2026-01-01', 'amount' => 1000]);
-    $this->actingAs(User::factory()->withRole($role)->create())->get(route('dashboard', ['month' => 2, 'year' => 2020]))
-        ->assertInertia(fn (Assert $page) => $page->where('financials.revenue', 0)->missing('breakEven')
-            ->loadDeferredProps('break-even', fn (Assert $reload) => $reload
-                ->where('breakEven.accumulated_profit', 1000)->where('breakEven.operating_months', 6)
-                ->where('breakEven.average_monthly_profit', 167)->where('breakEven.estimated_months', 30)));
+    $this->actingAs(User::factory()->withRole($role)->create())->get(route('investment.index', ['from' => '2020-02', 'to' => '2020-02']))
+        ->assertInertia(fn (Assert $page) => $page->where('statement.revenue', 0)
+            ->where('breakEven.accumulated_profit', 1000)->where('breakEven.operating_months', 6)
+            ->where('breakEven.average_monthly_profit', 167)->where('breakEven.estimated_months', 30));
 })->with(['owner', 'manager', 'investor']);
 
-it('kasir tidak menerima investasi BEP atau ROI termasuk request partial langsung', function () {
-    $response = $this->actingAs(User::factory()->withRole('cashier')->create())->get(route('dashboard'));
-    $response->assertInertia(fn (Assert $page) => $page->where('breakEven', null));
-    $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $response->inertiaPage()['version'],
-        'X-Inertia-Partial-Component' => 'Dashboard', 'X-Inertia-Partial-Data' => 'breakEven'])
-        ->get(route('dashboard'))->assertOk()->assertJsonPath('props.breakEven', null);
-});
-
 it('BEP tersedia meski belum ada data operasional', function () {
-    $this->actingAs(User::factory()->withRole('owner')->create())->get(route('dashboard'))
-        ->assertInertia(fn (Assert $page) => $page->where('hasData', false)
-            ->loadDeferredProps('break-even', fn (Assert $reload) => $reload
-                ->where('breakEven.accumulated_profit', 0)->where('breakEven.estimate_label', 'Belum profitabel')));
+    $this->actingAs(User::factory()->withRole('owner')->create())->get(route('investment.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('breakEven.accumulated_profit', 0)->where('breakEven.estimate_label', 'Belum profitabel'));
 });
 
-it('pencabutan izin keuangan menutup deferred BEP yang sebelumnya tersedia', function () {
+it('izin keuangan dashboard saja tidak membuka BEP; pencabutan investment.view langsung berlaku', function () {
     $user = User::factory()->create();
     $user->givePermissionTo(['dashboard.view', 'dashboard.view-financials']);
-    $response = $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->missing('breakEven'));
-    $user->revokePermissionTo('dashboard.view-financials');
-    $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $response->inertiaPage()['version'],
-        'X-Inertia-Partial-Component' => 'Dashboard', 'X-Inertia-Partial-Data' => 'breakEven'])
-        ->get(route('dashboard'))->assertOk()->assertJsonPath('props.breakEven', null);
+    $this->actingAs($user)->get(route('investment.index'))->assertForbidden();
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->missing('breakEven'));
+    $user->givePermissionTo('investment.view');
+    $this->get(route('investment.index'))->assertOk();
+    $user->revokePermissionTo('investment.view');
+    $this->get(route('investment.index'))->assertForbidden();
 });

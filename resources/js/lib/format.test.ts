@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { formatDate, formatDateTime, formatHour, formatRupiah } from './format';
+import {
+    formatDate,
+    formatDateTime,
+    formatDuration,
+    formatHour,
+    formatRupiah,
+} from './format';
 
 // docs/04 BR-80, BR-81 · docs/08 Unit
 describe('formatRupiah', () => {
@@ -22,6 +28,17 @@ describe('nominal penuh tanpa singkatan', () => {
     it('menampilkan miliar dan nominal kecil secara penuh', () => {
         expect(formatRupiah(3500000000)).toBe('Rp 3.500.000.000');
         expect(formatRupiah(350000)).toBe('Rp 350.000');
+    });
+});
+
+describe('formatDuration', () => {
+    it('menampilkan jam dan menit tanpa desimal', () => {
+        expect(formatDuration(0)).toBe('0 jam');
+        expect(formatDuration(null)).toBe('0 jam');
+        expect(formatDuration(45)).toBe('45 mnt');
+        expect(formatDuration(120)).toBe('2 jam');
+        expect(formatDuration(750)).toBe('12 jam 30 mnt');
+        expect(formatDuration(60060)).toBe('1.001 jam');
     });
 });
 
