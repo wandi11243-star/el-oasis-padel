@@ -132,6 +132,8 @@ Menu dan judul tampil "Member & Komunitas" di semua layar; test yang mencari tek
 
 ## R2 — Inventaris
 
+> **Diterapkan, menunggu review PR** (F6-28, BR-116). Beda dari rencana: kartu kedua bernama "Perlu diisi" (menipis dan habis, sesuai BR-96), bukan "Stok menipis"; keempat kartu ringkasan bisa diklik; filter dropdown menjadi tombol bersegmen dengan pilihan "Habis"; 24 barang per halaman.
+
 Tidak ada perubahan skema atau aturan (ADR-053 tetap: pemantauan barang, bukan pembukuan).
 
 - **KPI berikon**: Jenis barang aktif (`Package`), Stok menipis (`TriangleAlert`, tone warning), Habis (`PackageX`, danger), Ada barang rusak (`Wrench`, info). Angka "menipis" dan "habis" diklik = menyaring daftar.
@@ -148,6 +150,8 @@ Selesai jika: semua aksi lama tetap bisa (tambah/ubah barang, catat pergerakan, 
 ---
 
 ## R3 — Jadwal Lapangan: Denah 3 Lapangan
+
+> **Diterapkan, menunggu review PR** (F6-29, BR-18). Beda dari rencana: tautan tanpa `view` yang meminta minggu/bulan tetap membuka kalender; lapangan adalah tombol HTML di atas SVG; batas tampilan kartu mengikuti lebar ruang denah (sekitar 768 px, jadi jendela selebar ±1100 px juga memakai kartu); tinggi denah dibatasi agar muat setinggi jendela; pengatur jam bergeser per jam; tombol WhatsApp ada di samping garis jadwal.
 
 ### Perilaku
 
@@ -212,6 +216,8 @@ Selesai jika: semua keadaan pada tabel di atas tampil benar dengan data demo (te
 ---
 
 ## R4 — Event & Turnamen: Grid, Kalender, Detail, Poster
+
+> **Diterapkan, menunggu review PR** (F6-30, BR-117). Beda dari rencana: ditambah empat ringkasan berikon seperti halaman lain; kalender memuat event pada minggu penuh yang tampil (termasuk hari bulan sebelah); keuangan terlihat oleh `event.manage` juga, karena form ubah memuat anggaran; grid 5 kolom di layar sangat lebar; tombol "Salin tautan".
 
 ### Tampilan
 
