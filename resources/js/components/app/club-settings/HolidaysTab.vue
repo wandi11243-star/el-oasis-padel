@@ -62,7 +62,7 @@ function remove(id: number): void {
                 <span class="flex-1">{{ h.name }}</span>
                 <Button
                     size="icon-sm"
-                    variant="ghost"
+                    variant="outline"
                     aria-label="Hapus hari libur"
                     @click="remove(h.id)"
                 >

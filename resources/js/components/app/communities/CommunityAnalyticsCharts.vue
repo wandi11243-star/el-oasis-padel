@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { CalendarDays, Clock, TrendingUp } from '@lucide/vue';
 import type { ChartData, ChartOptions } from 'chart.js';
 import { computed } from 'vue';
 import { Bar, Line } from 'vue-chartjs';
+import SectionHeading from '@/components/app/SectionHeading.vue';
 import '@/lib/charts';
 import type { CommunityAnalytics } from '@/types/community-analytics';
 
@@ -144,14 +146,16 @@ const topTime = computed(() =>
         class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
     >
         <section class="min-w-0 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
-            <h2 class="font-semibold">Tren main komunitas</h2>
-            <p class="mb-3 text-sm text-muted-foreground">
-                {{
+            <SectionHeading
+                class="mb-3"
+                title="Tren main komunitas"
+                :icon="TrendingUp"
+                :description="
                     showComparison
                         ? 'Jumlah main pada periode pilihan'
                         : 'Enam bulan terakhir'
-                }}
-            </p>
+                "
+            />
             <div class="relative h-64 sm:h-72">
                 <Line
                     :data="trend"
@@ -166,10 +170,13 @@ const topTime = computed(() =>
             </ul>
         </section>
         <section class="min-w-0 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
-            <h2 class="font-semibold">Hari paling ramai</h2>
-            <p class="mb-3 text-sm text-muted-foreground">
-                Jumlah main pada periode pilihan
-            </p>
+            <SectionHeading
+                class="mb-3"
+                title="Hari paling ramai"
+                :icon="CalendarDays"
+                tone="success"
+                description="Jumlah main pada periode pilihan"
+            />
             <div class="relative h-64 sm:h-72">
                 <Bar
                     :data="weekdays"
@@ -187,7 +194,12 @@ const topTime = computed(() =>
             v-if="singleCommunity"
             class="rounded-xl border bg-card p-4 shadow-sm lg:col-span-2"
         >
-            <h2 class="mb-3 font-semibold">Waktu main favorit</h2>
+            <SectionHeading
+                class="mb-3"
+                title="Waktu main favorit"
+                :icon="Clock"
+                tone="info"
+            />
             <ul class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                 <li
                     v-for="[slot, count] in byTime"
@@ -206,7 +218,7 @@ const topTime = computed(() =>
             v-if="!singleCommunity"
             class="min-w-0 rounded-xl border bg-card p-4 shadow-sm sm:p-5 lg:col-span-2"
         >
-            <summary class="cursor-pointer font-semibold">
+            <summary class="disclosure-button font-semibold">
                 Lihat grafik lima komunitas teratas
             </summary>
             <p class="mb-3 text-sm text-muted-foreground">

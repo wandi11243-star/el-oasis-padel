@@ -16,7 +16,7 @@ export type BookingCoaching = {
 };
 
 export type SchedulePeriod = 'daily' | 'weekly' | 'monthly';
-export type ScheduleView = 'grid' | 'table';
+export type ScheduleView = 'map' | 'grid' | 'table';
 export type ScheduleDay = {
     date: string;
     label: string;
@@ -58,6 +58,7 @@ export type ReservationRow = {
     total_amount: number;
     paid_amount: number;
     remaining_amount: number;
+    payment_state: App.Enums.PaymentState;
     forfeited_amount: number;
     status: App.Enums.ReservationStatus;
     attendance: App.Enums.Attendance | null;

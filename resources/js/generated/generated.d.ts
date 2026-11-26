@@ -53,6 +53,7 @@ export type PartnershipStatus = 'draft' | 'active' | 'completed' | 'cancelled';
 export type PartnershipType = 'discount_promo' | 'brand_collab' | 'sponsorship' | 'endorsement' | 'media_partner' | 'community' | 'other';
 export type PaymentKind = 'payment' | 'refund';
 export type PaymentMethod = 'cash' | 'transfer' | 'qris' | 'ayo' | 'other';
+export type PaymentState = 'unpaid' | 'partial' | 'paid' | 'cancelled';
 export type ReservationStatus = 'down_payment' | 'paid' | 'cancelled';
 export type RevenueRecognition = 'full' | 'paid';
 export type TransactionType = 'income' | 'expense';

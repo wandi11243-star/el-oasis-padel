@@ -137,7 +137,7 @@ const selectClass =
                                 <Button
                                     type="button"
                                     size="icon-sm"
-                                    variant="ghost"
+                                    variant="outline"
                                     aria-label="Hapus slot"
                                     :disabled="form.slots.length <= 1"
                                     @click="removeSlot(i)"

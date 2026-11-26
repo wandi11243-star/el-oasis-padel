@@ -261,7 +261,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                     ? h(
                           Button,
                           {
-                              variant: 'ghost',
+                              variant: 'outline',
                               size: 'icon-sm',
                               'aria-label': 'Ubah',
                               onClick: () => openForm(row.original),
@@ -273,7 +273,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                     ? h(
                           Button,
                           {
-                              variant: 'ghost',
+                              variant: 'outline',
                               size: 'icon-sm',
                               'aria-label': 'Hapus',
                               onClick: () => (deleting.value = row.original),

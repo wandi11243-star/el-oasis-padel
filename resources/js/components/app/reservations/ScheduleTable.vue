@@ -12,6 +12,7 @@ import type { CourtBlockRow } from '@/types/court-block';
 import type { CourtOption, ReservationRow } from './types';
 import ScheduleLiveBadge from './ScheduleLiveBadge.vue';
 import ScheduleContact from './ScheduleContact.vue';
+import PaymentBadge from './PaymentBadge.vue';
 
 const props = defineProps<{
     reservations: Paginated<ReservationRow>;
@@ -53,12 +54,9 @@ const columns: ColumnDef<ReservationRow, unknown>[] = [
         meta: { align: 'right' },
     },
     {
-        header: 'Status',
+        header: 'Pembayaran',
         cell: ({ row }) =>
-            h(StatusBadge, {
-                enumKey: 'reservationStatus',
-                value: row.original.status,
-            }),
+            h(PaymentBadge, { booking: row.original, amount: true }),
     },
     {
         header: 'Kehadiran',
@@ -77,7 +75,7 @@ const columns: ColumnDef<ReservationRow, unknown>[] = [
             h(
                 Button,
                 {
-                    variant: 'ghost',
+                    variant: 'outline',
                     size: 'sm',
                     onClick: () => emit('open', row.original),
                     'aria-label': `Lihat booking ${row.original.code}`,
@@ -110,6 +108,7 @@ const blockColumns: ColumnDef<CourtBlockRow, unknown>[] = [
             <DataTable
                 :columns="columns"
                 :data="reservations.data"
+                :row-action="(row) => emit('open', row)"
                 empty-text="Tidak ada booking pada periode ini."
             />
             <PaginationBar :paginator="reservations" />

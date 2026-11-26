@@ -142,7 +142,7 @@ function removeBlock(): void {
                     </Button>
                     <Button
                         size="icon-sm"
-                        variant="ghost"
+                        variant="outline"
                         aria-label="Hapus lapangan"
                         @click="deleting = court"
                     >

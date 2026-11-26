@@ -4,6 +4,7 @@ import ScheduleLiveBadge from './ScheduleLiveBadge.vue';
 import ScheduleContact from './ScheduleContact.vue';
 import { Button } from '@/components/ui/button';
 import { formatHour } from '@/lib/format';
+import { PAYMENT_LOOK, paymentShortText } from '@/lib/payment-state';
 import type { CourtBlockRow } from '@/types/court-block';
 import type {
     CourtOption,
@@ -55,9 +56,12 @@ const courtEvents = computed(() => {
 const eventsForCourt = (date: string, courtId: number) =>
     courtEvents.value.get(`${date}-${courtId}`) ?? [];
 const color = (booking: ReservationRow) =>
-    booking.status === 'paid'
-        ? 'bg-brand-gradient text-white'
-        : 'bg-warning text-white';
+    PAYMENT_LOOK[booking.payment_state].solid;
+// Said in words too: "not paid" and "down payment" must not rely on colour.
+const paymentLine = (booking: ReservationRow) =>
+    booking.payment_state === 'unpaid'
+        ? `Belum bayar · ${paymentShortText(booking)}`
+        : paymentShortText(booking);
 </script>
 
 <template>
@@ -165,11 +169,20 @@ const color = (booking: ReservationRow) =>
                                             entry.value.coaching.coach_name
                                         }}</span
                                     >
-                                    <span class="block text-[10px]">{{
-                                        entry.value.status === 'paid'
-                                            ? 'Lunas'
-                                            : 'Belum lunas'
-                                    }}</span>
+                                    <span
+                                        class="mt-0.5 flex items-center gap-1 text-[10px] font-bold"
+                                    >
+                                        <component
+                                            :is="
+                                                PAYMENT_LOOK[
+                                                    entry.value.payment_state
+                                                ].icon
+                                            "
+                                            class="size-3 shrink-0"
+                                            aria-hidden="true"
+                                        />
+                                        {{ paymentLine(entry.value) }}
+                                    </span>
                                 </button>
                                 <div
                                     v-if="entry.kind === 'booking'"
@@ -185,7 +198,7 @@ const color = (booking: ReservationRow) =>
                             </template>
                             <Button
                                 v-if="canCreate"
-                                variant="ghost"
+                                variant="outline"
                                 size="sm"
                                 class="h-7 w-full text-xs text-success-strong"
                                 :aria-label="`Booking baru ${court.name}, ${day.label}`"
@@ -275,6 +288,18 @@ const color = (booking: ReservationRow) =>
                             <span class="block truncate">{{
                                 booking.customer_name
                             }}</span>
+                            <span class="flex items-center gap-1 font-bold">
+                                <component
+                                    :is="
+                                        PAYMENT_LOOK[booking.payment_state].icon
+                                    "
+                                    class="size-3 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                <span class="truncate">{{
+                                    paymentShortText(booking)
+                                }}</span>
+                            </span>
                             <ScheduleLiveBadge
                                 :reservation-id="booking.id"
                                 compact
@@ -287,7 +312,7 @@ const color = (booking: ReservationRow) =>
                         <button
                             v-if="day.blocks"
                             type="button"
-                            class="block w-full rounded border border-dashed bg-muted p-1.5 text-left text-[10px] text-muted-foreground"
+                            class="block w-full rounded border border-dashed bg-muted p-1.5 text-left text-[10px] text-muted-foreground hover:bg-accent"
                             @click="emit('day', day.date)"
                         >
                             {{ day.blocks }} blokir lapangan
@@ -295,7 +320,7 @@ const color = (booking: ReservationRow) =>
                         <button
                             v-if="day.bookings > 3"
                             type="button"
-                            class="w-full rounded py-1 text-left text-[10px] font-semibold text-primary hover:underline"
+                            class="w-full rounded border bg-background px-1.5 py-1 text-center text-[10px] font-semibold text-primary hover:bg-accent"
                             @click="emit('day', day.date)"
                         >
                             Lihat semua {{ day.bookings }} booking
@@ -303,7 +328,7 @@ const color = (booking: ReservationRow) =>
                         <button
                             v-if="canCreate"
                             type="button"
-                            class="w-full rounded py-1 text-left text-[10px] font-semibold text-success-strong hover:bg-success-soft"
+                            class="w-full rounded border border-success/40 px-1.5 py-1 text-center text-[10px] font-semibold text-success-strong hover:bg-success-soft"
                             :aria-label="`Booking baru ${day.label}`"
                             @click="emit('create', day.date)"
                         >

@@ -77,6 +77,15 @@ export function formatDateTime(
     return `${formatDate(d)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+/** "081234567890" → "0812-3456-7890"; nomor lain ditampilkan apa adanya. */
+export function formatPhone(value: string | null | undefined): string {
+    const text = value ?? '';
+
+    return /^0\d{8,13}$/.test(text)
+        ? (text.match(/\d{1,4}/g) ?? []).join('-')
+        : text;
+}
+
 /** 7 → "07:00". */
 export function formatHour(hour: number): string {
     return `${String(hour).padStart(2, '0')}:00`;

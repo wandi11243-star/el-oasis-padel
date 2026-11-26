@@ -21,7 +21,7 @@ const authConfigContent = computed<TwoFactorConfigContent>(() => {
             title: 'Kode pemulihan',
             description:
                 'Konfirmasi akses akun dengan memasukkan salah satu kode pemulihan darurat Anda.',
-            buttonText: 'masuk dengan kode autentikasi',
+            buttonText: 'Masuk dengan kode autentikasi',
         };
     }
 
@@ -29,7 +29,7 @@ const authConfigContent = computed<TwoFactorConfigContent>(() => {
         title: 'Kode autentikasi',
         description:
             'Masukkan kode autentikasi dari aplikasi authenticator Anda.',
-        buttonText: 'masuk dengan kode pemulihan',
+        buttonText: 'Masuk dengan kode pemulihan',
     };
 });
 
@@ -85,16 +85,14 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                 <Button type="submit" class="w-full" :disabled="processing"
                     >Lanjutkan</Button
                 >
-                <div class="text-center text-sm text-muted-foreground">
-                    <span>atau Anda bisa </span>
-                    <button
-                        type="button"
-                        class="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
-                        @click="() => toggleRecoveryMode(clearErrors)"
-                    >
-                        {{ authConfigContent.buttonText }}
-                    </button>
-                </div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    class="w-full"
+                    @click="() => toggleRecoveryMode(clearErrors)"
+                >
+                    {{ authConfigContent.buttonText }}
+                </Button>
             </Form>
         </template>
 
@@ -117,16 +115,14 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                     >Lanjutkan</Button
                 >
 
-                <div class="text-center text-sm text-muted-foreground">
-                    <span>atau Anda bisa </span>
-                    <button
-                        type="button"
-                        class="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
-                        @click="() => toggleRecoveryMode(clearErrors)"
-                    >
-                        {{ authConfigContent.buttonText }}
-                    </button>
-                </div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    class="w-full"
+                    @click="() => toggleRecoveryMode(clearErrors)"
+                >
+                    {{ authConfigContent.buttonText }}
+                </Button>
             </Form>
         </template>
     </div>

@@ -2,7 +2,7 @@
 import ScheduleLiveBadge from './ScheduleLiveBadge.vue';
 import ScheduleContact from './ScheduleContact.vue';
 import { useForm } from '@inertiajs/vue3';
-import { Ban, Trash2, Wallet } from '@lucide/vue';
+import { Ban, Trash2 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
 import MoneyInput from '@/components/app/MoneyInput.vue';
@@ -22,10 +22,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { useEnums } from '@/composables/useEnums';
 import { usePriceQuote } from '@/composables/usePriceQuote';
 import { formatHour, formatRupiah } from '@/lib/format';
-import { bill, store, update } from '@/routes/reservations';
+import { store, update } from '@/routes/reservations';
 import { store as storeRecurring } from '@/routes/reservations/recurring';
 import RecurringReservationResultDialog from './RecurringReservationResultDialog.vue';
 import AttendanceControl from './AttendanceControl.vue';
+import PaymentSummaryPanel from './PaymentSummaryPanel.vue';
 import PriceQuoteBox from './PriceQuoteBox.vue';
 import type {
     CourtOption,
@@ -244,11 +245,6 @@ const selectClass =
                     {{
                         isEdit ? `Booking ${reservation?.code}` : 'Booking Baru'
                     }}
-                    <StatusBadge
-                        v-if="reservation"
-                        enum-key="reservationStatus"
-                        :value="reservation.status"
-                    />
                 </DialogTitle>
                 <DialogDescription>
                     Harga dihitung otomatis dari tarif di Pengaturan.
@@ -262,6 +258,16 @@ const selectClass =
                 <ScheduleLiveBadge
                     :reservation-id="reservation.id"
                 /><ScheduleContact :reservation-id="reservation.id" />
+            </div>
+
+            <div v-if="reservation" class="px-4 pb-4">
+                <PaymentSummaryPanel
+                    :key="reservation.id"
+                    :reservation="reservation"
+                    :active="open"
+                    :can-pay="can.update"
+                    @pay="(r) => emit('pay', r)"
+                />
             </div>
 
             <form class="grid gap-4 px-4 pb-6" @submit.prevent="submit">
@@ -668,50 +674,7 @@ const selectClass =
                     enum-key="attendance"
                     :value="reservation.attendance"
                 />
-                <div
-                    v-if="reservation"
-                    class="grid grid-cols-3 gap-2 rounded-lg bg-muted p-3 text-center text-sm"
-                >
-                    <div>
-                        <div class="text-xs text-muted-foreground">Total</div>
-                        <b>{{ formatRupiah(reservation.total_amount) }}</b>
-                    </div>
-                    <div>
-                        <div class="text-xs text-muted-foreground">Dibayar</div>
-                        <b>{{ formatRupiah(reservation.paid_amount) }}</b>
-                    </div>
-                    <div>
-                        <div class="text-xs text-muted-foreground">Sisa</div>
-                        <b
-                            :class="
-                                reservation.remaining_amount
-                                    ? 'text-warning-strong'
-                                    : 'text-success-strong'
-                            "
-                            >{{ formatRupiah(reservation.remaining_amount) }}</b
-                        >
-                    </div>
-                    <p
-                        v-if="reservation.status === 'cancelled'"
-                        class="col-span-3 text-left text-destructive"
-                    >
-                        Dibatalkan: {{ reservation.cancelled_reason }}
-                        <template v-if="reservation.forfeited_amount">
-                            · hangus
-                            {{ formatRupiah(reservation.forfeited_amount) }}
-                        </template>
-                    </p>
-                </div>
-
                 <div class="flex flex-wrap items-center gap-2">
-                    <Button v-if="reservation" as-child variant="outline">
-                        <a
-                            :href="bill.url(reservation.id)"
-                            target="_blank"
-                            rel="noopener"
-                            >Cetak bil / PDF</a
-                        >
-                    </Button>
                     <Button
                         v-if="!readOnly && (isEdit ? can.update : can.create)"
                         type="submit"
@@ -735,16 +698,6 @@ const selectClass =
                         v-if="reservation && reservation.status !== 'cancelled'"
                     >
                         <Button
-                            v-if="
-                                can.update && reservation.remaining_amount > 0
-                            "
-                            type="button"
-                            variant="outline"
-                            @click="emit('pay', reservation)"
-                        >
-                            <Wallet /> Bayar
-                        </Button>
-                        <Button
                             v-if="can.cancel"
                             type="button"
                             variant="outline"
@@ -757,7 +710,7 @@ const selectClass =
                     <Button
                         v-if="reservation && can.delete"
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         class="ml-auto text-destructive"
                         @click="emit('delete', reservation)"
                     >

@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import {
     CalendarCheck,
+    ChevronRight,
     Clock,
     Crown,
     IdCard,
@@ -76,7 +77,7 @@ const style = (index: number) => rankStyle[index] ?? fallback;
             <li
                 v-for="(row, i) in rows"
                 :key="row.id"
-                class="relative flex flex-col gap-3 rounded-xl border p-4 transition hover:shadow-md"
+                class="group relative flex flex-col gap-3 rounded-xl border p-4 transition focus-within:ring-2 focus-within:ring-ring hover:border-primary hover:shadow-md"
                 :class="style(i).card"
             >
                 <div class="flex items-start gap-3">
@@ -89,7 +90,7 @@ const style = (index: number) => rankStyle[index] ?? fallback;
                     <div class="min-w-0 flex-1">
                         <Link
                             :href="show(row.id).url"
-                            class="block truncate font-bold text-primary hover:underline"
+                            class="line-clamp-2 font-bold break-words outline-none after:absolute after:inset-0"
                             :title="row.name"
                             >{{ row.name }}</Link
                         >
@@ -151,6 +152,12 @@ const style = (index: number) => rankStyle[index] ?? fallback;
                         :style="{ width: `${(row.visits / leader) * 100}%` }"
                     />
                 </div>
+
+                <span
+                    class="mt-auto inline-flex h-8 items-center justify-center gap-1 rounded-md border bg-background text-sm font-medium group-hover:bg-accent"
+                    aria-hidden="true"
+                    >Lihat profil <ChevronRight class="size-4"
+                /></span>
             </li>
         </ol>
     </section>

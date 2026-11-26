@@ -73,6 +73,15 @@ Ubah CSS variable shadcn di `resources/css/app.css`. Nilai acuan prototype:
 - Palet chart: `#2ECC71 #17A2B8 #1B6FD8 #9B59B6 #F39C12 #E74C3C #1ABC9C #34495E #E67E22 #7F8C8D #27AE60 #2980B9`.
 - Tampilan utama ditetapkan **terang** sesuai permintaan pengguna (2026-11-11); sidebar tetap memakai gradien gelap El Oasis. Inisialisasi browser mengabaikan preferensi gelap/sistem lama dan menyimpan `light`; render awal Blade juga terang agar tidak berkedip. Pengaturan tampilan menjelaskan tema tetap ini.
 
+## Aturan yang bisa diklik (F6-26, ADR-069)
+
+- **Tidak ada teks bergaris bawah sebagai tombol.** Aksi dan tautan memakai `<Button>` (`variant="outline"` untuk aksi kedua; `as-child` untuk `<Link>`/`<a>`). Jangan pakai `variant="link"`, `underline`, atau teks berwarna saja.
+- **Tombol aksi harus terlihat berbentuk tombol sebelum disorot.** `ghost` hanya untuk ikon di bilah atas/sidebar dan pilihan di dalam kotak segmen yang berbingkai.
+- **Bila sebuah area menyala saat disorot, seluruh areanya bisa diklik.** Baris `DataTable` yang punya halaman/rincian memakai prop `rowAction`; kartu dan baris buatan sendiri memakai `isAreaClick` (`lib/row-click.ts`) agar tombol di dalamnya tetap bekerja sendiri. Tetap sediakan satu tombol/tautan di dalamnya untuk pengguna keyboard.
+- Nama record yang membuka halaman: `components/app/RecordLink.vue`.
+- Judul `<details>` memakai kelas `disclosure-button` (`resources/css/app.css`).
+- Website publik (`pages/website/`) memakai gayanya sendiri di `resources/css/website.css`.
+
 ## Responsif
 
 ≥ 1080px: grid dashboard 2:1 dan 1:1. < 1080px: satu kolom. < 800px: sidebar collapse jadi ikon (komponen Sidebar shadcn-vue `collapsible="icon"`), tabel di-scroll horizontal, `ScheduleGrid` min-width 760px dengan scroll.

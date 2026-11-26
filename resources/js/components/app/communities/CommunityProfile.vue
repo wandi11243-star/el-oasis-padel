@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
+import { ExternalLink } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -107,41 +108,64 @@ function save(): void {
 
 <template>
     <form class="rounded-lg border bg-card p-4" @submit.prevent="save">
-        <div v-if="record" class="mb-4 flex flex-wrap gap-3 text-sm">
-            <a
+        <div v-if="record" class="mb-4 flex flex-wrap gap-2">
+            <Button
                 v-if="communitySocial(record.instagram, 'instagram')"
-                :href="
-                    communitySocial(record.instagram, 'instagram') ?? undefined
-                "
-                target="_blank"
-                rel="noopener noreferrer"
-                class="underline"
-                >Instagram</a
+                as-child
+                variant="outline"
+                size="sm"
             >
-            <a
+                <a
+                    :href="
+                        communitySocial(record.instagram, 'instagram') ??
+                        undefined
+                    "
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    ><ExternalLink /> Instagram</a
+                >
+            </Button>
+            <Button
                 v-if="communitySocial(record.tiktok, 'tiktok')"
-                :href="communitySocial(record.tiktok, 'tiktok') ?? undefined"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="underline"
-                >TikTok</a
+                as-child
+                variant="outline"
+                size="sm"
             >
-            <a
+                <a
+                    :href="
+                        communitySocial(record.tiktok, 'tiktok') ?? undefined
+                    "
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    ><ExternalLink /> TikTok</a
+                >
+            </Button>
+            <Button
                 v-if="record.wa_group_url?.startsWith('https://')"
-                :href="record.wa_group_url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="underline"
-                >Grup WhatsApp</a
+                as-child
+                variant="outline"
+                size="sm"
             >
-            <a
+                <a
+                    :href="record.wa_group_url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    ><ExternalLink /> Grup WhatsApp</a
+                >
+            </Button>
+            <Button
                 v-if="record.other_url?.startsWith('https://')"
-                :href="record.other_url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="underline"
-                >Tautan lain</a
+                as-child
+                variant="outline"
+                size="sm"
             >
+                <a
+                    :href="record.other_url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    ><ExternalLink /> Tautan lain</a
+                >
+            </Button>
         </div>
         <datalist id="community-city-options">
             <option v-for="city in cities" :key="city" :value="city" />

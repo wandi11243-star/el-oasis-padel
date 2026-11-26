@@ -8,7 +8,7 @@ defineProps<{
 
 <template>
     <div class="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0 flex-1 basis-60">
             <h1 class="text-xl font-bold text-brand-dark dark:text-foreground">
                 {{ title }}
             </h1>

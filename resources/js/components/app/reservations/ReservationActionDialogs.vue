@@ -16,25 +16,28 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useEnums } from '@/composables/useEnums';
-import { formatDateTime, formatRupiah } from '@/lib/format';
+import { usePaymentHistory } from '@/composables/usePaymentHistory';
+import { formatRupiah } from '@/lib/format';
 import {
     cancel as cancelRoute,
     destroy as destroyRoute,
 } from '@/routes/reservations';
-import {
-    index as paymentsIndex,
-    store as paymentsStore,
-} from '@/routes/reservations/payments';
-import type { PaymentRow, ReservationAction } from './types';
+import { store as paymentsStore } from '@/routes/reservations/payments';
+import PaymentHistoryList from './PaymentHistoryList.vue';
+import type { ReservationAction } from './types';
 
 /**
  * Dialog aksi reservasi: Bayar (BR-22), Batalkan (BR-23), Hapus (BR-38).
  * Pakai: <ReservationActionDialogs v-model:action="action" />
  */
 const action = defineModel<ReservationAction>('action', { default: null });
-const emit = defineEmits<{ done: [] }>();
+const emit = defineEmits<{
+    done: [];
+    /** A payment was saved; the parent holds the refreshed row. */
+    paid: [reservationId: number];
+}>();
 
-const { options, label } = useEnums();
+const { options } = useEnums();
 const r = computed(() => action.value?.reservation);
 const close = () => (action.value = null);
 const finish = () => {
@@ -43,7 +46,14 @@ const finish = () => {
 };
 
 // ---------- Bayar ----------
-const payments = ref<PaymentRow[]>([]);
+const {
+    payments,
+    loading: historyLoading,
+    failed: historyFailed,
+    reload: reloadHistory,
+} = usePaymentHistory(() =>
+    action.value?.type === 'pay' ? action.value.reservation.id : null,
+);
 const payForm = useForm({
     amount: null as number | null,
     method: 'cash' as App.Enums.PaymentMethod,
@@ -60,7 +70,7 @@ const forfeited = computed(
     () => (r.value?.paid_amount ?? 0) - (cancelForm.refund_amount ?? 0),
 );
 
-watch(action, async (a) => {
+watch(action, (a) => {
     if (!a) {
         return;
     }
@@ -69,11 +79,6 @@ watch(action, async (a) => {
         payForm.reset();
         payForm.clearErrors();
         payForm.amount = a.reservation.remaining_amount;
-        payments.value = [];
-        const res = await fetch(paymentsIndex(a.reservation.id).url, {
-            headers: { Accept: 'application/json' },
-        });
-        payments.value = res.ok ? ((await res.json()) as PaymentRow[]) : [];
     }
 
     if (a.type === 'cancel') {
@@ -89,11 +94,16 @@ function submitPayment(): void {
         return;
     }
 
+    const id = r.value.id;
+
     payForm
         .transform((d) => ({ ...d, amount: d.amount ?? 0 }))
-        .post(paymentsStore(r.value.id).url, {
+        .post(paymentsStore(id).url, {
             preserveScroll: true,
-            onSuccess: finish,
+            onSuccess: () => {
+                finish();
+                emit('paid', id);
+            },
         });
 }
 
@@ -136,34 +146,29 @@ const selectClass =
             <DialogHeader>
                 <DialogTitle>Pembayaran {{ r?.code }}</DialogTitle>
                 <DialogDescription>
-                    Total {{ formatRupiah(r?.total_amount) }} · sudah dibayar
-                    {{ formatRupiah(r?.paid_amount) }} · sisa
-                    <b>{{ formatRupiah(r?.remaining_amount) }}</b>
+                    {{ r?.customer_name }} · total
+                    {{ formatRupiah(r?.total_amount) }} · sudah dibayar
+                    {{ formatRupiah(r?.paid_amount) }}
                 </DialogDescription>
             </DialogHeader>
 
-            <ul
-                v-if="payments.length"
-                class="divide-y rounded-lg border text-sm"
-                aria-label="Riwayat pembayaran"
-            >
-                <li
-                    v-for="p in payments"
-                    :key="p.id"
-                    class="flex justify-between gap-2 px-3 py-2"
+            <div class="rounded-xl bg-warning-soft px-4 py-3 text-center">
+                <p class="text-xs font-semibold text-warning-strong">
+                    Sisa tagihan
+                </p>
+                <p
+                    class="text-3xl font-extrabold break-words text-warning-strong"
                 >
-                    <span>
-                        {{ formatDateTime(p.paid_at) }} ·
-                        {{ label('paymentMethod', p.method) }}
-                        <span class="text-muted-foreground">{{
-                            p.received_by ? `· ${p.received_by}` : ''
-                        }}</span>
-                    </span>
-                    <b :class="p.amount < 0 ? 'text-destructive' : ''">{{
-                        formatRupiah(p.amount)
-                    }}</b>
-                </li>
-            </ul>
+                    {{ formatRupiah(r?.remaining_amount) }}
+                </p>
+            </div>
+
+            <PaymentHistoryList
+                :payments="payments"
+                :loading="historyLoading"
+                :failed="historyFailed"
+                @retry="reloadHistory"
+            />
 
             <form
                 id="pay-form"

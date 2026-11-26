@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\Customers\MemberDirectoryService;
 use App\Settings\ClubSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,7 @@ use Inertia\Response;
 
 class CustomerDirectoryController extends Controller
 {
-    public function __invoke(Request $request, ClubSettings $settings): Response
+    public function __invoke(Request $request, ClubSettings $settings, MemberDirectoryService $directory): Response
     {
         $personal = Gate::allows('customer.view');
         $community = Gate::allows('community.view');
@@ -24,6 +25,7 @@ class CustomerDirectoryController extends Controller
         $input = $request->validate([
             'q' => 'nullable|string|max:120',
             'kind' => ['nullable', Rule::in(['all', ...$available])],
+            'view' => ['nullable', Rule::in(['cards', 'table'])],
         ]);
         $kind = $input['kind'] ?? 'all';
         $term = $input['q'] ?? '';
@@ -46,10 +48,19 @@ class CustomerDirectoryController extends Controller
             default => $customers->unionAll($communities),
         };
 
+        $entries = DB::query()->fromSub($query, 'directory_entries')->orderBy('name')
+            ->orderBy('kind')->orderBy('id')->paginate(24)->withQueryString();
+        $entries->setCollection(collect($directory->describe($entries->items(), [
+            'customers' => $personal,
+            'members' => Gate::allows('member.view'),
+            'communities' => $community,
+            'contacts' => Gate::any(['community.manage', 'community.contact']),
+        ])));
+
         return Inertia::render('customers/Directory', [
-            'entries' => DB::query()->fromSub($query, 'directory_entries')->orderBy('name')
-                ->orderBy('kind')->orderBy('id')->paginate(25)->withQueryString(),
-            'filters' => ['q' => $term, 'kind' => $kind],
+            'entries' => $entries,
+            'kpis' => $directory->kpis(Gate::allows('member.view'), $community),
+            'filters' => ['q' => $term, 'kind' => $kind, 'view' => $input['view'] ?? 'cards'],
             'available' => $available,
             'monthlyFee' => Gate::allows('member.manage') ? $settings->default_member_fee : null,
         ]);
@@ -73,6 +84,7 @@ class CustomerDirectoryController extends Controller
         };
 
         return array_filter([
+            'view' => $request->query('view') === 'table' ? 'table' : null,
             'kind' => $canUseKind ? $kind : null,
             'q' => is_string($q) && mb_strlen($q) <= 120 ? $q : null,
             $pageKey => is_string($page) && ctype_digit($page) && (int) $page > 1 ? (int) $page : null,
