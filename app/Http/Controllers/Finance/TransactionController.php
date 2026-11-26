@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Finance;
 
+use App\Contracts\PostsToLedger;
 use App\Enums\TransactionType;
 use App\Http\Controllers\Controller;
 use App\Models\Transaction;
@@ -67,6 +68,7 @@ class TransactionController extends Controller
                 'description' => $t->description,
                 'amount' => $t->amount,
                 'automatic' => $t->isAutomatic(),
+                'source_label' => $t->source instanceof PostsToLedger ? $t->source->financialSourceLabel() : null,
                 'source' => $sources->describe($t, $user, $request),
                 // Owner lolos Gate::before; BR-37 tetap berlaku untuknya.
                 'can_edit' => ! $t->isAutomatic() && $user->can('update', $t),
