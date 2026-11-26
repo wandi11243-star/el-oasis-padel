@@ -1,4 +1,6 @@
-# 17 — Deploy otomatis setelah merge
+# 17 — Deploy website lewat SSH (dijalankan manual)
+
+> **Berubah 2026-11-27 (ADR-076):** deploy **tidak lagi otomatis**. Merge ke main tidak mengubah website. Jalankan dari **Actions → Deploy team (SSH, manual) → Run workflow (main)** atau `gh workflow run deploy-team-auto.yml --ref main`. Nama file workflow dipertahankan. Satu kali deploy menerapkan seluruh isi main saat itu, termasuk migrasi yang belum dijalankan. Riwayat di bawah menjelaskan cara kerja dan konfigurasinya; bagian yang menyebut "setelah merge" kini berarti "saat workflow dijalankan".
 
 Pilihan terbaru pengguna: **PR → review → merge main → pemeriksaan → website diperbarui otomatis**. Menggantikan deploy ZIP/Terminal sebagai alur utama setelah akses SSH berhasil diuji. Tidak mengaktifkan auto-merge PR.
 
@@ -22,9 +24,9 @@ Menu SSH Access tersedia dan koneksi GitHub runner sudah lulus pada [run 4323890
 
 Tidak perlu menambahkan DB password atau APP_KEY ke GitHub. Kunci ini memperoleh akses akun cPanel; gunakan khusus repository Private dan cabut public key di cPanel jika akses harus dihentikan. FTP secrets lama boleh tetap ada untuk alternatif manual.
 
-## Apa yang terjadi setelah merge
+## Apa yang terjadi saat deploy dijalankan
 
-`deploy-team-auto.yml` hanya berjalan pada push main atau Run workflow (main). Test Pest/Pint/PHPStan, lint/types/Vitest/build memakai PHP 8.4 dan database CI terisolasi. Tidak menghubungi database hosting selama test. Script SSH juga diperiksa ShellCheck di CI PR.
+`deploy-team-auto.yml` hanya berjalan lewat Run workflow (main). Test Pest/Pint/PHPStan, lint/types/Vitest/build memakai PHP 8.4 dan database CI terisolasi. Tidak menghubungi database hosting selama test. Script SSH juga diperiksa ShellCheck di CI PR.
 
 Runner memasang vendor production dan memanggil ReleaseBuilder `--no-archive`. Allowlist/checksum yang sama dengan pipeline lama tetap dipakai, tanpa membuat ZIP. `.env`, cache, storage, database dump, uploads dan dev dependencies tidak ikut rilis. Commit yang sudah digantikan main terbaru ditolak sebelum transfer. Workflow manual/otomatis berbagi concurrency group dan tidak dibatalkan di tengah deploy.
 

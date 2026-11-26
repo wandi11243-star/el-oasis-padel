@@ -71,6 +71,8 @@ Sekarang: 7 kartu angka tanpa ikon (baris terakhir hanya satu kartu), grafik den
 
 ## T2 — Daftar Reservasi
 
+> **Diterapkan** (F6-33, BR-118). Beda dari rencana: ada pilihan "Belum lunas" (belum bayar + DP) selain empat keadaan; ringkasan tidak mengikuti filter pembayaran; kartu dipakai bila ruang di bawah 60rem; tabel desktop diringkas menjadi sembilan kolom.
+
 Sekarang: filter dan tabel lebar yang digeser ke samping di HP.
 
 - Ringkasan berikon untuk filter aktif: jumlah booking, belum lunas, total sisa tagihan, batal (dihitung server dari filter yang sama).
