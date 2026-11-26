@@ -125,6 +125,8 @@ Panel BEP/ROI gelap sudah bagus dan dipertahankan.
 
 ## T8 — Laporan
 
+Status: selesai, siap review.
+
 - Dua kartu aksi besar: **Excel rincian** (rentang tanggal) dan **PDF ringkasan bulanan** (bulan), masing-masing berikon dengan keterangan isi.
 - "Isi laporan sesuai izin Anda" jadi daftar chip berikon.
 - "Laporan Anda" jadi daftar dengan status (Disiapkan / Siap diunduh / Gagal) dan tombol Unduh.

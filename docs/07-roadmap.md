@@ -52,6 +52,7 @@ Centang `[x]` saat task selesai (kode + test + dokumen diperbarui). Setiap task 
 - [x] **F3-02** `BreakEvenService` + BreakEvenPanel (BR-70..75).
 - [x] **F3-03** Export Excel multi-sheet (M10) via queue.
 - [x] **F3-04** Laporan PDF bulanan investor.
+  - [x] [Revisi T8](26-revisi-tampilan-lanjutan-plan.md#t8--laporan): kartu ekspor, chip isi laporan, serta status dan unduhan dalam riwayat.
 - [x] **F3-05** Backup terjadwal (spatie/laravel-backup) + scheduler.
 - [x] **F3-06** Importer data prototype `eloasis:import-legacy` (M14).
 - [x] **F3-07** DemoDataSeeder (M15) + test paritas angka dashboard.

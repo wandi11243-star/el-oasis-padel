@@ -142,6 +142,8 @@ Pencarian pelanggan form member: `members.customer-search` (GET, `member.manage`
 
 ## M10 — Laporan
 
+Revisi T8 menampilkan kartu Excel dan PDF, daftar sheet sesuai izin, dan riwayat ekspor dengan badge status serta tombol unduh saat file tersedia.
+
 `reports.index`, `reports.excel?from=&to=`, `reports.pdf?month=&year=`.
 Excel (`ElOasisReportExport`, satu sheet per kelas): Reservasi, Sesi Coach, Event, Promo & Partner, Member, Pendapatan, Pengeluaran, Karyawan, Ringkasan Bulanan (Bulan, Total Omset, Total Pengeluaran, Profit, Jam Terjual, Okupansi %). Nama file `El Oasis - Laporan YYYY-MM-DD.xlsx`. Export besar → queue + notifikasi unduh.
 PDF: laporan bulanan untuk investor (KPI, ringkasan per kategori, BEP).
