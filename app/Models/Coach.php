@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\CoachLevel;
+use App\Enums\CoachSessionStatus;
 use Database\Factories\CoachFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -72,6 +73,24 @@ class Coach extends Model
     public function sessions(): HasMany
     {
         return $this->hasMany(CoachSession::class);
+    }
+
+    /**
+     * @return HasMany<CoachSession, $this>
+     */
+    public function upcomingSessions(): HasMany
+    {
+        return $this->sessions()->where('date', '>=', today()->toDateString())
+            ->where('status', CoachSessionStatus::Scheduled)
+            ->orderBy('date')->orderBy('start_hour')->orderBy('id')->limit(5);
+    }
+
+    /** @return HasMany<CoachSession, $this> */
+    public function recentSessions(): HasMany
+    {
+        return $this->sessions()->where(fn ($query) => $query->where('date', '<', today()->toDateString())
+            ->orWhere('status', '!=', CoachSessionStatus::Scheduled))
+            ->orderByDesc('date')->orderByDesc('start_hour')->orderByDesc('id')->limit(5);
     }
 
     /**

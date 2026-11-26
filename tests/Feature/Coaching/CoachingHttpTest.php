@@ -65,6 +65,31 @@ it('kartu coach menampilkan statistik bulan ini (BR-47)', function () {
         );
 });
 
+it('rincian profil membatasi pratinjau sesi sesuai izin', function () {
+    $viewer = User::factory()->create();
+    $viewer->givePermissionTo('coach.view', 'coach-session.view-own');
+    $mine = Coach::factory()->create(['name' => 'Coach A', 'user_id' => $viewer->id, 'is_active' => true]);
+    $other = Coach::factory()->create(['name' => 'Coach B', 'is_active' => true]);
+    $next = CoachSession::factory()->for($mine)->create(['date' => today()->addDay()]);
+    $past = CoachSession::factory()->for($mine)->create([
+        'status' => CoachSessionStatus::Completed,
+    ]);
+    CoachSession::factory()->for($other)->create(['date' => today()->addDay()]);
+
+    $this->actingAs($viewer)->get(route('coaches.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('coaches.0.session_details.upcoming', 1)
+            ->where('coaches.0.session_details.upcoming.0.id', $next->id)
+            ->has('coaches.0.session_details.recent', 1)
+            ->where('coaches.0.session_details.recent.0.id', $past->id)
+            ->where('coaches.1.session_details', null)
+        );
+
+    $viewer->revokePermissionTo('coach-session.view-own');
+    $this->get(route('coaches.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('coaches.0.session_details', null));
+});
+
 it('akun coach hanya melihat & menyelesaikan sesi miliknya (F2-03)', function () {
     $manager = User::factory()->withRole('manager')->create();
     $coachUser = User::factory()->withRole('coach')->create();
@@ -81,6 +106,7 @@ it('akun coach hanya melihat & menyelesaikan sesi miliknya (F2-03)', function ()
             ->has('sessions', 1)
             ->where('sessions.0.id', $mySession->id)
             ->where('sessions.0.can_complete', true)
+            ->where('summary.completed_count', 0)
             ->has('coaches', 1)
             ->where('canManage', false)
         );

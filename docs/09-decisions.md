@@ -108,6 +108,7 @@ _Tidak ada saat ini._ Saat Fase 5: cek paket Rumahweb (versi PHP tersedia, akses
 | ADR-074 | Dashboard dikelompokkan menjadi Keuangan dan Operasional tanpa mengubah perhitungan. Server menambah `today` dan `isCurrentPeriod`. Panel "Hari ini" dari rencana belum dibuat karena belum disetujui. | Pengguna meminta halaman lain didesain ulang. Tanggal server mencegah "Periode ini" meleset di perangkat yang jam atau zonanya berbeda. | F6-32, menunggu review PR. |
 | ADR-075 | Daftar Reservasi menyaring menurut keadaan bayar BR-114, bukan status tersimpan; tautan lama diterjemahkan. Ringkasan tidak mengikuti filter pembayaran agar angkanya tetap saat berpindah filter. Layar sempit memakai kartu. | Status tersimpan tidak membedakan belum bayar dari DP. Tabel 13 kolom harus digeser ke samping bahkan di laptop. | F6-33/BR-118. |
 | ADR-076 | Semua workflow GitHub Actions hanya dijalankan manual (`workflow_dispatch`). Merge ke main tidak menguji atau menerapkan apa pun; gerbang kualitas dijalankan di komputer sebelum merge, dan deploy tetap menjalankan gerbang kualitas sebelum menyentuh hosting. Menggantikan deploy otomatis setelah merge. | Permintaan pengguna: menit Actions untuk repo privat terbatas. | F6-34. |
+| ADR-078 | Panel profil Coach memuat maksimal lima sesi terjadwal mendatang dan lima riwayat terbaru sesuai cakupan izin sesi pengguna. | Rincian tersedia dari profil dengan data yang dibatasi per coach dan ringkasan keuangan sesi selesai diberi label eksplisit. | F6-36, T4. |
 
 ## ADR-069 — Komunitas memakai profil pelanggan
 

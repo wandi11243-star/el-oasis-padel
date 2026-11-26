@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { CheckCircle2, Pencil, Plus, Trash2 } from '@lucide/vue';
+import {
+    CalendarDays,
+    CheckCircle2,
+    Coins,
+    List,
+    Pencil,
+    Plus,
+    Table2,
+    Trash2,
+    TrendingUp,
+    Wallet,
+} from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import { computed, h, ref } from 'vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
@@ -67,7 +78,13 @@ type CoachOption = {
 
 const props = defineProps<{
     sessions: Row[];
-    summary: { count: number; revenue: number; fee: number; margin: number };
+    summary: {
+        count: number;
+        completed_count: number;
+        revenue: number;
+        fee: number;
+        margin: number;
+    };
     filters: { month: string; coach?: number };
     coaches: CoachOption[];
     courts: { id: number; name: string }[];
@@ -93,6 +110,45 @@ const apply = () =>
         },
         { preserveState: true, replace: true },
     );
+
+const view = ref<'list' | 'table'>('list');
+const sessionDays = computed(() => {
+    const days = new Map<string, Row[]>();
+    for (const session of props.sessions) {
+        const day = days.get(session.date) ?? [];
+        day.push(session);
+        days.set(session.date, day);
+    }
+    return [...days];
+});
+const metrics = computed(() => [
+    {
+        label: 'Sesi aktif & selesai',
+        value: props.summary.count,
+        icon: CalendarDays,
+    },
+    {
+        label: 'Sesi selesai',
+        value: props.summary.completed_count,
+        icon: CheckCircle2,
+    },
+    {
+        label: 'Omset sesi selesai',
+        value: formatRupiah(props.summary.revenue),
+        icon: Coins,
+    },
+    {
+        label: 'Fee sesi selesai',
+        value: formatRupiah(props.summary.fee),
+        icon: Wallet,
+    },
+    {
+        label: 'Margin sesi selesai',
+        value: formatRupiah(props.summary.margin),
+        icon: TrendingUp,
+        negative: props.summary.margin < 0,
+    },
+]);
 
 // ---------- Form ----------
 const open = ref(false);
@@ -228,8 +284,22 @@ const columns: ColumnDef<Row, unknown>[] = [
         header: 'Margin',
         cell: ({ row }) =>
             h(
-                'b',
-                h(MoneyText, { value: row.original.amount - row.original.fee }),
+                'div',
+                {
+                    class:
+                        row.original.amount < row.original.fee
+                            ? 'text-destructive'
+                            : '',
+                },
+                [
+                    h(MoneyText, {
+                        value: row.original.amount - row.original.fee,
+                        class: 'font-semibold',
+                    }),
+                    row.original.amount < row.original.fee
+                        ? h('p', { class: 'text-xs' }, 'Fee melebihi tarif')
+                        : null,
+                ],
             ),
         meta: { align: 'right' },
     },
@@ -309,17 +379,47 @@ const selectClass =
             </Button>
         </PageHeader>
 
-        <section class="rounded-xl bg-card p-4 shadow-sm md:p-5">
+        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+            <div
+                v-for="metric in metrics"
+                :key="metric.label"
+                class="min-w-0 rounded-xl border bg-card p-3 shadow-sm md:p-4"
+            >
+                <dt
+                    class="flex items-center gap-2 text-xs font-medium text-muted-foreground"
+                >
+                    <component
+                        :is="metric.icon"
+                        class="size-4 shrink-0 text-info"
+                        aria-hidden="true"
+                    />
+                    {{ metric.label }}
+                </dt>
+                <dd
+                    class="mt-2 text-lg font-bold break-words tabular-nums"
+                    :class="metric.negative && 'text-destructive'"
+                >
+                    {{ metric.value }}
+                </dd>
+                <p v-if="metric.negative" class="mt-1 text-xs text-destructive">
+                    Total fee melebihi omset
+                </p>
+            </div>
+        </dl>
+
+        <section class="min-w-0 rounded-xl border bg-card p-4 shadow-sm md:p-5">
             <div class="mb-4 flex flex-wrap items-center gap-2">
                 <Input
                     v-model="month"
                     type="month"
+                    aria-label="Bulan sesi coach"
                     class="h-9 w-40"
                     @change="apply"
                 />
                 <select
                     v-if="coaches.length > 1"
                     v-model="coachFilter"
+                    aria-label="Filter coach"
                     class="h-9 rounded-md border border-input bg-background px-3 text-sm"
                     @change="apply"
                 >
@@ -332,20 +432,166 @@ const selectClass =
                         {{ c.name }}
                     </option>
                 </select>
-                <span
-                    class="ml-auto rounded-full bg-info-soft px-3 py-0.5 text-xs font-bold text-info"
+                <div
+                    class="flex flex-wrap gap-1 sm:ml-auto"
+                    role="group"
+                    aria-label="Tampilan sesi"
                 >
-                    {{ summary.count }} sesi · omset
-                    {{ formatRupiah(summary.revenue) }} · fee
-                    {{ formatRupiah(summary.fee) }} · margin
-                    {{ formatRupiah(summary.margin) }}
-                </span>
+                    <Button
+                        size="sm"
+                        :variant="view === 'list' ? 'secondary' : 'ghost'"
+                        :aria-pressed="view === 'list'"
+                        @click="view = 'list'"
+                        ><List /> Per tanggal</Button
+                    >
+                    <Button
+                        size="sm"
+                        :variant="view === 'table' ? 'secondary' : 'ghost'"
+                        :aria-pressed="view === 'table'"
+                        @click="view = 'table'"
+                        ><Table2 /> Tabel</Button
+                    >
+                </div>
             </div>
             <DataTable
+                v-if="view === 'table'"
                 :columns="columns"
                 :data="sessions"
                 empty-text="Belum ada sesi coach bulan ini."
             />
+            <p
+                v-else-if="!sessions.length"
+                class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground"
+            >
+                Belum ada sesi coach bulan ini.
+            </p>
+            <div v-else class="space-y-5">
+                <section
+                    v-for="[date, day] in sessionDays"
+                    :key="date"
+                    class="space-y-2"
+                >
+                    <h2 class="flex items-center gap-2 text-sm font-semibold">
+                        <CalendarDays class="size-4 text-info" />{{
+                            formatDate(date)
+                        }}
+                    </h2>
+                    <div class="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+                        <article
+                            v-for="session in day"
+                            :key="session.id"
+                            class="flex min-w-0 flex-col gap-3 rounded-lg border p-3"
+                        >
+                            <div
+                                class="flex flex-wrap items-start justify-between gap-2"
+                            >
+                                <div class="min-w-0">
+                                    <h3 class="font-semibold break-words">
+                                        {{ session.coach_name }}
+                                    </h3>
+                                    <p
+                                        class="text-sm break-words text-muted-foreground"
+                                    >
+                                        {{ session.customer_name }}
+                                    </p>
+                                </div>
+                                <StatusBadge
+                                    enum-key="coachSessionStatus"
+                                    :value="session.status"
+                                />
+                            </div>
+                            <div
+                                class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"
+                            >
+                                <span
+                                    >{{ formatHour(session.start_hour) }} ·
+                                    {{ session.duration_minutes / 60 }}
+                                    jam</span
+                                >
+                                <span v-if="session.court_name"
+                                    >{{ session.court_name
+                                    }}<template v-if="session.reservation_code">
+                                        ·
+                                        {{ session.reservation_code }}</template
+                                    ></span
+                                >
+                                <span>{{
+                                    session.booking_managed
+                                        ? `${session.participant_count} peserta · per sesi`
+                                        : 'Per jam'
+                                }}</span>
+                            </div>
+                            <dl
+                                class="grid grid-cols-3 gap-2 rounded-md bg-muted/60 p-2 text-xs"
+                            >
+                                <div class="min-w-0">
+                                    <dt class="text-muted-foreground">Tarif</dt>
+                                    <dd class="font-semibold break-words">
+                                        <MoneyText :value="session.amount" />
+                                    </dd>
+                                </div>
+                                <div class="min-w-0">
+                                    <dt class="text-muted-foreground">Fee</dt>
+                                    <dd class="font-semibold break-words">
+                                        <MoneyText :value="session.fee" />
+                                    </dd>
+                                </div>
+                                <div class="min-w-0">
+                                    <dt class="text-muted-foreground">
+                                        Margin
+                                    </dt>
+                                    <dd
+                                        class="font-semibold break-words"
+                                        :class="
+                                            session.amount < session.fee &&
+                                            'text-destructive'
+                                        "
+                                    >
+                                        <MoneyText
+                                            :value="
+                                                session.amount - session.fee
+                                            "
+                                        />
+                                    </dd>
+                                </div>
+                            </dl>
+                            <p
+                                v-if="session.amount < session.fee"
+                                class="text-xs text-destructive"
+                            >
+                                Fee melebihi tarif sesi.
+                            </p>
+                            <div
+                                v-if="session.can_complete || canManage"
+                                class="mt-auto flex flex-wrap gap-2"
+                            >
+                                <Button
+                                    v-if="session.can_complete"
+                                    size="sm"
+                                    variant="outline"
+                                    @click="markComplete(session)"
+                                    ><CheckCircle2 /> Selesai</Button
+                                >
+                                <template v-if="canManage">
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        @click="openForm(session)"
+                                        ><Pencil /> Ubah</Button
+                                    >
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        class="text-destructive"
+                                        @click="deleting = session"
+                                        ><Trash2 /> Hapus</Button
+                                    >
+                                </template>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+            </div>
         </section>
 
         <Dialog v-model:open="open">

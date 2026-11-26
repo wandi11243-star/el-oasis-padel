@@ -8,6 +8,7 @@ use App\Enums\CoachLevel;
 use App\Enums\CoachSessionStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Coach;
+use App\Models\CoachSession;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,8 +30,25 @@ class CoachController extends Controller
         $active = fn ($q) => $q->whereBetween('date', [$monthStart, $monthEnd])
             ->where('status', '!=', CoachSessionStatus::Cancelled);
 
+        $user = $request->user();
+        $canViewAllSessions = (bool) $user?->can('coach-session.view-all');
+        $canViewOwnSessions = (bool) $user?->can('coach-session.view-own');
+        $sessionDetails = fn (CoachSession $session): array => [
+            'id' => $session->id,
+            'date' => $session->date->toDateString(),
+            'start_hour' => $session->start_hour,
+            'status' => $session->status->value,
+        ];
+
         $coaches = Coach::query()
             ->with('user:id,name,email')
+            ->when($canViewAllSessions || $canViewOwnSessions, function ($query) use ($canViewAllSessions, $user) {
+                $scope = fn ($relation) => $relation
+                    ->select('id', 'coach_id', 'date', 'start_hour', 'status')
+                    ->when(! $canViewAllSessions, fn ($sessions) => $sessions->whereHas('coach', fn ($coach) => $coach->where('user_id', $user?->id)));
+
+                $query->with(['upcomingSessions' => $scope, 'recentSessions' => $scope]);
+            })
             ->withCount(['sessions as month_sessions' => $active])
             ->withSum(['sessions as month_minutes' => $active], 'duration_minutes')
             ->orderByDesc('is_active')->orderBy('name')
@@ -52,6 +70,12 @@ class CoachController extends Controller
                 'is_active' => $c->is_active,
                 'user_id' => $c->user_id,
                 'user_name' => $c->user?->name,
+                'session_details' => $canViewAllSessions || ($canViewOwnSessions && $c->user_id === $user->id)
+                    ? [
+                        'upcoming' => $c->upcomingSessions->map($sessionDetails),
+                        'recent' => $c->recentSessions->map($sessionDetails),
+                    ]
+                    : null,
                 'month_sessions' => (int) $c->getAttribute('month_sessions'),
                 'month_hours' => round((int) $c->getAttribute('month_minutes') / 60, 1),
             ]);

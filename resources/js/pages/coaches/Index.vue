@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -27,8 +28,15 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useEnums } from '@/composables/useEnums';
 import { useInitials } from '@/composables/useInitials';
-import { formatRupiah } from '@/lib/format';
+import { formatDate, formatHour, formatRupiah } from '@/lib/format';
 import { destroy, index, store, update } from '@/routes/coaches';
+
+type SessionPreview = {
+    id: number;
+    date: string;
+    start_hour: number;
+    status: App.Enums.CoachSessionStatus;
+};
 
 type CoachRow = {
     id: number;
@@ -47,11 +55,15 @@ type CoachRow = {
     is_active: boolean;
     user_id: number | null;
     user_name: string | null;
+    session_details: {
+        upcoming: SessionPreview[];
+        recent: SessionPreview[];
+    } | null;
     month_sessions: number;
     month_hours: number;
 };
 
-defineProps<{
+const props = defineProps<{
     coaches: CoachRow[];
     canManage: boolean;
     users: { id: number; label: string }[];
@@ -63,6 +75,27 @@ defineOptions({
 
 const { options, label } = useEnums();
 const { getInitials } = useInitials();
+
+const selectedId = ref<number | null>(null);
+const selected = computed(() =>
+    props.coaches.find((coach) => coach.id === selectedId.value),
+);
+const mostSessions = computed(() =>
+    Math.max(1, ...props.coaches.map((coach) => coach.month_sessions)),
+);
+
+function detailSections(coach: CoachRow) {
+    return [
+        {
+            title: 'Sesi mendatang',
+            sessions: coach.session_details?.upcoming ?? [],
+        },
+        {
+            title: 'Riwayat terbaru',
+            sessions: coach.session_details?.recent ?? [],
+        },
+    ];
+}
 
 const open = ref(false);
 const editing = ref<CoachRow | null>(null);
@@ -173,117 +206,123 @@ const selectClass =
             <article
                 v-for="c in coaches"
                 :key="c.id"
-                class="relative rounded-xl bg-card p-5 shadow-sm"
-                :class="!c.is_active && 'opacity-60'"
+                class="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm lg:p-5"
             >
-                <div v-if="canManage" class="absolute top-3 right-3 flex gap-1">
-                    <Button
-                        size="icon-sm"
-                        variant="outline"
-                        aria-label="Ubah"
-                        @click="openForm(c)"
-                    >
-                        <Pencil />
-                    </Button>
-                    <Button
-                        size="icon-sm"
-                        variant="outline"
-                        aria-label="Hapus"
-                        @click="deleting = c"
-                    >
-                        <Trash2 class="text-destructive" />
-                    </Button>
-                </div>
-                <div class="mb-3 flex items-center gap-3">
+                <button
+                    type="button"
+                    class="flex w-full items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-ring"
+                    :aria-label="`Lihat rincian ${c.name}`"
+                    @click="selectedId = c.id"
+                >
                     <img
                         v-if="c.photo_url"
                         :src="c.photo_url"
-                        :alt="c.name"
-                        class="size-12 rounded-full object-cover"
+                        alt=""
+                        class="size-16 shrink-0 rounded-full object-cover"
                     />
-                    <div
+                    <span
                         v-else
-                        class="flex size-12 items-center justify-center rounded-full bg-brand-gradient text-lg font-extrabold text-white"
+                        class="grid size-16 shrink-0 place-items-center rounded-full bg-brand-gradient text-xl font-extrabold text-white"
                     >
                         {{ getInitials(c.name) }}
-                    </div>
-                    <div>
-                        <h2 class="flex items-center gap-2 font-bold">
-                            {{ c.name }}
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block text-lg font-bold break-words">{{
+                            c.name
+                        }}</span>
+                        <span
+                            v-if="c.specialization"
+                            class="block text-sm break-words text-muted-foreground"
+                            >{{ c.specialization }}</span
+                        >
+                        <span class="mt-1.5 flex flex-wrap gap-1.5">
+                            <StatusBadge
+                                :label="label('coachLevel', c.level)"
+                                color="info"
+                            />
                             <StatusBadge
                                 v-if="!c.is_active"
                                 label="Nonaktif"
                                 color="danger"
                             />
-                        </h2>
-                        <p class="text-xs font-semibold text-info">
-                            {{ c.specialization ?? '-' }} ·
-                            {{ label('coachLevel', c.level) }}
-                        </p>
-                    </div>
-                </div>
-                <dl class="grid gap-1 text-sm">
-                    <div class="flex justify-between gap-2">
-                        <dt class="text-muted-foreground">
-                            Coaching booking / peserta / sesi
+                        </span>
+                    </span>
+                </button>
+                <dl class="grid grid-cols-3 gap-2">
+                    <div
+                        v-for="metric in [
+                            { label: 'Tarif', value: c.rate_per_hour },
+                            { label: 'Fee', value: c.fee_per_hour },
+                            { label: 'Margin', value: c.margin_per_hour },
+                        ]"
+                        :key="metric.label"
+                        class="min-w-0 rounded-lg bg-muted/60 p-2"
+                    >
+                        <dt class="text-xs text-muted-foreground">
+                            {{ metric.label }}/jam
                         </dt>
-                        <dd class="font-semibold">
-                            {{
-                                c.rate_per_participant_session === null
-                                    ? 'Belum diatur'
-                                    : formatRupiah(
-                                          c.rate_per_participant_session,
-                                      )
-                            }}
-                        </dd>
-                    </div>
-                    <div class="flex justify-between">
-                        <dt class="text-muted-foreground">Tarif customer</dt>
-                        <dd class="font-semibold">
-                            {{ formatRupiah(c.rate_per_hour) }}/jam
-                        </dd>
-                    </div>
-                    <div class="flex justify-between">
-                        <dt class="text-muted-foreground">Fee coach</dt>
-                        <dd class="font-semibold">
-                            {{ formatRupiah(c.fee_per_hour) }}/jam
-                        </dd>
-                    </div>
-                    <div class="flex justify-between">
-                        <dt class="text-muted-foreground">Margin klub</dt>
                         <dd
-                            class="font-semibold"
-                            :class="
-                                c.margin_per_hour >= 0
-                                    ? 'text-success-strong'
-                                    : 'text-destructive'
-                            "
+                            class="text-sm font-semibold break-words tabular-nums"
+                            :class="metric.value < 0 && 'text-destructive'"
                         >
-                            {{ formatRupiah(c.margin_per_hour) }}/jam
+                            {{ formatRupiah(metric.value) }}
                         </dd>
-                    </div>
-                    <div class="flex justify-between gap-2">
-                        <dt class="text-muted-foreground">Tersedia</dt>
-                        <dd class="text-right font-semibold">
-                            {{ c.available_days ?? '-' }}
-                            {{ c.available_hours ?? '' }}
-                        </dd>
-                    </div>
-                    <div class="flex justify-between">
-                        <dt class="text-muted-foreground">Bulan ini</dt>
-                        <dd class="font-semibold">
-                            {{ c.month_sessions }} sesi ·
-                            {{ c.month_hours }} jam
-                        </dd>
-                    </div>
-                    <div v-if="c.user_name" class="flex justify-between">
-                        <dt class="text-muted-foreground">Akun login</dt>
-                        <dd class="font-semibold">{{ c.user_name }}</dd>
                     </div>
                 </dl>
-                <p v-if="c.bio" class="mt-3 text-xs text-muted-foreground">
-                    {{ c.bio }}
-                </p>
+                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span class="mr-1 text-muted-foreground">Tersedia</span>
+                    <span
+                        v-for="(day, index) in c.available_days
+                            ?.split(/[,;]+/)
+                            .map((value) => value.trim())
+                            .filter(Boolean)"
+                        :key="index"
+                        class="rounded-full bg-muted px-2 py-1 font-medium"
+                    >
+                        {{ day }}
+                    </span>
+                    <span>{{
+                        c.available_hours ||
+                        (!c.available_days ? 'Belum diatur' : '')
+                    }}</span>
+                </div>
+                <div class="mt-auto space-y-2">
+                    <div class="flex flex-wrap justify-between gap-x-2 text-xs">
+                        <span class="text-muted-foreground">Bulan ini</span>
+                        <span class="font-semibold"
+                            >{{ c.month_sessions }} sesi ·
+                            {{ c.month_hours }} jam</span
+                        >
+                    </div>
+                    <div
+                        class="h-1.5 overflow-hidden rounded-full bg-muted"
+                        aria-hidden="true"
+                    >
+                        <div
+                            class="h-full rounded-full bg-info"
+                            :style="{
+                                width: `${(c.month_sessions / mostSessions) * 100}%`,
+                            }"
+                        />
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2 border-t pt-3">
+                    <Button size="sm" variant="ghost" @click="selectedId = c.id"
+                        >Rincian</Button
+                    >
+                    <template v-if="canManage">
+                        <Button size="sm" variant="outline" @click="openForm(c)"
+                            ><Pencil /> Ubah</Button
+                        >
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            class="text-destructive"
+                            @click="deleting = c"
+                            ><Trash2 /> Hapus</Button
+                        >
+                    </template>
+                </div>
             </article>
         </div>
         <div v-else class="rounded-xl bg-card shadow-sm">
@@ -293,6 +332,87 @@ const selectClass =
                 description="Tambahkan coach untuk mulai mencatat sesi latihan."
             />
         </div>
+
+        <Dialog
+            :open="!!selected"
+            @update:open="!$event && (selectedId = null)"
+        >
+            <DialogContent
+                v-if="selected"
+                class="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+            >
+                <DialogHeader>
+                    <DialogTitle>{{ selected.name }}</DialogTitle>
+                    <DialogDescription
+                        >{{ label('coachLevel', selected.level)
+                        }}<template v-if="selected.specialization">
+                            · {{ selected.specialization }}</template
+                        ></DialogDescription
+                    >
+                </DialogHeader>
+                <p v-if="selected.bio" class="text-sm whitespace-pre-wrap">
+                    {{ selected.bio }}
+                </p>
+                <dl class="grid gap-2 rounded-lg bg-muted/60 p-3 text-sm">
+                    <div class="flex flex-wrap justify-between gap-x-3">
+                        <dt>Akun login</dt>
+                        <dd class="font-medium">
+                            {{ selected.user_name ?? 'Belum terhubung' }}
+                        </dd>
+                    </div>
+                    <div
+                        v-if="selected.phone"
+                        class="flex flex-wrap justify-between gap-x-3"
+                    >
+                        <dt>Nomor telepon</dt>
+                        <dd class="font-medium">{{ selected.phone }}</dd>
+                    </div>
+                    <div class="flex flex-wrap justify-between gap-x-3">
+                        <dt>Tarif booking/peserta/sesi</dt>
+                        <dd class="font-medium">
+                            {{
+                                selected.rate_per_participant_session === null
+                                    ? 'Belum diatur'
+                                    : formatRupiah(
+                                          selected.rate_per_participant_session,
+                                      )
+                            }}
+                        </dd>
+                    </div>
+                </dl>
+                <section
+                    v-for="section in selected.session_details
+                        ? detailSections(selected)
+                        : []"
+                    :key="section.title"
+                    class="space-y-2"
+                >
+                    <h3 class="text-sm font-semibold">{{ section.title }}</h3>
+                    <ul
+                        v-if="section.sessions.length"
+                        class="divide-y rounded-lg border px-3"
+                    >
+                        <li
+                            v-for="session in section.sessions"
+                            :key="session.id"
+                            class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                        >
+                            <span
+                                >{{ formatDate(session.date) }} ·
+                                {{ formatHour(session.start_hour) }}</span
+                            >
+                            <StatusBadge
+                                enum-key="coachSessionStatus"
+                                :value="session.status"
+                            />
+                        </li>
+                    </ul>
+                    <p v-else class="text-sm text-muted-foreground">
+                        Belum ada sesi.
+                    </p>
+                </section>
+            </DialogContent>
+        </Dialog>
 
         <Dialog v-model:open="open">
             <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">

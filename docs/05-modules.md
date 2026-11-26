@@ -98,14 +98,14 @@ F2-10: daftar Pelanggan menampilkan kolom "Tidak hadir", dihitung server melalui
 
 ## M4 — Coach & Sesi Coach
 
-**Coach** — `coaches.index|store|update|destroy`. Halaman grid kartu (avatar inisial/foto, nama, badge Nonaktif, spesialisasi · level, tarif, fee, margin klub hijau, tersedia, "Bulan ini: N sesi · J jam" (BR-47), bio, kontak). Form di Dialog: nama, spesialisasi, level, HP, tarif/jam, fee/jam, hari tersedia, jam tersedia, bio, foto, status, akun user (opsional). BR-45, BR-46.
+**Coach** — `coaches.index|store|update|destroy`. Halaman grid kartu (avatar inisial/foto, nama, badge Nonaktif, spesialisasi · level, tarif, fee, margin klub, chip hari tersedia, dan aktivitas bulan ini (BR-47)). Panel rincian memuat bio, kontak, akun login, serta maksimal lima sesi mendatang dan lima riwayat terbaru sesuai izin sesi (ADR-078). Form di Dialog: nama, spesialisasi, level, HP, tarif/jam, fee/jam, hari tersedia, jam tersedia, bio, foto, status, akun user (opsional). BR-45, BR-46.
 
 Tarif booking per peserta per sesi diatur pada profil Coach, boleh kosong jika belum tersedia; tidak mengganti tarif per jam Sesi Coach atau fee per jam.
 
 **Sesi coach** — `coach-sessions.index|store|update|destroy`, `coach-sessions.complete` (POST).
 
 - Form: tanggal, jam mulai, durasi (1 / 1,5 / 2 / 3 / 4 jam), coach (aktif saja, tampil tarif), murid (combobox customer), lapangan (opsional "— tanpa lapangan"), status. Preview: "Customer bayar Rp X · fee coach Rp Y · margin klub Rp Z". Warning bentrok coach (BR-14).
-- Tabel filter bulan + coach; ringkasan "N sesi · omset · fee · margin" (dari sesi Selesai). Kolom: Tanggal, Jam, Durasi, Coach, Murid, Lap, Tarif, Fee, Margin, Status, aksi.
+- Filter bulan + coach berlaku untuk daftar kartu per tanggal dan tabel. Ringkasan membedakan jumlah sesi terjadwal dan selesai dari jumlah sesi selesai. Omset, fee, dan margin ringkasan dihitung dari sesi selesai. Margin negatif ditandai merah.
 - Catatan UI: "Saat status diubah ke Selesai, sistem otomatis mencatat pendapatan Coach Booking dan pengeluaran Fee Coach." (BR-32, BR-15)
 - Role coach: halaman yang sama ter-scope ke sesi miliknya, hanya aksi "Tandai Selesai".
 

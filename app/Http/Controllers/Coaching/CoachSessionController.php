@@ -78,6 +78,7 @@ class CoachSessionController extends Controller
             ])->values(),
             'summary' => [
                 'count' => $sessions->where('status', '!=', CoachSessionStatus::Cancelled)->count(),
+                'completed_count' => $done->count(),
                 'revenue' => $revenue,
                 'fee' => $fee,
                 'margin' => $revenue - $fee,
