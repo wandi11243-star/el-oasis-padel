@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Finance;
 
-use App\Contracts\PostsToLedger;
 use App\Enums\TransactionType;
 use App\Http\Controllers\Controller;
 use App\Models\Transaction;
 use App\Models\TransactionCategory;
 use App\Models\User;
+use App\Services\Finance\FinanceOverviewService;
+use App\Services\Finance\LedgerSourceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -25,7 +26,7 @@ use Inertia\Response;
  */
 class TransactionController extends Controller
 {
-    public function index(Request $request, string $kind): Response
+    public function index(Request $request, string $kind, FinanceOverviewService $overview, LedgerSourceService $sources): Response
     {
         $type = $this->type($kind);
         Gate::authorize('viewAny', [Transaction::class, $type]);
@@ -37,6 +38,8 @@ class TransactionController extends Controller
             'category' => ['nullable', 'integer'],
         ]);
         $filters['month'] ??= today()->format('Y-m');
+        // Query string selalu teks; halaman membandingkannya dengan id angka.
+        $filters['category'] = isset($filters['category']) ? (int) $filters['category'] : null;
         [$year, $month] = array_map('intval', explode('-', $filters['month']));
 
         $restricted = ! $user->can('viewAll', [Transaction::class, $type]);
@@ -44,8 +47,11 @@ class TransactionController extends Controller
         $query = Transaction::query()
             ->where('type', $type)
             ->whereYear('date', $year)->whereMonth('date', $month)
-            ->when($filters['category'] ?? null, fn ($q, $id) => $q->where('category_id', $id))
             ->when($restricted, fn ($q) => $q->whereHas('category', fn ($c) => $c->whereIn('slug', TransactionCategory::BASIC_INCOME)));
+
+        // Ringkasan menggambarkan satu bulan, sebelum filter kategori.
+        $summary = $overview->overview($query);
+        $query->when($filters['category'], fn ($q, $id) => $q->where('category_id', $id));
 
         $total = (int) (clone $query)->sum('amount');
 
@@ -57,11 +63,13 @@ class TransactionController extends Controller
                 'date' => $t->date->toDateString(),
                 'category_id' => $t->category_id,
                 'category' => $t->category->name,
+                'category_slug' => $t->category->slug,
                 'description' => $t->description,
                 'amount' => $t->amount,
                 'automatic' => $t->isAutomatic(),
-                'source_label' => $t->source instanceof PostsToLedger ? $t->source->financialSourceLabel() : null,
-                'can_edit' => $user->can('update', $t),
+                'source' => $sources->describe($t, $user, $request),
+                // Owner lolos Gate::before; BR-37 tetap berlaku untuknya.
+                'can_edit' => ! $t->isAutomatic() && $user->can('update', $t),
             ]);
 
         $categories = TransactionCategory::query()->where('type', $type)->orderBy('sort_order')->get();
@@ -71,11 +79,14 @@ class TransactionController extends Controller
             'transactions' => $transactions,
             'filters' => $filters,
             'total' => $total,
+            'overview' => $summary,
+            'restricted' => $restricted,
+            'today' => today()->toDateString(),
             'filterCategories' => $categories
                 ->when($restricted, fn ($c) => $c->whereIn('slug', TransactionCategory::BASIC_INCOME))
                 ->map(fn (TransactionCategory $c) => ['id' => $c->id, 'name' => $c->name])->values(),
             'formCategories' => $categories
-                ->filter(fn (TransactionCategory $c) => $user->can('create', [Transaction::class, $type, $c]))
+                ->filter(fn (TransactionCategory $c) => ! $c->is_system && $user->can('create', [Transaction::class, $type, $c]))
                 ->map(fn (TransactionCategory $c) => ['id' => $c->id, 'name' => $c->name])->values(),
         ]);
     }

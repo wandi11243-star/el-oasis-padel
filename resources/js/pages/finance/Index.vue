@@ -1,114 +1,109 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
-import { Link2, Pencil, Trash2 } from '@lucide/vue';
+import { Head, router } from '@inertiajs/vue3';
+import {
+    ChartBar,
+    ChevronLeft,
+    ChevronRight,
+    Link2,
+    List,
+    Pencil,
+    Plus,
+    ReceiptText,
+    Tag,
+    Trash2,
+    TrendingDown,
+    TrendingUp,
+    X,
+} from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import { computed, h, ref } from 'vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
+import { percent } from '@/components/app/dashboard/share';
 import DataTable from '@/components/app/DataTable.vue';
-import MoneyInput from '@/components/app/MoneyInput.vue';
+import EmptyState from '@/components/app/EmptyState.vue';
+import CategoryBreakdown from '@/components/app/finance/CategoryBreakdown.vue';
+import {
+    categoryIcon,
+    isMonth,
+    monthName,
+    shiftMonth,
+} from '@/components/app/finance/finance-look';
+import SourceTag from '@/components/app/finance/SourceTag.vue';
+import TransactionCard from '@/components/app/finance/TransactionCard.vue';
+import TransactionFormDialog from '@/components/app/finance/TransactionFormDialog.vue';
+import type {
+    CategoryOption,
+    FinanceKind,
+    FinanceOverview,
+    TransactionRow,
+} from '@/components/app/finance/types';
+import IconBadge from '@/components/app/IconBadge.vue';
+import KpiCard from '@/components/app/KpiCard.vue';
 import MoneyText from '@/components/app/MoneyText.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import PaginationBar from '@/components/app/PaginationBar.vue';
-import InputError from '@/components/InputError.vue';
+import SectionHeading from '@/components/app/SectionHeading.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
 import { formatDate, formatRupiah } from '@/lib/format';
-import { destroy, index, store, update } from '@/routes/finance';
+import { destroy, index } from '@/routes/finance';
 import type { Paginated } from '@/types';
 
-type Row = {
-    id: number;
-    date: string;
-    category_id: number;
-    category: string;
-    description: string;
-    amount: number;
-    automatic: boolean;
-    source_label: string | null;
-    can_edit: boolean;
-};
-type Option = { id: number; name: string };
-
 const props = defineProps<{
-    kind: 'income' | 'expenses';
-    transactions: Paginated<Row>;
-    filters: { month: string; category?: number };
+    kind: FinanceKind;
+    transactions: Paginated<TransactionRow>;
+    filters: { month: string; category: number | null };
+    /** Total daftar yang ditampilkan (mengikuti filter kategori). */
     total: number;
-    filterCategories: Option[];
-    formCategories: Option[];
+    overview: FinanceOverview;
+    /** Akun ini hanya melihat kategori F&B dan Pro Shop. */
+    restricted: boolean;
+    today: string;
+    filterCategories: CategoryOption[];
+    formCategories: CategoryOption[];
 }>();
 
 const isIncome = computed(() => props.kind === 'income');
 const title = computed(() => (isIncome.value ? 'Pendapatan' : 'Pengeluaran'));
+const noun = computed(() => title.value.toLowerCase());
 
 // ---------- Filter ----------
-const month = ref(props.filters.month);
-const category = ref(
-    props.filters.category ? String(props.filters.category) : '',
-);
+function apply(patch: { month?: string; category?: number | null }): void {
+    const month = patch.month ?? props.filters.month;
+    const category =
+        patch.category === undefined ? props.filters.category : patch.category;
 
-function applyFilter(): void {
     router.get(
         index(props.kind).url,
-        {
-            month: month.value,
-            ...(category.value ? { category: category.value } : {}),
-        },
-        { preserveState: true, replace: true },
+        { month, ...(category ? { category } : {}) },
+        { preserveState: true, preserveScroll: true, replace: true },
     );
 }
 
-// ---------- Form ----------
-const editingId = ref<number | null>(null);
-const today = new Date();
-const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-
-const form = useForm({
-    date: todayKey,
-    category_id: (props.formCategories[0]?.id ?? null) as number | null,
-    description: '',
-    amount: null as number | null,
-});
-
-function submit(): void {
-    const opts = {
-        preserveScroll: true,
-        onSuccess: () => cancelEdit(),
-    };
-    const payload = form.transform((d) => ({ ...d, amount: d.amount ?? 0 }));
-
-    if (editingId.value) {
-        payload.put(
-            update({ kind: props.kind, transaction: editingId.value }).url,
-            opts,
-        );
-    } else {
-        payload.post(store(props.kind).url, opts);
-    }
+function chooseMonth(value: string | number): void {
+    if (isMonth(String(value))) apply({ month: String(value) });
 }
 
-function edit(row: Row): void {
-    editingId.value = row.id;
-    form.date = row.date;
-    form.category_id = row.category_id;
-    form.description = row.description === '-' ? '' : row.description;
-    form.amount = row.amount;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+const currentMonth = computed(() => props.today.slice(0, 7));
+
+// ---------- Ringkasan ----------
+const largest = computed(() => props.overview.categories[0] ?? null);
+const shareOfTotal = (amount: number): number =>
+    props.overview.total > 0 ? (amount / props.overview.total) * 100 : 0;
+const automaticShare = computed(() =>
+    shareOfTotal(props.overview.automatic_total),
+);
+
+// ---------- Form & hapus ----------
+const formOpen = ref(false);
+const editing = ref<TransactionRow | null>(null);
+
+function record(row: TransactionRow | null): void {
+    editing.value = row;
+    formOpen.value = true;
 }
 
-function cancelEdit(): void {
-    editingId.value = null;
-    form.reset('description', 'amount');
-    form.clearErrors();
-}
-
-const deleting = ref<Row | null>(null);
+const deleting = ref<TransactionRow | null>(null);
 
 function confirmDelete(): void {
     if (!deleting.value) {
@@ -122,45 +117,45 @@ function confirmDelete(): void {
 }
 
 // ---------- Tabel ----------
-const columns: ColumnDef<Row, unknown>[] = [
+const columns: ColumnDef<TransactionRow, unknown>[] = [
     {
         header: 'Tanggal',
-        cell: ({ row }) =>
-            h(
-                'span',
-                { class: 'whitespace-nowrap' },
-                formatDate(row.original.date),
-            ),
+        cell: ({ row }) => formatDate(row.original.date),
     },
     {
         header: 'Kategori',
         cell: ({ row }) =>
-            h('span', { class: 'flex items-center gap-1.5' }, [
+            h(
+                'div',
+                { class: 'max-w-52' },
                 h(
-                    'span',
+                    IconBadge,
                     {
-                        class: 'rounded-full bg-info-soft px-2.5 py-0.5 text-xs font-bold text-info',
+                        icon: categoryIcon(row.original.category_slug),
+                        tone: 'info',
                     },
-                    row.original.category,
+                    () => row.original.category,
                 ),
-                row.original.automatic
-                    ? h(Tooltip, () => [
-                          h(TooltipTrigger, { asChild: true }, () =>
-                              h(Link2, {
-                                  class: 'size-3.5 text-muted-foreground',
-                                  'aria-label': 'Otomatis',
-                              }),
-                          ),
-                          h(
-                              TooltipContent,
-                              () =>
-                                  `Otomatis dari ${row.original.source_label ?? 'modul lain'} — ubah dari modul sumbernya`,
-                          ),
-                      ])
-                    : null,
-            ]),
+            ),
     },
-    { header: 'Deskripsi', cell: ({ row }) => row.original.description },
+    {
+        header: 'Keterangan',
+        cell: ({ row }) =>
+            h(
+                'div',
+                { class: 'min-w-40 break-words whitespace-normal' },
+                row.original.description === '-'
+                    ? h('span', { class: 'text-muted-foreground' }, '—')
+                    : row.original.description,
+            ),
+    },
+    {
+        header: 'Sumber',
+        cell: ({ row }) =>
+            row.original.source
+                ? h(SourceTag, { source: row.original.source })
+                : h('span', { class: 'text-muted-foreground' }, 'Manual'),
+    },
     {
         header: 'Jumlah',
         cell: ({ row }) => h('b', h(MoneyText, { value: row.original.amount })),
@@ -177,8 +172,9 @@ const columns: ColumnDef<Row, unknown>[] = [
                           {
                               variant: 'outline',
                               size: 'icon-sm',
-                              'aria-label': 'Ubah',
-                              onClick: () => edit(row.original),
+                              'aria-label': `Ubah ${row.original.category} ${formatRupiah(row.original.amount)}`,
+                              title: 'Ubah',
+                              onClick: () => record(row.original),
                           },
                           () => h(Pencil),
                       ),
@@ -187,18 +183,23 @@ const columns: ColumnDef<Row, unknown>[] = [
                           {
                               variant: 'outline',
                               size: 'icon-sm',
-                              'aria-label': 'Hapus',
+                              'aria-label': `Hapus ${row.original.category} ${formatRupiah(row.original.amount)}`,
+                              title: 'Hapus',
                               onClick: () => (deleting.value = row.original),
                           },
                           () => h(Trash2, { class: 'text-destructive' }),
                       ),
                   ])
                 : null,
+        meta: { align: 'right' },
     },
 ];
 
-const selectClass =
-    'h-9 w-full rounded-md border border-input bg-background px-3 text-sm';
+const emptyText = computed(() =>
+    props.filters.category
+        ? 'Tidak ada transaksi kategori ini pada bulan ini.'
+        : 'Belum ada data bulan ini.',
+);
 </script>
 
 <template>
@@ -209,130 +210,199 @@ const selectClass =
             :title="title"
             :description="
                 isIncome
-                    ? 'F&B/kiosk, pro shop & pendapatan manual lainnya. Reservasi, coach, event, promo & member tercatat otomatis dari modulnya (🔗).'
-                    : 'Semua biaya operasional & non-operasional. Fee coach, biaya event & gaji tercatat otomatis dari modulnya (🔗).'
+                    ? 'Reservasi, coach, event, promo, dan member tercatat otomatis. Yang lain, seperti F&B/kiosk dan pro shop, dicatat manual.'
+                    : 'Fee coach, biaya event, promo, dan gaji tercatat otomatis. Biaya lain dicatat manual.'
             "
-        />
+            class="mb-0"
+        >
+            <Button
+                v-if="formCategories.length"
+                type="button"
+                class="min-h-10 bg-brand-gradient"
+                @click="record(null)"
+                ><Plus /> Catat {{ noun }}</Button
+            >
+        </PageHeader>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                class="size-10"
+                aria-label="Bulan sebelumnya"
+                @click="apply({ month: shiftMonth(filters.month, -1) })"
+                ><ChevronLeft
+            /></Button>
+            <Input
+                type="month"
+                class="h-10 w-48 bg-card"
+                aria-label="Pilih bulan"
+                :model-value="filters.month"
+                @update:model-value="chooseMonth"
+            />
+            <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                class="size-10"
+                aria-label="Bulan berikutnya"
+                @click="apply({ month: shiftMonth(filters.month, 1) })"
+                ><ChevronRight
+            /></Button>
+            <Button
+                v-if="filters.month !== currentMonth"
+                type="button"
+                variant="outline"
+                class="h-10"
+                @click="apply({ month: currentMonth })"
+                >Bulan ini</Button
+            >
+        </div>
+
+        <!-- Narrow cards use a smaller figure so Rupiah never breaks in two. -->
+        <div
+            class="grid grid-cols-2 gap-3 xl:grid-cols-4 max-sm:[&_.text-xl]:text-base xl:max-[1339px]:[&_[data-kpi-icon]]:hidden"
+            data-test="finance-kpis"
+        >
+            <KpiCard
+                :label="`Total ${noun}`"
+                :value="formatRupiah(overview.total)"
+                :sub="`${monthName(filters.month)}${restricted ? ' · hanya F&B dan Pro Shop' : ''}`"
+                :tone="isIncome ? 'success' : 'danger'"
+                :icon="isIncome ? TrendingUp : TrendingDown"
+            />
+            <KpiCard
+                label="Transaksi"
+                :value="overview.count"
+                :sub="`${overview.manual_count} manual · ${overview.automatic_count} otomatis`"
+                tone="info"
+                :icon="ReceiptText"
+            />
+            <KpiCard
+                label="Kategori terbesar"
+                :value="largest?.name ?? '—'"
+                :sub="
+                    largest
+                        ? `${formatRupiah(largest.total)} · ${percent(shareOfTotal(largest.total))}`
+                        : 'Belum ada transaksi'
+                "
+                :icon="largest ? categoryIcon(largest.slug) : Tag"
+            />
+            <KpiCard
+                label="Tercatat otomatis"
+                :value="percent(automaticShare)"
+                :sub="`Otomatis ${formatRupiah(overview.automatic_total)} · manual ${formatRupiah(overview.manual_total)}`"
+                :progress="automaticShare"
+                :icon="Link2"
+            />
+        </div>
 
         <section
-            v-if="formCategories.length"
-            class="rounded-xl bg-card p-5 shadow-sm"
+            v-if="overview.categories.length"
+            class="flex flex-col gap-3 rounded-xl bg-card p-4 shadow-sm md:p-5"
         >
-            <h2
-                class="mb-4 text-[13px] font-bold tracking-wide text-brand-dark uppercase dark:text-foreground"
-            >
-                {{ editingId ? `Ubah ${title}` : `Input ${title}` }}
-            </h2>
-            <form
-                class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[10rem_14rem_1fr_12rem_auto]"
-                @submit.prevent="submit"
-            >
-                <div class="grid gap-1.5">
-                    <Label for="date">Tanggal</Label>
-                    <Input id="date" v-model="form.date" type="date" />
-                    <InputError :message="form.errors.date" />
-                </div>
-                <div class="grid gap-1.5">
-                    <Label for="category_id">Kategori</Label>
-                    <select
-                        id="category_id"
-                        v-model.number="form.category_id"
-                        :class="selectClass"
-                    >
-                        <option
-                            v-for="c in formCategories"
-                            :key="c.id"
-                            :value="c.id"
-                        >
-                            {{ c.name }}
-                        </option>
-                    </select>
-                    <InputError :message="form.errors.category_id" />
-                </div>
-                <div class="grid gap-1.5">
-                    <Label for="description">Deskripsi</Label>
-                    <Input
-                        id="description"
-                        v-model="form.description"
-                        :placeholder="
-                            isIncome
-                                ? 'cth: Penjualan kiosk harian'
-                                : 'cth: Tagihan listrik Juli'
-                        "
-                    />
-                </div>
-                <div class="grid gap-1.5">
-                    <Label for="amount">Jumlah</Label>
-                    <MoneyInput id="amount" v-model="form.amount" />
-                    <InputError :message="form.errors.amount" />
-                </div>
-                <div class="flex items-end gap-2">
-                    <Button
-                        type="submit"
-                        class="bg-brand-gradient"
-                        :disabled="form.processing"
-                    >
-                        {{ editingId ? 'Simpan' : 'Tambah' }}
-                    </Button>
-                    <Button
-                        v-if="editingId"
-                        type="button"
-                        variant="outline"
-                        @click="cancelEdit"
-                    >
-                        Batal
-                    </Button>
-                </div>
-            </form>
+            <SectionHeading
+                title="Komposisi per kategori"
+                description="Klik satu kategori untuk menyaring daftar; klik lagi untuk melepasnya."
+                :icon="ChartBar"
+            />
+            <CategoryBreakdown
+                :categories="overview.categories"
+                :selected="filters.category"
+                @select="apply({ category: $event })"
+            />
         </section>
 
-        <section class="rounded-xl bg-card p-4 shadow-sm md:p-5">
-            <div class="mb-4 flex flex-wrap items-center gap-2">
-                <Input
-                    v-model="month"
-                    type="month"
-                    class="h-9 w-40"
-                    @change="applyFilter"
-                />
+        <section
+            class="flex flex-col gap-3 rounded-xl bg-card p-4 shadow-sm md:p-5"
+        >
+            <SectionHeading title="Daftar transaksi" :icon="List">
                 <select
-                    v-model="category"
-                    class="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                    @change="applyFilter"
+                    class="h-10 max-w-full rounded-md border border-input bg-background px-3 text-sm"
+                    aria-label="Saring kategori"
+                    :value="filters.category ?? ''"
+                    @change="
+                        apply({
+                            category:
+                                Number(
+                                    ($event.target as HTMLSelectElement).value,
+                                ) || null,
+                        })
+                    "
                 >
                     <option value="">Semua kategori</option>
                     <option
                         v-for="c in filterCategories"
                         :key="c.id"
-                        :value="String(c.id)"
+                        :value="c.id"
                     >
                         {{ c.name }}
                     </option>
                 </select>
+                <Button
+                    v-if="filters.category"
+                    type="button"
+                    variant="outline"
+                    class="h-10"
+                    @click="apply({ category: null })"
+                    ><X /> Hapus filter</Button
+                >
                 <span
-                    class="ml-auto rounded-full px-3 py-0.5 text-xs font-bold"
+                    class="rounded-full px-3 py-1 text-xs font-bold tabular-nums"
                     :class="
                         isIncome
                             ? 'bg-success-soft text-success-strong'
                             : 'bg-danger-soft text-destructive'
                     "
+                    data-test="list-total"
                 >
-                    Total: {{ formatRupiah(total) }}
+                    {{ transactions.total }} transaksi ·
+                    {{ formatRupiah(total) }}
                 </span>
-            </div>
+            </SectionHeading>
 
             <DataTable
+                v-if="transactions.data.length"
                 :columns="columns"
                 :data="transactions.data"
-                empty-text="Belum ada data bulan ini."
-            />
+            >
+                <template #card="{ row }">
+                    <TransactionCard
+                        :transaction="row"
+                        @edit="record"
+                        @delete="deleting = $event"
+                    />
+                </template>
+            </DataTable>
+            <EmptyState v-else :title="emptyText">
+                <Button
+                    v-if="!filters.category && formCategories.length"
+                    type="button"
+                    variant="outline"
+                    @click="record(null)"
+                    ><Plus /> Catat {{ noun }}</Button
+                >
+            </EmptyState>
             <PaginationBar :paginator="transactions" />
         </section>
+
+        <TransactionFormDialog
+            :open="formOpen"
+            :kind="kind"
+            :record="editing"
+            :categories="formCategories"
+            :today="today"
+            @close="formOpen = false"
+        />
 
         <ConfirmDialog
             :open="deleting !== null"
             title="Hapus entri ini?"
             :description="
-                deleting ? `${deleting.category} — ${deleting.description}` : ''
+                deleting
+                    ? `${deleting.category} ${formatRupiah(deleting.amount)}, ${formatDate(deleting.date)} — ${deleting.description}`
+                    : ''
             "
             confirm-text="Hapus"
             destructive

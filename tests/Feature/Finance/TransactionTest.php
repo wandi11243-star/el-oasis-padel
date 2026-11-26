@@ -87,7 +87,7 @@ it('transaksi otomatis tidak bisa diubah/dihapus dari menu Keuangan, termasuk ol
     $this->actingAs($owner)->get(route('finance.index', ['kind' => 'income', 'month' => '2026-11']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('transactions.data.0.automatic', true)
-            ->where('transactions.data.0.source_label', 'Reservasi '.$auto->source()->first()?->getAttribute('code'))
+            ->where('transactions.data.0.source.label', 'Reservasi '.$auto->source()->first()?->getAttribute('code'))
         );
 });
 

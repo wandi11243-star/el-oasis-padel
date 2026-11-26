@@ -42,7 +42,7 @@ Urutan menurut seberapa sering halaman dipakai sehari-hari. Bisa diubah pengguna
 | --- | --- | --- |
 | T1 | Dashboard | sedang |
 | T2 | Daftar Reservasi | kecil |
-| T3 | Pendapatan & Pengeluaran | sedang |
+| T3 | Pendapatan & Pengeluaran | selesai, siap review |
 | T4 | Coach & Sesi Coach | sedang |
 | T5 | Karyawan & Payroll | kecil |
 | T6 | Promo & Partner | kecil |
@@ -85,7 +85,7 @@ Sekarang: form input selalu terbuka di atas, kategori berupa teks biru kecil, to
 
 - Ringkasan bulan: total, jumlah transaksi, kategori terbesar, bagian otomatis vs manual.
 - **Komposisi per kategori**: bar horizontal yang bisa diklik untuk menyaring.
-- Input pindah ke tombol **"Catat pendapatan/pengeluaran"** (dialog `FormSheet`), atau tetap di atas tetapi bisa dilipat — **perlu pilihan pengguna**.
+- Input pindah ke tombol **"Catat pendapatan/pengeluaran"** (dialog `FormSheet`).
 - Kategori jadi `IconBadge` berikon; transaksi otomatis dari modul lain diberi tanda "Otomatis · Reservasi" yang bisa diklik ke sumbernya (sudah ada datanya), tanpa tombol ubah/hapus.
 - Kolom aksi diperbaiki agar tidak terpotong; HP memakai kartu.
 
