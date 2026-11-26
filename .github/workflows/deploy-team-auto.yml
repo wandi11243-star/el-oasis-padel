@@ -1,8 +1,9 @@
-name: Deploy team (automatic)
+name: Deploy team (SSH, manual)
 
+# Manual saja (permintaan pengguna): merge ke main TIDAK mengubah website.
+# Jalankan dari tab Actions (Run workflow, branch main) atau:
+#   gh workflow run deploy-team-auto.yml --ref main
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

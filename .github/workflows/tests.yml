@@ -1,10 +1,8 @@
 name: tests
 
+# Manual saja (permintaan pengguna): menit GitHub Actions dibatasi untuk repo
+# privat. Pemeriksaan dijalankan di komputer sebelum merge.
 on:
-  push:
-    branches:
-      - main
-  pull_request:
   workflow_dispatch:
 
 permissions:
