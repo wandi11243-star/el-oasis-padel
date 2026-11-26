@@ -75,7 +75,7 @@ const columns: ColumnDef<ReservationRow, unknown>[] = [
             h(
                 Button,
                 {
-                    variant: 'ghost',
+                    variant: 'outline',
                     size: 'sm',
                     onClick: () => emit('open', row.original),
                     'aria-label': `Lihat booking ${row.original.code}`,
@@ -108,6 +108,7 @@ const blockColumns: ColumnDef<CourtBlockRow, unknown>[] = [
             <DataTable
                 :columns="columns"
                 :data="reservations.data"
+                :row-action="(row) => emit('open', row)"
                 empty-text="Tidak ada booking pada periode ini."
             />
             <PaginationBar :paginator="reservations" />

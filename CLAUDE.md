@@ -34,6 +34,7 @@ Dokumen perencanaan ada di [docs/](docs/). Mulai dari [docs/README.md](docs/READ
 9. Setiap task selesai: centang di [docs/07-roadmap.md](docs/07-roadmap.md). Keputusan baru: catat di [docs/09-decisions.md](docs/09-decisions.md).
 10. Tulis/perbarui test Pest untuk setiap aturan di [docs/04-business-rules.md](docs/04-business-rules.md) yang disentuh.
 11. **Alur Git (pilihan pengguna):** buat branch per task dan Pull Request untuk review pengguna. Jangan push langsung ke `main`, merge PR, atau mengaktifkan auto-merge tanpa instruksi eksplisit pengguna. Selesaikan pemeriksaan yang relevan, push branch, lalu berikan tautan PR dan hasil CI; pengguna melakukan merge. Pilihan terbaru pengguna: setelah merge ke main, workflow SSH otomatis menguji, membangun dan menerapkan website (docs/17); aktivasi awal menunggu konfigurasi secrets dan uji SSH. Detail [docs/16-git-workflow.md](docs/16-git-workflow.md).
+12. **UI klik (pilihan pengguna):** tidak ada teks bergaris bawah sebagai tombol; aksi berbentuk tombol dan area yang menyala saat disorot bisa diklik seluruhnya. Detail di [docs/06-frontend.md](docs/06-frontend.md).
 
 ## Perintah
 

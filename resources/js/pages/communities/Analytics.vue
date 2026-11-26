@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ArrowDownRight, ArrowUpRight, Minus } from '@lucide/vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { ArrowDownRight, ArrowUpRight, ChevronRight, Minus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import RecordLink from '@/components/app/RecordLink.vue';
 import CustomerMembershipTabs from '@/components/app/CustomerMembershipTabs.vue';
 import CommunityAnalyticsCharts from '@/components/app/communities/CommunityAnalyticsCharts.vue';
 import CommunityPlaySummary from '@/components/app/communities/CommunityPlaySummary.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import { usePermission } from '@/composables/usePermission';
 import { Button } from '@/components/ui/button';
+import { isAreaClick } from '@/lib/row-click';
 import { analytics, create } from '@/routes/communities';
 import { index as plays } from '@/routes/communities/plays';
 import type { CommunityAnalytics } from '@/types/community-analytics';
@@ -136,6 +138,11 @@ function statusLabel(row: CommunityAnalytics): string {
 
 function dateLabel(value: string | null): string {
     return value ? date.format(new Date(value + 'T00:00:00Z')) : '—';
+}
+
+/** The whole table row opens the community's play history. */
+function openPlays(event: MouseEvent, communityId: number): void {
+    if (isAreaClick(event)) router.visit(plays(communityId).url);
 }
 </script>
 
@@ -374,21 +381,32 @@ function dateLabel(value: string | null): string {
                 <li
                     v-for="(alert, i) in alerts"
                     :key="alert.id + ':' + i"
-                    class="flex flex-wrap items-start justify-between gap-2 py-2"
+                    class="py-1"
                 >
-                    <div>
-                        <Link
-                            :href="plays(alert.id).url"
-                            class="font-medium underline"
-                            >{{ alert.name }}</Link
-                        >
-                        <p class="text-muted-foreground">{{ alert.message }}</p>
-                    </div>
-                    <span
-                        v-if="alert.priority === 1"
-                        class="rounded-full bg-destructive/10 px-2 py-1 text-xs text-destructive"
-                        >Prioritas</span
+                    <Link
+                        :href="plays(alert.id).url"
+                        class="flex items-center justify-between gap-3 rounded-lg border border-transparent p-2 hover:border-border hover:bg-muted/60"
                     >
+                        <span class="min-w-0">
+                            <span class="block font-medium">{{
+                                alert.name
+                            }}</span>
+                            <span class="block text-muted-foreground">{{
+                                alert.message
+                            }}</span>
+                        </span>
+                        <span class="flex shrink-0 items-center gap-2">
+                            <span
+                                v-if="alert.priority === 1"
+                                class="rounded-full bg-destructive/10 px-2 py-1 text-xs text-destructive"
+                                >Prioritas</span
+                            >
+                            <ChevronRight
+                                class="size-4 text-muted-foreground"
+                                aria-hidden="true"
+                            />
+                        </span>
+                    </Link>
                 </li>
             </ul>
         </section>
@@ -440,18 +458,20 @@ function dateLabel(value: string | null): string {
                 </div>
             </dl>
             <details class="space-y-3">
-                <summary class="cursor-pointer text-sm font-medium">
+                <summary class="disclosure-button text-sm font-medium">
                     Lihat detail hari, jam, dan jadwal pengurus
                 </summary>
                 <CommunityPlaySummary :row="detail" />
-                <Link :href="plays(detail.id).url" class="text-sm underline"
-                    >Buka riwayat main</Link
-                >
+                <Button as-child variant="outline" size="sm">
+                    <Link :href="plays(detail.id).url"
+                        >Buka riwayat main <ChevronRight
+                    /></Link>
+                </Button>
             </details>
         </section>
 
         <details v-if="rows.length" class="rounded-xl border bg-card p-4">
-            <summary class="cursor-pointer font-semibold">
+            <summary class="disclosure-button font-semibold">
                 Lihat tabel semua komunitas
             </summary>
             <div class="mt-3 overflow-x-auto">
@@ -470,13 +490,16 @@ function dateLabel(value: string | null): string {
                         </tr>
                     </thead>
                     <tbody class="divide-y">
-                        <tr v-for="row in rows" :key="row.id">
+                        <tr
+                            v-for="row in rows"
+                            :key="row.id"
+                            class="cursor-pointer hover:bg-muted/60"
+                            @click="openPlays($event, row.id)"
+                        >
                             <th scope="row" class="p-2 font-medium">
-                                <Link
-                                    :href="plays(row.id).url"
-                                    class="underline"
-                                    >{{ row.name }}</Link
-                                >
+                                <RecordLink :href="plays(row.id).url">{{
+                                    row.name
+                                }}</RecordLink>
                             </th>
                             <td class="p-2">{{ row.count }}</td>
                             <td v-if="period !== 'all'" class="p-2">
@@ -528,19 +551,16 @@ function dateLabel(value: string | null): string {
                     Belum ada riwayat main.
                 </p>
                 <ul v-else class="divide-y">
-                    <li
-                        v-for="play in latest"
-                        :key="play.id"
-                        class="flex flex-wrap justify-between gap-2 py-2 text-sm"
-                    >
-                        <div>
-                            <Link
-                                :href="plays(play.community_id).url"
-                                class="font-medium underline"
-                                >{{ names.get(play.community_id) }}</Link
-                            >
-                            <p class="text-muted-foreground">
-                                {{
+                    <li v-for="play in latest" :key="play.id" class="py-1">
+                        <Link
+                            :href="plays(play.community_id).url"
+                            class="flex items-center justify-between gap-3 rounded-lg border border-transparent p-2 text-sm hover:border-border hover:bg-muted/60"
+                        >
+                            <span class="min-w-0">
+                                <span class="block font-medium">{{
+                                    names.get(play.community_id)
+                                }}</span>
+                                <span class="block text-muted-foreground">{{
                                     [
                                         play.booker_name,
                                         play.has_promo
@@ -549,10 +569,15 @@ function dateLabel(value: string | null): string {
                                     ]
                                         .filter(Boolean)
                                         .join(' · ')
-                                }}
-                            </p>
-                        </div>
-                        <span>{{ dateLabel(play.played_on) }}</span>
+                                }}</span>
+                            </span>
+                            <span class="flex shrink-0 items-center gap-2"
+                                >{{ dateLabel(play.played_on) }}
+                                <ChevronRight
+                                    class="size-4 text-muted-foreground"
+                                    aria-hidden="true"
+                            /></span>
+                        </Link>
                     </li>
                 </ul>
             </section>

@@ -131,7 +131,7 @@ function save(): void {
                         "
                         class="rounded-md border p-3 text-sm"
                     >
-                        <summary class="cursor-pointer font-medium">
+                        <summary class="disclosure-button font-medium">
                             Atur iuran dan masa berlaku
                         </summary>
                         <div class="mt-3 grid gap-3">

@@ -26,6 +26,7 @@ Acuan gambar: [denah 3 lapangan](assets/denah-3-lapangan.png) dan [render tampak
 - Ikuti [CLAUDE.md](../CLAUDE.md): Laravel + Inertia + Vue `<script setup lang="ts">` + shadcn-vue + Tailwind 4. Logika di `app/Actions`/`app/Services`, frontend tidak menghitung harga/status sendiri, izin selalu dicek di server, uang integer Rupiah.
 - **Jangan ubah `resources/js/components/ui/`.** Komponen baru di `resources/js/components/app/<modul>/`.
 - Ikon hanya dari `@lucide/vue` (sudah terpasang). **Jangan tambah dependency** tanpa izin pengguna.
+- Tombol dan area klik mengikuti "Aturan yang bisa diklik" di [06-frontend.md](06-frontend.md): tanpa teks bergaris bawah, tombol berbingkai, baris/kartu yang menyala bisa diklik seluruhnya (`rowAction`, `isAreaClick`, `RecordLink`).
 - Warna lewat token tema yang ada (lihat [06-frontend.md](06-frontend.md)); hindari hex langsung kecuali di SVG ilustrasi denah, dan itu pun dikumpulkan di satu file konstanta.
 - "Pemanis" = ikon kecil di judul/KPI/badge dan aksen warna lembut. **Teks dan angka tetap jadi yang paling menonjol**; jangan ikon tanpa label untuk aksi penting.
 - Setiap fase: satu branch + satu PR (aturan 11 CLAUDE.md). Jangan merge sendiri.

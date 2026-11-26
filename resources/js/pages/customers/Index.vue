@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { Pencil, Plus, Trash2 } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import { h, reactive, ref } from 'vue';
@@ -7,6 +7,7 @@ import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import TopPlayers from '@/components/app/customers/TopPlayers.vue';
 import DataTable from '@/components/app/DataTable.vue';
 import MoneyText from '@/components/app/MoneyText.vue';
+import RecordLink from '@/components/app/RecordLink.vue';
 import CustomerMembershipTabs from '@/components/app/CustomerMembershipTabs.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import PaginationBar from '@/components/app/PaginationBar.vue';
@@ -142,11 +143,8 @@ const columns: ColumnDef<Row, unknown>[] = [
         cell: ({ row }) =>
             h('div', { class: 'flex flex-wrap items-center gap-1.5' }, [
                 h(
-                    Link,
-                    {
-                        href: show(row.original.id).url,
-                        class: 'font-bold text-primary hover:underline',
-                    },
+                    RecordLink,
+                    { href: show(row.original.id).url },
                     () => row.original.name,
                 ),
                 row.original.is_member
@@ -215,7 +213,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                       h(
                           Button,
                           {
-                              variant: 'ghost',
+                              variant: 'outline',
                               size: 'icon-sm',
                               'aria-label': 'Ubah',
                               onClick: () => openForm(row.original),
@@ -225,7 +223,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                       h(
                           Button,
                           {
-                              variant: 'ghost',
+                              variant: 'outline',
                               size: 'icon-sm',
                               'aria-label': 'Hapus',
                               disabled: row.original.reservations_count > 0,
@@ -305,6 +303,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                 {{ deleteError }}
             </p>
             <DataTable
+                :row-action="(row) => router.visit(show(row.id).url)"
                 :columns="columns"
                 :data="customers.data"
                 empty-text="Belum ada pelanggan."

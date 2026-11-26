@@ -198,7 +198,7 @@ const paymentLine = (booking: ReservationRow) =>
                             </template>
                             <Button
                                 v-if="canCreate"
-                                variant="ghost"
+                                variant="outline"
                                 size="sm"
                                 class="h-7 w-full text-xs text-success-strong"
                                 :aria-label="`Booking baru ${court.name}, ${day.label}`"
@@ -312,7 +312,7 @@ const paymentLine = (booking: ReservationRow) =>
                         <button
                             v-if="day.blocks"
                             type="button"
-                            class="block w-full rounded border border-dashed bg-muted p-1.5 text-left text-[10px] text-muted-foreground"
+                            class="block w-full rounded border border-dashed bg-muted p-1.5 text-left text-[10px] text-muted-foreground hover:bg-accent"
                             @click="emit('day', day.date)"
                         >
                             {{ day.blocks }} blokir lapangan
@@ -320,7 +320,7 @@ const paymentLine = (booking: ReservationRow) =>
                         <button
                             v-if="day.bookings > 3"
                             type="button"
-                            class="w-full rounded py-1 text-left text-[10px] font-semibold text-primary hover:underline"
+                            class="w-full rounded border bg-background px-1.5 py-1 text-center text-[10px] font-semibold text-primary hover:bg-accent"
                             @click="emit('day', day.date)"
                         >
                             Lihat semua {{ day.bookings }} booking
@@ -328,7 +328,7 @@ const paymentLine = (booking: ReservationRow) =>
                         <button
                             v-if="canCreate"
                             type="button"
-                            class="w-full rounded py-1 text-left text-[10px] font-semibold text-success-strong hover:bg-success-soft"
+                            class="w-full rounded border border-success/40 px-1.5 py-1 text-center text-[10px] font-semibold text-success-strong hover:bg-success-soft"
                             :aria-label="`Booking baru ${day.label}`"
                             @click="emit('create', day.date)"
                         >

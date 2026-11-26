@@ -167,7 +167,7 @@ const columns: ColumnDef<Item, unknown>[] = [
                     ? h(
                           Button,
                           {
-                              variant: 'ghost',
+                              variant: 'outline',
                               size: 'sm',
                               onClick: () => edit(row.original),
                           },
@@ -177,7 +177,7 @@ const columns: ColumnDef<Item, unknown>[] = [
                 h(
                     Button,
                     {
-                        variant: 'ghost',
+                        variant: 'outline',
                         size: 'sm',
                         onClick: () => filter(row.original.id),
                     },
@@ -245,7 +245,7 @@ const columns: ColumnDef<Item, unknown>[] = [
                 <Button
                     v-if="historyItem"
                     size="sm"
-                    variant="ghost"
+                    variant="outline"
                     @click="filter(null)"
                     >Semua barang</Button
                 >

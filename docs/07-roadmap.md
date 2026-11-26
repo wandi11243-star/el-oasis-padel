@@ -144,3 +144,4 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 - [ ] F8-04 Gabungan aktivitas personal dan komunitas.
 
 - [x] **F6-25 pembayaran terlihat jelas di jadwal dan detail reservasi (fase R0 [24](24-revisi-tampilan-plan.md)):** panel pembayaran di atas dialog booking, badge keadaan bayar dan sisa di linimasa/kalender/tabel/daftar (BR-114, ADR-068). Test Pest keadaan bayar; dicek di browser 390 px dan 1366 px pada data demo. Menunggu review PR.
+- [x] **F6-26 semua yang bisa diklik berbentuk tombol dan area klik penuh:** tautan bergaris bawah, teks berwarna, dan tombol tanpa bingkai diganti; baris tabel pelanggan, member, reservasi, jadwal, dan riwayat gaji serta kartu linimasa/pemain bisa diklik di seluruh areanya (ADR-069). 28 halaman dicek di browser 390 px dan 1366 px pada data demo. Menunggu review PR.

@@ -43,6 +43,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { isAreaClick } from '@/lib/row-click';
 import { index, action } from '@/routes/academy';
 import { formatDate, formatRupiah } from '@/lib/format';
 const props = defineProps<Workspace>();
@@ -207,6 +208,15 @@ function showPreferences(
                 : ownStudent.value.video_consent,
     });
 }
+
+function showProfile(studentId: number): void {
+    profile.value =
+        props.students.find((student) => student.id === studentId) ?? null;
+}
+
+function openProfile(event: MouseEvent, studentId: number): void {
+    if (isAreaClick(event)) showProfile(studentId);
+}
 </script>
 
 <template>
@@ -347,7 +357,7 @@ function showPreferences(
                             berikutnya
                         </h2>
                         <Button
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
                             @click="go('schedule')"
                             >Lihat jadwal</Button
@@ -356,7 +366,7 @@ function showPreferences(
                     <button
                         v-for="s in upcoming.slice(0, 6)"
                         :key="s.id"
-                        class="flex w-full items-center justify-between gap-3 border-b py-3 text-left last:border-0"
+                        class="flex w-full items-center justify-between gap-3 border-b px-2 py-3 text-left last:border-0 hover:bg-muted/60"
                         @click="lesson = s"
                     >
                         <div>
@@ -384,11 +394,16 @@ function showPreferences(
                     <h2 class="mb-3 font-bold">
                         {{ staff ? 'Permintaan masuk' : 'Permintaan kamu' }}
                     </h2>
-                    <a
-                        :href="index({ query: { section: 'requests' } }).url"
-                        class="mb-3 inline-block text-sm font-semibold text-primary"
-                        >Lihat semua permintaan & riwayat</a
+                    <Button
+                        as-child
+                        variant="outline"
+                        size="sm"
+                        class="mb-3 h-auto min-h-8 py-1 whitespace-normal"
                     >
+                        <a :href="index({ query: { section: 'requests' } }).url"
+                            >Lihat semua permintaan & riwayat</a
+                        >
+                    </Button>
                     <div
                         v-for="r in requests.slice(0, 8)"
                         :key="r.id"
@@ -563,13 +578,13 @@ function showPreferences(
                         ><Button
                             v-if="can.manage"
                             size="sm"
-                            variant="ghost"
+                            variant="outline"
                             @click="edit('classes', c)"
                             >Ubah nama</Button
                         ><Button
                             v-if="can.manage && c.status === 'active'"
                             size="sm"
-                            variant="ghost"
+                            variant="outline"
                             class="text-destructive"
                             @click="cancelledClass = c.id"
                             >Batalkan kelas</Button
@@ -652,13 +667,13 @@ function showPreferences(
                                     ><Button
                                         v-if="can.manage"
                                         size="sm"
-                                        variant="ghost"
+                                        variant="outline"
                                         @click="edit('students', s)"
                                         >Ubah</Button
                                     ><Button
                                         v-if="can.manage"
                                         size="sm"
-                                        variant="ghost"
+                                        variant="outline"
                                         @click="
                                             operation = {
                                                 mode: 'enroll',
@@ -723,7 +738,7 @@ function showPreferences(
                                 classes.find((c) => c.id === a.class_id)
                                     ?.can_teach
                             "
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
                             @click="assess(a)"
                             >Ubah evaluasi</Button
@@ -756,21 +771,19 @@ function showPreferences(
                         <tr
                             v-for="(p, i) in leaderboard"
                             :key="p.id"
-                            class="border-b last:border-0"
+                            class="cursor-pointer border-b last:border-0 hover:bg-muted/60"
+                            @click="openProfile($event, p.id)"
                         >
                             <td class="p-4">{{ i + 1 }}</td>
                             <td class="p-4">
-                                <button
-                                    class="font-semibold hover:text-primary"
-                                    @click="
-                                        profile =
-                                            students.find(
-                                                (s) => s.id === p.id,
-                                            ) ?? null
-                                    "
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    class="h-auto min-h-8 py-1 font-semibold whitespace-normal"
+                                    @click="showProfile(p.id)"
                                 >
                                     {{ p.name }}
-                                </button>
+                                </Button>
                                 <p class="text-xs text-muted-foreground">
                                     {{
                                         programs.find(
@@ -817,7 +830,7 @@ function showPreferences(
                     <Button
                         v-if="can.manage"
                         size="sm"
-                        variant="ghost"
+                        variant="outline"
                         @click="operation = { mode: 'match', match: m }"
                         >Ubah skor</Button
                     >
@@ -871,7 +884,7 @@ function showPreferences(
                         ><Button
                             v-if="event.can_manage"
                             size="sm"
-                            variant="ghost"
+                            variant="outline"
                             @click="editEvent(event)"
                             >Ubah event</Button
                         ><Button
@@ -1013,7 +1026,7 @@ function showPreferences(
                         >
                     </div>
                     <details class="rounded-lg border p-3">
-                        <summary class="cursor-pointer text-sm font-bold">
+                        <summary class="disclosure-button text-sm font-bold">
                             Peserta terdaftar
                         </summary>
                         <div class="mt-3 grid gap-2">
@@ -1029,7 +1042,7 @@ function showPreferences(
                                         t.status === 'registration'
                                     "
                                     size="sm"
-                                    variant="ghost"
+                                    variant="outline"
                                     :disabled="command.processing"
                                     @click="
                                         run('join-tournament', {
@@ -1079,7 +1092,7 @@ function showPreferences(
                         open
                         class="rounded-lg border p-3"
                     >
-                        <summary class="cursor-pointer text-sm font-bold">
+                        <summary class="disclosure-button text-sm font-bold">
                             Jadwal & skor
                         </summary>
                         <div class="mt-3 grid gap-2">
@@ -1120,7 +1133,7 @@ function showPreferences(
                         v-if="t.standings.length"
                         class="rounded-lg border p-3"
                     >
-                        <summary class="cursor-pointer text-sm font-bold">
+                        <summary class="disclosure-button text-sm font-bold">
                             Klasemen
                         </summary>
                         <div class="overflow-x-auto">
@@ -1248,7 +1261,7 @@ function showPreferences(
                                         <Button
                                             v-if="can.manage"
                                             size="sm"
-                                            variant="ghost"
+                                            variant="outline"
                                             @click="
                                                 operation = {
                                                     mode: 'enrollment',
@@ -1362,7 +1375,9 @@ function showPreferences(
                     <p class="text-sm font-medium">{{ p.audience }}</p>
                     <p class="text-sm text-muted-foreground">{{ p.focus }}</p>
                     <details v-if="staff">
-                        <summary class="cursor-pointer text-sm font-semibold">
+                        <summary
+                            class="disclosure-button text-sm font-semibold"
+                        >
                             Kurikulum {{ p.curriculum.length }} minggu
                         </summary>
                         <div class="mt-3 grid gap-3">

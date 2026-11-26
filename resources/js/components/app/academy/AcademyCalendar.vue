@@ -97,7 +97,7 @@ function position(entry: CalendarEntry): Record<string, string> {
                     ] as const"
                     :key="view[0]"
                     size="sm"
-                    :variant="calendar.view === view[0] ? 'default' : 'ghost'"
+                    :variant="calendar.view === view[0] ? 'default' : 'outline'"
                     :aria-pressed="calendar.view === view[0]"
                     @click="navigate(view[0])"
                     >{{ view[1] }}</Button
@@ -188,7 +188,7 @@ function position(entry: CalendarEntry): Record<string, string> {
                             ></button
                         ><button
                             v-if="day.entries.length > 3"
-                            class="py-1 text-left text-xs font-semibold text-primary"
+                            class="rounded-md border bg-background px-2 py-1 text-center text-xs font-semibold text-primary hover:bg-accent"
                             @click="navigate('daily', day.date)"
                         >
                             +{{ day.entries.length - 3 }} kegiatan lainnya

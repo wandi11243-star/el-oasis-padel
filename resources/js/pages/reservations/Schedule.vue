@@ -300,7 +300,7 @@ function onPaid(id: number): void {
                 </Button>
                 <Button
                     v-if="date !== today"
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     :disabled="loading"
                     @click="goTo(today)"

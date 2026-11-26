@@ -186,7 +186,7 @@ function runConfirm(): void {
                     </Button>
                     <Button
                         size="sm"
-                        variant="ghost"
+                        variant="outline"
                         @click="openEditor(role, true)"
                     >
                         <Copy /> Duplikat
@@ -194,7 +194,7 @@ function runConfirm(): void {
                     <Button
                         v-if="role.is_system && !role.is_owner"
                         size="sm"
-                        variant="ghost"
+                        variant="outline"
                         @click="confirm = { type: 'reset', role }"
                     >
                         <RotateCcw /> Default
@@ -202,7 +202,7 @@ function runConfirm(): void {
                     <Button
                         v-if="!role.is_system"
                         size="sm"
-                        variant="ghost"
+                        variant="outline"
                         class="text-destructive"
                         :disabled="role.users_count > 0"
                         :title="

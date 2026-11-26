@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { LinkComponentBaseProps, Method } from '@inertiajs/core';
 import { Link } from '@inertiajs/vue3';
+import { buttonVariants } from '@/components/ui/button';
 
 type Props = {
     href: LinkComponentBaseProps['href'];
@@ -18,7 +19,7 @@ defineProps<Props>();
         :tabindex="tabindex"
         :method="method"
         :as="as"
-        class="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
+        :class="buttonVariants({ variant: 'outline', size: 'sm' })"
     >
         <slot />
     </Link>

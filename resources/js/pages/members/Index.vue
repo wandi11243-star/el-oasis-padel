@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, h, ref } from 'vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
 import DataTable from '@/components/app/DataTable.vue';
 import MoneyInput from '@/components/app/MoneyInput.vue';
+import RecordLink from '@/components/app/RecordLink.vue';
 import CustomerMembershipTabs from '@/components/app/CustomerMembershipTabs.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import InputError from '@/components/InputError.vue';
@@ -143,17 +144,18 @@ function runConfirm(): void {
         router.post(renew(confirm.value.row.id).url, {}, options);
     else router.delete(destroy(confirm.value.row.id).url, options);
 }
+const openCustomer = hasPermission('customer.view')
+    ? (row: Row) => router.visit(showCustomer(row.customer_id).url)
+    : undefined;
+
 const columns: ColumnDef<Row, unknown>[] = [
     {
         header: 'Nama',
         cell: ({ row }) =>
             hasPermission('customer.view')
                 ? h(
-                      Link,
-                      {
-                          href: showCustomer(row.original.customer_id).url,
-                          class: 'font-bold text-primary hover:underline',
-                      },
+                      RecordLink,
+                      { href: showCustomer(row.original.customer_id).url },
                       () => row.original.name,
                   )
                 : row.original.name,
@@ -226,7 +228,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                 h(
                     Button,
                     {
-                        variant: 'ghost',
+                        variant: 'outline',
                         size: 'sm',
                         onClick: () => (history.value = row.original),
                     },
@@ -236,7 +238,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                     ? h(
                           Button,
                           {
-                              variant: 'ghost',
+                              variant: 'outline',
                               size: 'sm',
                               onClick: () =>
                                   (confirm.value = {
@@ -251,7 +253,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                     ? h(
                           Button,
                           {
-                              variant: 'ghost',
+                              variant: 'outline',
                               size: 'sm',
                               onClick: () => openForm(row.original),
                           },
@@ -262,7 +264,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                     ? h(
                           Button,
                           {
-                              variant: 'ghost',
+                              variant: 'outline',
                               size: 'sm',
                               class: 'text-destructive',
                               onClick: () =>
@@ -294,7 +296,7 @@ const columns: ColumnDef<Row, unknown>[] = [
             > </PageHeader
         ><CustomerMembershipTabs active="members" />
         <details class="rounded-xl border bg-card p-4 text-sm">
-            <summary class="cursor-pointer font-semibold">
+            <summary class="disclosure-button font-semibold">
                 Cara kerja iuran personal
             </summary>
             <ul class="mt-3 list-disc space-y-2 pl-5 text-muted-foreground">
@@ -340,6 +342,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                 {{ error }}
             </p>
             <DataTable
+                :row-action="openCustomer"
                 :columns="columns"
                 :data="rows"
                 empty-text="Belum ada member terdaftar."

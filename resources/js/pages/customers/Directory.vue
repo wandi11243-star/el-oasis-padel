@@ -152,20 +152,30 @@ function search(kind = props.filters.kind): void {
             </ul>
             <PaginationBar :paginator="entries" />
             <details class="text-sm text-muted-foreground">
-                <summary class="cursor-pointer">Pengelolaan lanjutan</summary>
-                <div class="mt-2 flex flex-wrap gap-4">
-                    <Link
+                <summary class="disclosure-button">
+                    Pengelolaan lanjutan
+                </summary>
+                <div class="mt-2 flex flex-wrap gap-2">
+                    <Button
                         v-if="can('customer.view')"
-                        :href="customers().url"
-                        class="underline"
-                        >Data pelanggan personal</Link
+                        as-child
+                        variant="outline"
+                        size="sm"
                     >
-                    <Link
+                        <Link :href="customers().url"
+                            >Data pelanggan personal</Link
+                        >
+                    </Button>
+                    <Button
                         v-if="can('community.view')"
-                        :href="communities().url"
-                        class="underline"
-                        >Pengaturan komunitas</Link
+                        as-child
+                        variant="outline"
+                        size="sm"
                     >
+                        <Link :href="communities().url"
+                            >Pengaturan komunitas</Link
+                        >
+                    </Button>
                 </div>
             </details>
         </section>

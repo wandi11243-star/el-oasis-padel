@@ -179,7 +179,7 @@ const selectClass =
                 <div v-if="canManage" class="absolute top-3 right-3 flex gap-1">
                     <Button
                         size="icon-sm"
-                        variant="ghost"
+                        variant="outline"
                         aria-label="Ubah"
                         @click="openForm(c)"
                     >
@@ -187,7 +187,7 @@ const selectClass =
                     </Button>
                     <Button
                         size="icon-sm"
-                        variant="ghost"
+                        variant="outline"
                         aria-label="Hapus"
                         @click="deleting = c"
                     >

@@ -206,7 +206,7 @@ const topTime = computed(() =>
             v-if="!singleCommunity"
             class="min-w-0 rounded-xl border bg-card p-4 shadow-sm sm:p-5 lg:col-span-2"
         >
-            <summary class="cursor-pointer font-semibold">
+            <summary class="disclosure-button font-semibold">
                 Lihat grafik lima komunitas teratas
             </summary>
             <p class="mb-3 text-sm text-muted-foreground">

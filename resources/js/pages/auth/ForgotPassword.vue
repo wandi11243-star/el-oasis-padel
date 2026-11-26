@@ -58,9 +58,8 @@ defineProps<{
             </div>
         </Form>
 
-        <div class="space-x-1 text-center text-sm text-muted-foreground">
-            <span>Atau, kembali ke</span>
-            <TextLink :href="login()">halaman masuk</TextLink>
+        <div class="flex justify-center">
+            <TextLink :href="login()">Kembali ke halaman masuk</TextLink>
         </div>
     </div>
 </template>

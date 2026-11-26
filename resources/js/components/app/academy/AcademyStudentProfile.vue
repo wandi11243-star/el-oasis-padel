@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ExternalLink } from '@lucide/vue';
 import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/format';
@@ -151,14 +152,20 @@ const enrollments = computed(() =>
                 <p v-if="a.notes" class="text-sm text-muted-foreground">
                     {{ a.notes }}
                 </p>
-                <a
+                <Button
                     v-if="a.video_url && student.video_consent"
-                    :href="a.video_url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="text-sm text-primary underline"
-                    >Lihat video latihan</a
+                    as-child
+                    variant="outline"
+                    size="sm"
+                    class="w-fit"
                 >
+                    <a
+                        :href="a.video_url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        ><ExternalLink /> Lihat video latihan</a
+                    >
+                </Button>
                 <div v-if="a.stage === 'final'" class="grid gap-2">
                     <p
                         class="text-sm"
