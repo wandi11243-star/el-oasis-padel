@@ -32,6 +32,7 @@ Centang `[x]` saat task selesai (kode + test + dokumen diperbarui). Setiap task 
 - [x] **F1-11** Kelola User (M12).
 - [x] **F1-11b** Halaman Peran & Izin: buat/duplikat/edit/hapus peran custom, checklist permission per modul, reset peran sistem (M12b, ADR-014).
 - [x] **F1-12** Activity log untuk semua mutasi Fase 1.
+  - [x] [Revisi T10](26-revisi-tampilan-lanjutan-plan.md#t10--admin): kartu user dan kelompok izin, bagian pengaturan berikon, serta log aktivitas berbahasa Indonesia per hari.
 
 ## Fase 2 — Modul Lengkap
 

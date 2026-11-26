@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Copy, Lock, Pencil, Plus, RotateCcw, Trash2 } from '@lucide/vue';
+import {
+    ClipboardList,
+    Copy,
+    Lock,
+    Pencil,
+    Plus,
+    RotateCcw,
+    ShieldCheck,
+    Trash2,
+    Users,
+} from '@lucide/vue';
 import { computed, ref } from 'vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
@@ -40,6 +50,25 @@ defineOptions({
     layout: { breadcrumbs: [{ title: 'Peran & Izin', href: index() }] },
 });
 
+const groupCounts = computed(() =>
+    Object.fromEntries(
+        props.roles.map((role) => {
+            const permissions = new Set(role.permissions);
+            return [
+                role.id,
+                props.groups
+                    .map((group) => ({
+                        key: group.key,
+                        label: group.label,
+                        count: group.permissions.filter((permission) =>
+                            permissions.has(permission.name),
+                        ).length,
+                    }))
+                    .filter((group) => group.count > 0),
+            ];
+        }),
+    ),
+);
 const totalPermissions = computed(() =>
     props.groups.reduce((s, g) => s + g.permissions.length, 0),
 );
@@ -168,14 +197,31 @@ function runConfirm(): void {
                     />
                 </div>
                 <div class="flex gap-4 text-sm">
-                    <span
-                        ><b>{{ role.users_count }}</b> user</span
+                    <span class="inline-flex items-center gap-1"
+                        ><Users class="size-4 text-info" /><b>{{
+                            role.users_count
+                        }}</b>
+                        user</span
                     >
-                    <span
-                        ><b>{{ role.permissions.length }}</b> /
-                        {{ totalPermissions }} izin</span
+                    <span class="inline-flex items-center gap-1"
+                        ><ShieldCheck class="size-4 text-info" /><b>{{
+                            role.permissions.length
+                        }}</b>
+                        / {{ totalPermissions }} izin</span
                     >
                 </div>
+                <ul
+                    v-if="groupCounts[role.id]?.length"
+                    class="flex flex-wrap gap-1.5"
+                >
+                    <li
+                        v-for="group in groupCounts[role.id]"
+                        :key="group.key"
+                        class="rounded-full bg-muted px-2 py-1 text-xs"
+                    >
+                        {{ group.label }} · {{ group.count }}
+                    </li>
+                </ul>
                 <div class="mt-auto flex flex-wrap gap-1.5">
                     <Button
                         size="sm"
@@ -270,7 +316,10 @@ function runConfirm(): void {
                                     :disabled="readOnly"
                                     @change="toggleGroup(g)"
                                 />
-                                {{ g.label }}
+                                <ClipboardList
+                                    class="size-4 text-info"
+                                    aria-hidden="true"
+                                />{{ g.label }}
                             </label>
                             <div class="grid gap-1.5 pl-6 sm:grid-cols-2">
                                 <label

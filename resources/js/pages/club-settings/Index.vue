@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import {
+    CalendarDays,
+    CircleDollarSign,
+    Clock,
+    MapPin,
+    Tags,
+    TrendingUp,
+} from '@lucide/vue';
+import { computed, ref } from 'vue';
+import ViewToggle from '@/components/app/ViewToggle.vue';
+import SectionHeading from '@/components/app/SectionHeading.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import CategoriesTab from '@/components/app/club-settings/CategoriesTab.vue';
 import CourtsTab from '@/components/app/club-settings/CourtsTab.vue';
@@ -15,7 +25,6 @@ import type {
     HolidayRow,
     PriceSlotRow,
 } from '@/components/app/club-settings/types';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { show } from '@/routes/club-settings';
 import type { CourtBlockRow } from '@/types/court-block';
 
@@ -44,15 +53,37 @@ const tabs = computed(() =>
         {
             value: 'operational',
             label: 'Operasional',
+            icon: Clock,
             show: props.can.operational,
         },
-        { value: 'courts', label: 'Lapangan', show: props.can.operational },
-        { value: 'tariffs', label: 'Tarif', show: props.can.operational },
-        { value: 'holidays', label: 'Hari Libur', show: props.can.operational },
-        { value: 'categories', label: 'Kategori', show: props.can.operational },
+        {
+            value: 'courts',
+            label: 'Lapangan',
+            icon: MapPin,
+            show: props.can.operational,
+        },
+        {
+            value: 'tariffs',
+            label: 'Tarif',
+            icon: CircleDollarSign,
+            show: props.can.operational,
+        },
+        {
+            value: 'holidays',
+            label: 'Hari Libur',
+            icon: CalendarDays,
+            show: props.can.operational,
+        },
+        {
+            value: 'categories',
+            label: 'Kategori',
+            icon: Tags,
+            show: props.can.operational,
+        },
         {
             value: 'investment',
             label: 'Investasi & Target',
+            icon: TrendingUp,
             show: props.can.investment,
         },
     ].filter((t) => t.show),
@@ -68,6 +99,11 @@ const initialTab = (() => {
         ? (fromUrl as string)
         : (tabs.value[0]?.value ?? 'operational');
 })();
+const tab = ref(initialTab);
+const current = computed(
+    () =>
+        tabs.value.find((entry) => entry.value === tab.value) ?? tabs.value[0],
+);
 </script>
 
 <template>
@@ -79,38 +115,35 @@ const initialTab = (() => {
             description="Tarif, lapangan, jam operasional, investasi & target"
         />
 
-        <Tabs :default-value="initialTab" class="gap-4">
-            <TabsList class="h-auto flex-wrap justify-start">
-                <TabsTrigger v-for="t in tabs" :key="t.value" :value="t.value">
-                    {{ t.label }}
-                </TabsTrigger>
-            </TabsList>
+        <ViewToggle v-model="tab" :options="tabs" label="Bagian pengaturan" />
+        <div v-if="current" class="space-y-4">
+            <SectionHeading :title="current.label" :icon="current.icon" />
 
-            <TabsContent v-if="can.operational" value="operational">
+            <div v-if="current.value === 'operational'">
                 <OperationalTab
                     :settings="settings"
                     :can-revenue-recognition="can.revenueRecognition"
                 />
-            </TabsContent>
-            <TabsContent v-if="can.operational" value="courts">
+            </div>
+            <div v-if="current.value === 'courts'">
                 <CourtsTab :courts="courts" :blocks="courtBlocks" />
-            </TabsContent>
-            <TabsContent v-if="can.operational" value="tariffs">
+            </div>
+            <div v-if="current.value === 'tariffs'">
                 <PriceSlotsTab
                     :slots="priceSlots"
                     :open-hour="settings.open_hour"
                     :close-hour="settings.close_hour"
                 />
-            </TabsContent>
-            <TabsContent v-if="can.operational" value="holidays">
+            </div>
+            <div v-if="current.value === 'holidays'">
                 <HolidaysTab :holidays="holidays" />
-            </TabsContent>
-            <TabsContent v-if="can.operational" value="categories">
+            </div>
+            <div v-if="current.value === 'categories'">
                 <CategoriesTab :categories="categories" />
-            </TabsContent>
-            <TabsContent v-if="can.investment" value="investment">
+            </div>
+            <div v-if="current.value === 'investment'">
                 <InvestmentTab :settings="settings" />
-            </TabsContent>
-        </Tabs>
+            </div>
+        </div>
     </div>
 </template>

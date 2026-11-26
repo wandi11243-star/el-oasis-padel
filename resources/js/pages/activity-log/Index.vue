@@ -1,26 +1,33 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
-import type { ColumnDef } from '@tanstack/vue-table';
-import { h, reactive } from 'vue';
-import DataTable from '@/components/app/DataTable.vue';
+import {
+    Ban,
+    CalendarDays,
+    CircleCheck,
+    CircleDot,
+    Pencil,
+    Trash2,
+} from '@lucide/vue';
+import { computed, reactive } from 'vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import PaginationBar from '@/components/app/PaginationBar.vue';
 import StatusBadge from '@/components/app/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatDateTime } from '@/lib/format';
+import { formatDate, formatDateTime } from '@/lib/format';
 import { index } from '@/routes/activity-log';
 import type { BadgeColor, Paginated } from '@/types';
 
 type ActivityRow = {
     id: number;
     created_at: string | null;
-    log_name: string | null;
+    day: string | null;
+    module_label: string;
+    event_display: { label: string; color: BadgeColor };
     event: string | null;
     description: string;
     causer: { id: number; name: string } | null;
-    subject_type: string | null;
-    subject_id: number | null;
+    subject_label: string | null;
     changes: {
         attributes?: Record<string, unknown>;
         old?: Record<string, unknown>;
@@ -32,6 +39,7 @@ const props = defineProps<{
     filters: { user?: number; log?: string; from?: string; to?: string };
     users: { id: number; name: string }[];
     logNames: string[];
+    logLabels: Record<string, string>;
 }>();
 
 defineOptions({
@@ -59,89 +67,40 @@ function resetFilters(): void {
     applyFilters();
 }
 
-const eventColor: Record<string, BadgeColor> = {
-    created: 'success',
-    updated: 'info',
-    deleted: 'danger',
-    login: 'muted',
-    logout: 'muted',
-};
-
-const eventLabel: Record<string, string> = {
-    created: 'Dibuat',
-    updated: 'Diubah',
-    deleted: 'Dihapus',
-    login: 'Masuk',
-    logout: 'Keluar',
-};
-
-function describeChanges(row: ActivityRow): string {
-    const attrs = row.changes?.attributes;
-
-    if (!attrs) {
-        return '';
+const dayGroups = computed(() => {
+    const groups = new Map<string | null, ActivityRow[]>();
+    for (const row of props.activities.data) {
+        const day = groups.get(row.day) ?? [];
+        day.push(row);
+        groups.set(row.day, day);
     }
+    return [...groups];
+});
+const icons = {
+    success: CircleCheck,
+    info: Pencil,
+    danger: Trash2,
+    warning: Ban,
+    muted: CircleDot,
+};
 
-    return Object.entries(attrs)
-        .map(([key, value]) => {
-            const old = row.changes.old?.[key];
-
-            return old !== undefined
-                ? `${key}: ${String(old)} → ${String(value)}`
-                : `${key}: ${String(value)}`;
-        })
-        .join(' · ');
+function changes(row: ActivityRow) {
+    const after = row.changes.attributes ?? {};
+    const before = row.changes.old ?? {};
+    return [...new Set([...Object.keys(after), ...Object.keys(before)])].map(
+        (field) => ({
+            field,
+            before: before[field],
+            after: after[field],
+        }),
+    );
 }
 
-const columns: ColumnDef<ActivityRow, unknown>[] = [
-    {
-        header: 'Waktu',
-        cell: ({ row }) =>
-            h(
-                'span',
-                { class: 'whitespace-nowrap' },
-                formatDateTime(row.original.created_at),
-            ),
-    },
-    {
-        header: 'User',
-        cell: ({ row }) => row.original.causer?.name ?? 'Sistem',
-    },
-    {
-        header: 'Jenis',
-        cell: ({ row }) =>
-            row.original.event
-                ? h(StatusBadge, {
-                      label:
-                          eventLabel[row.original.event] ?? row.original.event,
-                      color: eventColor[row.original.event] ?? 'muted',
-                  })
-                : '-',
-    },
-    {
-        header: 'Aktivitas',
-        cell: ({ row }) =>
-            h('div', [
-                h('div', { class: 'font-medium' }, row.original.description),
-                row.original.subject_type
-                    ? h(
-                          'div',
-                          { class: 'text-xs text-muted-foreground' },
-                          `${row.original.subject_type} #${row.original.subject_id}`,
-                      )
-                    : null,
-            ]),
-    },
-    {
-        header: 'Detail',
-        cell: ({ row }) =>
-            h(
-                'span',
-                { class: 'text-xs text-muted-foreground' },
-                describeChanges(row.original),
-            ),
-    },
-];
+function displayValue(value: unknown): string {
+    if (value === undefined || value === null || value === '') return '—';
+    if (typeof value === 'boolean') return value ? 'Ya' : 'Tidak';
+    return typeof value === 'object' ? JSON.stringify(value) : String(value);
+}
 </script>
 
 <template>
@@ -186,7 +145,7 @@ const columns: ColumnDef<ActivityRow, unknown>[] = [
                     >
                         <option value="">Semua</option>
                         <option v-for="l in logNames" :key="l" :value="l">
-                            {{ l }}
+                            {{ logLabels[l] ?? l }}
                         </option>
                     </select>
                 </label>
@@ -208,11 +167,102 @@ const columns: ColumnDef<ActivityRow, unknown>[] = [
                 </Button>
             </form>
 
-            <DataTable
-                :columns="columns"
-                :data="activities.data"
-                empty-text="Belum ada aktivitas."
-            />
+            <p
+                v-if="!activities.data.length"
+                class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground"
+            >
+                Belum ada aktivitas.
+            </p>
+            <div v-else class="space-y-5">
+                <section
+                    v-for="[date, day] in dayGroups"
+                    :key="date ?? 'unknown'"
+                    class="space-y-2"
+                >
+                    <h2 class="flex items-center gap-2 text-sm font-semibold">
+                        <CalendarDays class="size-4 text-info" />{{
+                            date ? formatDate(date) : 'Tanggal tidak tercatat'
+                        }}
+                    </h2>
+                    <ul class="divide-y rounded-lg border">
+                        <li
+                            v-for="row in day"
+                            :key="row.id"
+                            class="flex items-start gap-3 p-3"
+                        >
+                            <span
+                                class="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
+                                ><component
+                                    :is="icons[row.event_display.color]"
+                                    class="size-4"
+                                    aria-hidden="true"
+                            /></span>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <p
+                                        class="text-sm font-semibold break-words"
+                                    >
+                                        {{
+                                            row.subject_label ??
+                                            row.module_label
+                                        }}
+                                    </p>
+                                    <StatusBadge v-bind="row.event_display" />
+                                </div>
+                                <p
+                                    v-if="row.description !== row.event"
+                                    class="mt-1 text-sm break-words"
+                                >
+                                    {{ row.description }}
+                                </p>
+                                <p
+                                    class="mt-1 text-xs break-words text-muted-foreground"
+                                >
+                                    {{ row.causer?.name ?? 'Sistem' }} ·
+                                    {{ formatDateTime(row.created_at) }}
+                                </p>
+                                <details
+                                    v-if="changes(row).length"
+                                    class="mt-2"
+                                >
+                                    <summary
+                                        class="w-fit cursor-pointer text-sm font-medium text-info"
+                                    >
+                                        Rincian perubahan
+                                    </summary>
+                                    <dl
+                                        class="mt-2 space-y-1 rounded-lg bg-muted/60 p-2 text-sm"
+                                    >
+                                        <div
+                                            v-for="change in changes(row)"
+                                            :key="change.field"
+                                            class="grid gap-x-3 sm:grid-cols-[minmax(0,1fr)_2fr]"
+                                        >
+                                            <dt
+                                                class="break-words text-muted-foreground"
+                                            >
+                                                {{
+                                                    change.field.replaceAll(
+                                                        '_',
+                                                        ' ',
+                                                    )
+                                                }}
+                                            </dt>
+                                            <dd class="break-words">
+                                                {{
+                                                    displayValue(change.before)
+                                                }}
+                                                →
+                                                {{ displayValue(change.after) }}
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                </details>
+                            </div>
+                        </li>
+                    </ul>
+                </section>
+            </div>
             <PaginationBar :paginator="activities" />
         </div>
     </div>

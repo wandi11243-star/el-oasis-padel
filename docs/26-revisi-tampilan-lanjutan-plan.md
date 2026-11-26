@@ -140,6 +140,8 @@ Halaman yang belum tersentuh R1.
 
 ## T10 — Admin
 
+Status: selesai, siap review.
+
 - **Kelola User**: inisial, peran sebagai badge berwarna per peran, status, login terakhir relatif ("2 jam lalu"); HP kartu.
 - **Peran**: kartu per peran (jumlah user, jumlah izin per kelompok), editor izin dikelompokkan dengan judul berikon.
 - **Pengaturan**: tab jadi `ViewToggle` berikon (Operasional, Lapangan, Tarif, Hari Libur, Kategori, Investasi & Target); tiap bagian memakai `SectionHeading`; tombol Simpan menempel di bawah saat ada perubahan.

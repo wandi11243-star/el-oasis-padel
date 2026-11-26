@@ -162,8 +162,11 @@ const selectClass =
             </p>
         </SettingsCard>
 
-        <div class="flex justify-end">
-            <Button type="submit" :disabled="form.processing">
+        <div
+            class="flex justify-end rounded-lg bg-card p-3"
+            :class="form.isDirty && 'sticky bottom-2 z-10 border shadow-md'"
+        >
+            <Button type="submit" :disabled="form.processing || !form.isDirty">
                 Simpan pengaturan
             </Button>
         </div>

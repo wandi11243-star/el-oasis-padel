@@ -157,11 +157,17 @@ const selectClass =
                 <li v-for="msg in slotErrors" :key="msg">{{ msg }}</li>
             </ul>
 
-            <div class="mt-4 flex flex-wrap justify-between gap-2">
+            <div
+                class="mt-4 flex flex-wrap justify-between gap-2 rounded-lg bg-card p-3"
+                :class="form.isDirty && 'sticky bottom-2 z-10 border shadow-md'"
+            >
                 <Button type="button" variant="outline" @click="addSlot">
                     <Plus /> Tambah slot
                 </Button>
-                <Button type="submit" :disabled="form.processing">
+                <Button
+                    type="submit"
+                    :disabled="form.processing || !form.isDirty"
+                >
                     Simpan tarif
                 </Button>
             </div>

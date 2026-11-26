@@ -152,7 +152,7 @@ F3-03: halaman `/reports` (`report.view`) menyediakan rentang tanggal dan riwaya
 
 ## M11 — Pengaturan
 
-Tab (shadcn Tabs) di `pages/Settings/Club.vue`:
+Pilihan bagian berikon di `pages/club-settings/Index.vue`. Kontrol simpan form Operasional, Tarif, dan Investasi menempel saat ada perubahan.
 
 1. **Operasional** — jam buka, jam tutup, harga raket, iuran member default, **mode pengakuan omset reservasi** (RadioGroup: "Penuh saat tanggal main" / "Sebesar yang sudah dibayar"; butuh `settings.revenue-recognition`; konfirmasi AlertDialog lalu jalankan resync BR-31a).
 2. **Lapangan** — CRUD courts (nama, tipe, aktif, urutan) + blokir lapangan (court_blocks).
@@ -167,19 +167,19 @@ Blokir lapangan: `club-settings.court-blocks.store` (POST `/club-settings/court-
 
 ## M12 — Kelola User
 
-`users.index|store|update`, `users.toggle-active`. Kolom: nama, email, HP, peran, status, login terakhir. Form: nama, email, HP, peran (Select dari semua peran, termasuk peran custom), password awal (atau kirim link reset). Tidak bisa menonaktifkan diri sendiri / owner terakhir.
+`users.index|store|update`, `users.toggle-active`. Tabel desktop dan kartu ponsel menampilkan inisial, nama, email, HP, badge peran, status, dan waktu login terakhir. Form: nama, email, HP, peran (Select dari semua peran, termasuk peran custom), password awal (atau kirim link reset). Tidak bisa menonaktifkan diri sendiri / owner terakhir.
 
 ## M12b — Peran & Izin
 
 `roles.index|store|update|destroy`, `roles.reset` (POST, kembalikan peran sistem ke default). Butuh `role.manage`. Lihat ADR-014 & §02.
 
-- **Daftar:** nama peran, deskripsi, badge "Sistem", jumlah user, jumlah permission, aksi (Edit, Duplikat, Hapus — hapus disabled untuk peran sistem / peran yang masih dipakai).
+- **Daftar:** nama peran, deskripsi, badge "Sistem", jumlah user, jumlah permission per kelompok, aksi (Edit, Duplikat, Hapus — hapus disabled untuk peran sistem / peran yang masih dipakai).
 - **Form:** nama tampil, slug (otomatis, terkunci untuk peran sistem), deskripsi, "Duplikat dari" (opsional), lalu **checklist permission dikelompokkan per modul** (Card per grup: Dashboard, Reservasi, Pelanggan, Coach, Event, Partnership, Member, Keuangan, Karyawan, Laporan, Pengaturan, Sistem) dengan checkbox "pilih semua" per grup. Peran `owner` tampil read-only.
 - Perubahan permission langsung berlaku (reset cache permission) dan dicatat di activity log.
 
 ## M13 — Log Aktivitas
 
-`activity-log.index` — filter user, modul, tanggal. Kolom: Waktu, User, Peran, Aktivitas, Detail (perubahan atribut). Dicatat: login/logout, semua create/update/delete/cancel/post-finance/renew/payroll, ubah pengaturan, export.
+`activity-log.index` — filter user, modul, tanggal. Aktivitas dikelompokkan per hari dengan label Indonesia, nama objek bila tersedia, serta rincian perubahan yang bisa dibuka. Dicatat: login/logout, semua create/update/delete/cancel/post-finance/renew/payroll, ubah pengaturan, export.
 
 ## M14 — Import data prototype (CLI, Fase 3)
 

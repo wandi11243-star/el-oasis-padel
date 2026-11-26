@@ -20,9 +20,10 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import AvatarInitials from '@/components/app/AvatarInitials.vue';
+import type { BadgeColor, Paginated } from '@/types';
 import { formatDateTime } from '@/lib/format';
 import { index, store, toggleActive, update } from '@/routes/users';
-import type { Paginated } from '@/types';
 
 type Row = {
     id: number;
@@ -101,24 +102,55 @@ function toggle(row: Row): void {
     );
 }
 
+const roleColors: Record<string, BadgeColor> = {
+    owner: 'warning',
+    manager: 'info',
+    cashier: 'success',
+    investor: 'muted',
+    coach: 'danger',
+    student: 'info',
+};
+function roleColor(role: string | null): BadgeColor {
+    return role ? (roleColors[role] ?? 'info') : 'muted';
+}
+
+const relativeTime = new Intl.RelativeTimeFormat('id-ID', { numeric: 'auto' });
+function lastLogin(value: string | null): string {
+    if (!value) return 'Belum pernah masuk';
+    const minutes = Math.max(
+        0,
+        Math.floor((Date.now() - Date.parse(value)) / 60000),
+    );
+    if (minutes < 1) return 'Baru saja';
+    if (minutes < 60) return relativeTime.format(-minutes, 'minute');
+    if (minutes < 1440)
+        return relativeTime.format(-Math.floor(minutes / 60), 'hour');
+    if (minutes < 10080)
+        return relativeTime.format(-Math.floor(minutes / 1440), 'day');
+    return formatDateTime(value);
+}
+
 const columns: ColumnDef<Row, unknown>[] = [
     {
         header: 'Nama',
         cell: ({ row }) =>
-            h('div', [
-                h('b', row.original.name),
-                row.original.is_self
-                    ? h(
-                          'span',
-                          { class: 'ml-2 text-xs text-muted-foreground' },
-                          '(Anda)',
-                      )
-                    : null,
-                h(
-                    'div',
-                    { class: 'text-xs text-muted-foreground' },
-                    row.original.email,
-                ),
+            h('div', { class: 'flex items-center gap-3' }, [
+                h(AvatarInitials, { name: row.original.name }),
+                h('div', [
+                    h('b', row.original.name),
+                    row.original.is_self
+                        ? h(
+                              'span',
+                              { class: 'ml-2 text-xs text-muted-foreground' },
+                              '(Anda)',
+                          )
+                        : null,
+                    h(
+                        'div',
+                        { class: 'text-xs text-muted-foreground' },
+                        row.original.email,
+                    ),
+                ]),
             ]),
     },
     { header: 'No. HP', cell: ({ row }) => row.original.phone ?? '-' },
@@ -127,7 +159,7 @@ const columns: ColumnDef<Row, unknown>[] = [
         cell: ({ row }) =>
             h(StatusBadge, {
                 label: row.original.role_label ?? 'Tanpa peran',
-                color: row.original.role ? 'info' : 'muted',
+                color: roleColor(row.original.role),
             }),
     },
     {
@@ -140,7 +172,12 @@ const columns: ColumnDef<Row, unknown>[] = [
     },
     {
         header: 'Login terakhir',
-        cell: ({ row }) => formatDateTime(row.original.last_login_at),
+        cell: ({ row }) =>
+            h(
+                'span',
+                { title: formatDateTime(row.original.last_login_at) },
+                lastLogin(row.original.last_login_at),
+            ),
     },
     {
         id: 'actions',
@@ -212,7 +249,81 @@ const selectClass =
             <p v-if="toggleError" class="mb-3 text-sm text-destructive">
                 {{ toggleError }}
             </p>
-            <DataTable :columns="columns" :data="users.data" />
+            <div class="hidden md:block">
+                <DataTable :columns="columns" :data="users.data" />
+            </div>
+            <div class="grid gap-3 md:hidden">
+                <p
+                    v-if="!users.data.length"
+                    class="text-sm text-muted-foreground"
+                >
+                    Belum ada user yang cocok.
+                </p>
+                <article
+                    v-for="user in users.data"
+                    :key="user.id"
+                    class="rounded-lg border p-3"
+                >
+                    <div class="flex items-start gap-3">
+                        <AvatarInitials :name="user.name" />
+                        <div class="min-w-0">
+                            <h2 class="font-semibold break-words">
+                                {{ user.name
+                                }}<span
+                                    v-if="user.is_self"
+                                    class="text-xs text-muted-foreground"
+                                >
+                                    (Anda)</span
+                                >
+                            </h2>
+                            <p
+                                class="text-sm break-words text-muted-foreground"
+                            >
+                                {{ user.email }}
+                            </p>
+                            <p
+                                v-if="user.phone"
+                                class="text-sm text-muted-foreground"
+                            >
+                                {{ user.phone }}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="my-3 flex flex-wrap gap-2">
+                        <StatusBadge
+                            :label="user.role_label ?? 'Tanpa peran'"
+                            :color="roleColor(user.role)"
+                        /><StatusBadge
+                            :label="user.is_active ? 'Aktif' : 'Nonaktif'"
+                            :color="user.is_active ? 'success' : 'danger'"
+                        />
+                    </div>
+                    <p
+                        class="mb-3 text-sm text-muted-foreground"
+                        :title="formatDateTime(user.last_login_at)"
+                    >
+                        Login terakhir · {{ lastLogin(user.last_login_at) }}
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            @click="openForm(user)"
+                            ><Pencil /> Ubah</Button
+                        >
+                        <Button
+                            v-if="!user.is_self"
+                            variant="outline"
+                            size="sm"
+                            @click="toggle(user)"
+                            ><Power />
+                            {{
+                                user.is_active ? 'Nonaktifkan' : 'Aktifkan'
+                            }}</Button
+                        >
+                    </div>
+                </article>
+            </div>
             <PaginationBar :paginator="users" />
         </section>
 

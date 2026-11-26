@@ -50,6 +50,8 @@ it('mencatat perubahan data user', function () {
     $this->get(route('activity-log.index', ['log' => 'user']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('activities.data.0.event', 'updated')
+            ->where('activities.data.0.event_display.label', 'Diubah')
+            ->where('activities.data.0.subject_label', 'User · '.$owner->name)
             ->where('activities.data.0.changes.attributes.phone', '081234567890')
         );
 });

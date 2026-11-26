@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\ActivityPresentation;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -15,7 +16,7 @@ use Spatie\Activitylog\Models\Activity;
  */
 class ActivityLogController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, ActivityPresentation $presentation): Response
     {
         $filters = $request->validate([
             'user' => ['nullable', 'integer'],
@@ -32,24 +33,33 @@ class ActivityLogController extends Controller
             ->when($filters['to'] ?? null, fn ($q, $to) => $q->whereDate('created_at', '<=', $to))
             ->latest('id')
             ->paginate(25)
-            ->withQueryString()
-            ->through(fn (Activity $a): array => [
-                'id' => $a->id,
-                'created_at' => $a->created_at?->toIso8601String(),
-                'log_name' => $a->log_name,
-                'event' => $a->event,
-                'description' => $a->description,
-                'causer' => $a->causer instanceof User ? ['id' => $a->causer->id, 'name' => $a->causer->name] : null,
-                'subject_type' => $a->subject_type ? class_basename($a->subject_type) : null,
-                'subject_id' => $a->subject_id,
-                'changes' => $a->changes(),
-            ]);
+            ->withQueryString();
+
+        $subjects = $presentation->subjects($activities->getCollection());
+        $activities->through(fn (Activity $a): array => [
+            'id' => $a->id,
+            'created_at' => $a->created_at?->toIso8601String(),
+            'log_name' => $a->log_name,
+            'event' => $a->event,
+            'event_display' => $presentation->event($a->event),
+            'module_label' => $presentation->label($a->log_name),
+            'day' => $a->created_at?->toDateString(),
+            'subject_label' => $subjects[$a->id] ?? null,
+            'description' => $a->description,
+            'causer' => $a->causer instanceof User ? ['id' => $a->causer->id, 'name' => $a->causer->name] : null,
+            'subject_type' => $a->subject_type ? class_basename($a->subject_type) : null,
+            'subject_id' => $a->subject_id,
+            'changes' => $a->changes(),
+        ]);
+
+        $logNames = Activity::query()->whereNotNull('log_name')->distinct()->orderBy('log_name')->pluck('log_name');
 
         return Inertia::render('activity-log/Index', [
             'activities' => $activities,
             'filters' => $filters,
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
-            'logNames' => Activity::query()->distinct()->orderBy('log_name')->pluck('log_name'),
+            'logNames' => $logNames,
+            'logLabels' => $logNames->mapWithKeys(fn (string $name) => [$name => $presentation->label($name)]),
         ]);
     }
 }

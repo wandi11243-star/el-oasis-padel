@@ -81,8 +81,14 @@ function submit(): void {
                     <InputError :message="form.errors.target_monthly_profit" />
                 </div>
             </div>
-            <div class="mt-5 flex justify-end">
-                <Button type="submit" :disabled="form.processing">
+            <div
+                class="mt-5 flex justify-end rounded-lg bg-card p-3"
+                :class="form.isDirty && 'sticky bottom-2 z-10 border shadow-md'"
+            >
+                <Button
+                    type="submit"
+                    :disabled="form.processing || !form.isDirty"
+                >
                     Simpan investasi & target
                 </Button>
             </div>
