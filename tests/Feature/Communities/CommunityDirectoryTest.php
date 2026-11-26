@@ -48,9 +48,15 @@ it('scopes officers and members to their community and limits membership and cha
     $this->put(route('communities.members.update', [$community, $member]), ['notes' => 'Pemain rutin'])->assertRedirect();
     $this->assertDatabaseHas('community_members', ['id' => $member, 'customer_id' => $customer->id, 'notes' => 'Pemain rutin']);
 
+    $community->forceFill(['pic_user_id' => $cashier->id])->save();
+    $this->get(route('communities.show', $community))->assertInertia(
+        fn (Assert $page) => $page->where('picName', $cashier->name),
+    );
+
     $viewer = User::factory()->create()->givePermissionTo('community.view');
     $this->actingAs($viewer)->get(route('communities.show', $community))->assertOk()->assertInertia(
         fn (Assert $page) => $page->component('communities/Detail')
+            ->where('picName', null)
             ->where('officers.0.name', 'Rani')->missing('officers.0.phone')
             ->where('members.0.customer_id', $customer->id),
     );

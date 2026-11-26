@@ -221,12 +221,12 @@ Team Event menyediakan filter audience, alokasi lapangan dan pencatatan penerima
 
 ## M17 — Komunitas
 
-Tab Komunitas di Member & Komunitas membuka /communities dengan pencarian nama/kota dan filter status. Detail komunitas menampilkan Profil, Pengurus, Anggota, serta Catatan & follow-up sesuai izin. Anggota dipilih dari profil pelanggan yang sudah ada.
+Tab Komunitas di Member & Komunitas membuka /communities dengan pencarian nama/kota dan filter status. Revisi T9 menampilkan header profil, pilihan bagian berikon, kartu pengurus dan anggota, serta linimasa follow-up. Detail komunitas menampilkan Profil, Pengurus, Anggota, serta Catatan & follow-up sesuai izin. Anggota dipilih dari profil pelanggan yang sudah ada.
 
 
 ### Riwayat & pola main komunitas
 
-/communities/analytics menampilkan peringkat, tren, daftar perlu tindak lanjut, dan matriks hari × waktu per komunitas. /communities/{community}/plays menampilkan riwayat dan mendukung catat/ubah/hapus main manual serta kehadiran. Izin community.analytics, community.play, dan community.delete mengendalikan masing-masing fungsi.
+/communities/analytics menampilkan peringkat, tren, daftar perlu tindak lanjut, dan matriks hari × waktu per komunitas. /communities/{community}/plays menampilkan kartu riwayat per tanggal. Panel Catat main mendukung pencatatan dan perubahan main manual serta kehadiran. Izin community.analytics, community.play, dan community.delete mengendalikan masing-masing fungsi.
 
 
 ### Daftar member

@@ -131,6 +131,8 @@ Panel BEP/ROI gelap sudah bagus dan dipertahankan.
 
 ## T9 — Detail komunitas & Riwayat main
 
+Status: selesai, siap review.
+
 Halaman yang belum tersentuh R1.
 
 - Header profil komunitas seperti profil member: inisial, kota, status, ketua, PIC, tombol WhatsApp/Instagram.

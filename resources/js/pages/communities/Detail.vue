@@ -1,7 +1,20 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { ExternalLink, MessageCircle } from '@lucide/vue';
-import { ref } from 'vue';
+import {
+    BarChart3,
+    CalendarDays,
+    ClipboardList,
+    ExternalLink,
+    MapPin,
+    MessageCircle,
+    Shield,
+    Users,
+} from '@lucide/vue';
+import { computed, ref } from 'vue';
+import ViewToggle from '@/components/app/ViewToggle.vue';
+import StatusBadge from '@/components/app/StatusBadge.vue';
+import { useInitials } from '@/composables/useInitials';
+import { formatDate } from '@/lib/format';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
 import CustomerMembershipTabs from '@/components/app/CustomerMembershipTabs.vue';
@@ -55,6 +68,7 @@ const props = defineProps<{
     community?: NonNullable<
         InstanceType<typeof CommunityProfile>['$props']['community']
     >;
+    picName?: string | null;
     statuses: string[];
     users: { id: number; name: string }[];
     officers?: Officer[];
@@ -69,7 +83,40 @@ const props = defineProps<{
 }>();
 
 const { can } = usePermission();
+const { getInitials } = useInitials();
 const section = ref(props.summary ? 'Analisa' : 'Profil');
+const sections = computed(() => [
+    ...(props.summary
+        ? [{ value: 'Analisa', label: 'Analisa', icon: BarChart3 }]
+        : []),
+    { value: 'Profil', label: 'Profil', icon: ClipboardList },
+    { value: 'Pengurus', label: 'Pengurus', icon: Shield },
+    { value: 'Anggota', label: 'Anggota', icon: Users },
+    ...(can('community.contact')
+        ? [
+              {
+                  value: 'Catatan & follow-up',
+                  label: 'Catatan & follow-up',
+                  icon: MessageCircle,
+              },
+          ]
+        : []),
+]);
+const leader = computed(() =>
+    props.officers?.find(
+        (officer) => officer.leader_of === props.community?.id,
+    ),
+);
+const instagram = computed(() =>
+    communitySocial(props.community?.instagram, 'instagram'),
+);
+const whatsapp = computed(
+    () =>
+        communityWhatsApp(leader.value?.phone) ??
+        (props.community?.wa_group_url?.startsWith('https://')
+            ? props.community.wa_group_url
+            : null),
+);
 const officerId = ref<number | null>(null);
 const memberId = ref<number | null>(null);
 const officerCustomer = ref('');
@@ -204,7 +251,7 @@ function remove(): void {
 <template>
     <Head :title="community?.name ?? 'Tambah komunitas'" />
     <div class="space-y-5 p-4 sm:p-6">
-        <PageHeader :title="community?.name ?? 'Tambah komunitas'" />
+        <PageHeader v-if="!community" title="Tambah komunitas" />
         <CustomerMembershipTabs active="communities" />
         <Button as-child variant="outline" size="sm"
             ><Link :href="backUrl ?? index().url"
@@ -212,31 +259,79 @@ function remove(): void {
             ></Button
         >
 
-        <Button v-if="community" as-child variant="outline">
-            <Link :href="plays(community.id).url">Riwayat & catat main</Link>
-        </Button>
-        <div
+        <header
             v-if="community"
-            class="flex flex-wrap gap-2"
-            aria-label="Bagian komunitas"
+            class="flex flex-wrap items-start gap-4 rounded-xl border bg-card p-4 sm:p-5"
         >
-            <Button
-                v-for="tab in [
-                    ...(summary ? ['Analisa'] : []),
-                    'Profil',
-                    'Pengurus',
-                    'Anggota',
-                    ...(can('community.contact')
-                        ? ['Catatan & follow-up']
-                        : []),
-                ]"
-                :key="tab"
-                :variant="section === tab ? 'default' : 'outline'"
-                :aria-pressed="section === tab"
-                @click="section = tab"
-                >{{ tab }}</Button
+            <span
+                class="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand-gradient text-xl font-bold text-white"
+                aria-hidden="true"
+                >{{ getInitials(community.name) }}</span
             >
-        </div>
+            <div class="min-w-0 flex-1">
+                <h1 class="text-xl font-bold break-words">
+                    {{ community.name }}
+                </h1>
+                <div
+                    class="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+                >
+                    <span class="inline-flex items-center gap-1"
+                        ><MapPin class="size-4" />{{ community.city }}</span
+                    >
+                    <StatusBadge
+                        class="capitalize"
+                        :label="community.status"
+                        :color="
+                            community.status === 'aktif' ? 'success' : 'muted'
+                        "
+                    />
+                </div>
+                <dl
+                    v-if="leader || picName"
+                    class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm"
+                >
+                    <div v-if="leader">
+                        <dt class="text-xs text-muted-foreground">Ketua</dt>
+                        <dd class="font-medium break-words">
+                            {{ leader.name }}
+                        </dd>
+                    </div>
+                    <div v-if="picName">
+                        <dt class="text-xs text-muted-foreground">PIC</dt>
+                        <dd class="font-medium break-words">{{ picName }}</dd>
+                    </div>
+                </dl>
+            </div>
+            <div class="flex w-full flex-wrap gap-2">
+                <Button v-if="whatsapp" as-child size="sm" variant="outline"
+                    ><a
+                        :href="whatsapp"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        ><MessageCircle /> WhatsApp</a
+                    ></Button
+                >
+                <Button v-if="instagram" as-child size="sm" variant="outline"
+                    ><a
+                        :href="instagram"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        ><ExternalLink /> Instagram</a
+                    ></Button
+                >
+                <Button as-child size="sm" variant="outline"
+                    ><Link :href="plays(community.id).url"
+                        ><CalendarDays /> Riwayat & catat main</Link
+                    ></Button
+                >
+            </div>
+        </header>
+        <ViewToggle
+            v-if="community"
+            v-model="section"
+            :options="sections"
+            label="Bagian komunitas"
+        />
 
         <CommunityPlaySummary
             v-if="section === 'Analisa' && summary"
@@ -261,77 +356,89 @@ function remove(): void {
 
         <template v-if="community">
             <section v-if="section === 'Pengurus'" class="space-y-4">
-                <ul v-if="officers?.length" class="divide-y rounded-lg border">
+                <ul
+                    v-if="officers?.length"
+                    class="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+                >
                     <li
                         v-for="officer in officers"
                         :key="officer.id"
-                        class="flex flex-wrap justify-between gap-2 p-3"
+                        class="flex flex-wrap items-start gap-3 rounded-lg border bg-card p-3"
                     >
-                        <div class="min-w-0 break-words">
-                            <p class="font-medium">
-                                {{ officer.name }}
-                                <span
-                                    v-if="officer.leader_of"
-                                    class="text-sm text-muted-foreground"
-                                    >· Ketua</span
-                                >
-                            </p>
-                            <p v-if="officer.role">{{ officer.role }}</p>
-                            <p
-                                v-if="officer.customer_name"
-                                class="text-sm text-muted-foreground"
+                        <div class="flex min-w-0 flex-1 items-start gap-2">
+                            <span
+                                class="grid size-9 shrink-0 place-items-center rounded-full bg-info-soft text-xs font-bold text-info"
+                                aria-hidden="true"
+                                >{{ getInitials(officer.name) }}</span
                             >
-                                Profil pelanggan · {{ officer.customer_name }}
-                            </p>
-                            <p v-if="officer.phone" class="text-sm">
-                                <Button
-                                    v-if="communityWhatsApp(officer.phone)"
-                                    as-child
-                                    variant="outline"
-                                    size="sm"
-                                    class="mt-1"
-                                >
-                                    <a
-                                        :href="
-                                            communityWhatsApp(officer.phone) ??
-                                            undefined
-                                        "
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        ><MessageCircle />
-                                        {{ officer.phone }}</a
+                            <div class="min-w-0 break-words">
+                                <p class="font-medium">
+                                    {{ officer.name }}
+                                    <span
+                                        v-if="officer.leader_of"
+                                        class="text-sm text-muted-foreground"
+                                        >· Ketua</span
                                     >
-                                </Button>
-                                <span v-else>{{ officer.phone }}</span>
-                            </p>
-                            <p v-if="officer.instagram" class="text-sm">
-                                <Button
-                                    v-if="
-                                        communitySocial(
-                                            officer.instagram,
-                                            'instagram',
-                                        )
-                                    "
-                                    as-child
-                                    variant="outline"
-                                    size="sm"
-                                    class="mt-1"
+                                </p>
+                                <p v-if="officer.role">{{ officer.role }}</p>
+                                <p
+                                    v-if="officer.customer_name"
+                                    class="text-sm text-muted-foreground"
                                 >
-                                    <a
-                                        :href="
+                                    Profil pelanggan ·
+                                    {{ officer.customer_name }}
+                                </p>
+                                <p v-if="officer.phone" class="text-sm">
+                                    <Button
+                                        v-if="communityWhatsApp(officer.phone)"
+                                        as-child
+                                        variant="outline"
+                                        size="sm"
+                                        class="mt-1"
+                                    >
+                                        <a
+                                            :href="
+                                                communityWhatsApp(
+                                                    officer.phone,
+                                                ) ?? undefined
+                                            "
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            ><MessageCircle />
+                                            {{ officer.phone }}</a
+                                        >
+                                    </Button>
+                                    <span v-else>{{ officer.phone }}</span>
+                                </p>
+                                <p v-if="officer.instagram" class="text-sm">
+                                    <Button
+                                        v-if="
                                             communitySocial(
                                                 officer.instagram,
                                                 'instagram',
-                                            ) ?? undefined
+                                            )
                                         "
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        ><ExternalLink />
-                                        {{ officer.instagram }}</a
+                                        as-child
+                                        variant="outline"
+                                        size="sm"
+                                        class="mt-1"
                                     >
-                                </Button>
-                                <span v-else>{{ officer.instagram }}</span>
-                            </p>
+                                        <a
+                                            :href="
+                                                communitySocial(
+                                                    officer.instagram,
+                                                    'instagram',
+                                                ) ?? undefined
+                                            "
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            ><ExternalLink />
+                                            {{ officer.instagram }}</a
+                                        >
+                                    </Button>
+                                    <span v-else>{{ officer.instagram }}</span>
+                                </p>
+                            </div>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <Button
@@ -428,26 +535,36 @@ function remove(): void {
             </section>
 
             <section v-if="section === 'Anggota'" class="space-y-4">
-                <ul v-if="members?.length" class="divide-y rounded-lg border">
+                <ul
+                    v-if="members?.length"
+                    class="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+                >
                     <li
                         v-for="member in members"
                         :key="member.id"
-                        class="flex flex-wrap justify-between gap-2 p-3"
+                        class="flex flex-wrap items-start gap-3 rounded-lg border bg-card p-3"
                     >
-                        <div class="min-w-0 break-words">
-                            <p class="font-medium">{{ member.name }}</p>
-                            <p
-                                v-if="member.joined_on"
-                                class="text-sm text-muted-foreground"
+                        <div class="flex min-w-0 flex-1 items-start gap-2">
+                            <span
+                                class="grid size-9 shrink-0 place-items-center rounded-full bg-info-soft text-xs font-bold text-info"
+                                aria-hidden="true"
+                                >{{ getInitials(member.name) }}</span
                             >
-                                {{ member.joined_on }}
-                            </p>
-                            <p
-                                v-if="member.notes"
-                                class="text-sm whitespace-pre-wrap"
-                            >
-                                {{ member.notes }}
-                            </p>
+                            <div class="min-w-0 break-words">
+                                <p class="font-medium">{{ member.name }}</p>
+                                <p
+                                    v-if="member.joined_on"
+                                    class="text-sm text-muted-foreground"
+                                >
+                                    {{ member.joined_on }}
+                                </p>
+                                <p
+                                    v-if="member.notes"
+                                    class="text-sm whitespace-pre-wrap"
+                                >
+                                    {{ member.notes }}
+                                </p>
+                            </div>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <Button
@@ -543,14 +660,17 @@ function remove(): void {
                 "
                 class="space-y-4"
             >
-                <ul v-if="contacts?.length" class="divide-y rounded-lg border">
+                <ol
+                    v-if="contacts?.length"
+                    class="ml-2 space-y-3 border-l pl-4"
+                >
                     <li
                         v-for="contact in contacts"
                         :key="contact.id"
-                        class="space-y-2 p-3 break-words"
+                        class="relative space-y-2 rounded-lg border bg-card p-3 break-words"
                     >
                         <p class="text-sm text-muted-foreground">
-                            {{ contact.contacted_on }} ·
+                            {{ formatDate(contact.contacted_on) }} ·
                             {{
                                 channels[
                                     contact.channel as keyof typeof channels
@@ -560,6 +680,19 @@ function remove(): void {
                             >
                         </p>
                         <p class="whitespace-pre-wrap">{{ contact.summary }}</p>
+                        <span
+                            class="absolute top-4 -left-[21px] size-2.5 rounded-full border-2 border-card bg-info"
+                            aria-hidden="true"
+                        />
+                        <StatusBadge
+                            v-if="
+                                !contact.next_action_done &&
+                                contact.next_action_on &&
+                                contact.next_action_on <= today
+                            "
+                            label="Follow-up jatuh tempo"
+                            color="warning"
+                        />
                         <p v-if="contact.next_action" class="text-sm">
                             {{ contact.next_action }} ·
                             {{
@@ -612,7 +745,7 @@ function remove(): void {
                             >
                         </div>
                     </li>
-                </ul>
+                </ol>
                 <p v-else class="text-sm text-muted-foreground">
                     Belum ada catatan kontak.
                 </p>

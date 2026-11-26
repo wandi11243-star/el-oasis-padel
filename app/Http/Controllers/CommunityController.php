@@ -78,6 +78,9 @@ class CommunityController extends Controller
 
         return Inertia::render('communities/Detail', [
             'community' => $community,
+            'picName' => $community->pic_user_id !== null && Gate::any(['community.manage', 'community.contact'])
+                ? User::query()->find($community->pic_user_id)?->name
+                : null,
             'summary' => Gate::allows('community.analytics') ? ($analytics->report((int) $community->getKey(), days: null)[0] ?? null) : null,
             'playCount' => DB::table('community_plays')->where('community_id', $community->getKey())->count(),
             'contactCount' => Gate::allows('community.contact')

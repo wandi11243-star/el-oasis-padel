@@ -141,6 +141,7 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 - [x] Tambahan analisa dari spesifikasi: tujuh kondisi peringatan, promo, pembooking, dan asal kota.
 - [x] Direktori Personal dan Komunitas terpadu, dengan grafik dashboard analisa komunitas.
 - [x] F8-03 Booking komunitas dan sinkronisasi riwayat.
+  - [x] [Revisi T9](26-revisi-tampilan-lanjutan-plan.md#t9--detail-komunitas--riwayat-main): profil komunitas, linimasa follow-up, dan kartu riwayat main per tanggal dengan panel catat main.
 - [ ] F8-04 Gabungan aktivitas personal dan komunitas.
 
 - [x] **F6-25 pembayaran terlihat jelas di jadwal dan detail reservasi (fase R0 [24](24-revisi-tampilan-plan.md)):** panel pembayaran di atas dialog booking, badge keadaan bayar dan sisa di linimasa/kalender/tabel/daftar (BR-114, ADR-068). Test Pest keadaan bayar; dicek di browser 390 px dan 1366 px pada data demo. Menunggu review PR.
