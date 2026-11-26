@@ -151,6 +151,8 @@ Selesai jika: semua aksi lama tetap bisa (tambah/ubah barang, catat pergerakan, 
 
 ## R3 — Jadwal Lapangan: Denah 3 Lapangan
 
+> **Diterapkan, menunggu review PR** (F6-29, BR-18). Beda dari rencana: tautan tanpa `view` yang meminta minggu/bulan tetap membuka kalender; lapangan adalah tombol HTML di atas SVG; batas tampilan kartu mengikuti lebar ruang denah (sekitar 768 px, jadi jendela selebar ±1100 px juga memakai kartu); tinggi denah dibatasi agar muat setinggi jendela; pengatur jam bergeser per jam; tombol WhatsApp ada di samping garis jadwal.
+
 ### Perilaku
 
 - Tampilan **Denah** jadi pilihan pertama dan **bawaan** di Jadwal Lapangan. Pilihan tampilan menjadi: **Denah · Lapangan · Tabel** (`ViewToggle`).

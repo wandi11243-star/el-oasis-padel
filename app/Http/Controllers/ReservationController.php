@@ -53,11 +53,14 @@ class ReservationController extends Controller
         $request->validate([
             'date' => ['nullable', 'date_format:Y-m-d'],
             'period' => ['nullable', Rule::in(['daily', 'weekly', 'monthly'])],
-            'view' => ['nullable', Rule::in(['grid', 'table'])],
+            'view' => ['nullable', Rule::in(['map', 'grid', 'table'])],
         ]);
         $date = CarbonImmutable::parse($request->string('date')->toString() ?: today()->toDateString());
-        $period = $request->string('period')->toString() ?: 'daily';
-        $view = $request->string('view')->toString() ?: 'grid';
+        $asked = $request->string('period')->toString() ?: 'daily';
+        // BR-18: the floor plan is the default for a single day and only shows
+        // one; a link that asks for a week or month still gets the calendar.
+        $view = $request->string('view')->toString() ?: ($asked === 'daily' ? 'map' : 'grid');
+        $period = $view === 'map' ? 'daily' : $asked;
         $data = $schedule->load($date, $period, $view, (bool) $request->user()?->can('reservation.update'));
         $rows = $data['reservations'];
         unset($data['reservations']);
