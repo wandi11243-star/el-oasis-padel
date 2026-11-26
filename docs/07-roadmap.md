@@ -42,6 +42,7 @@ Centang `[x]` saat task selesai (kode + test + dokumen diperbarui). Setiap task 
 - [x] **F2-05** Promo & Partner + posting (M6, BR-34).
 - [x] **F2-06** Member + membership_periods + perpanjang (M7, BR-35, BR-40..42).
 - [x] **F2-07** Karyawan + payroll anti dobel (M9, BR-36).
+  - [x] [Revisi T5](26-revisi-tampilan-lanjutan-plan.md#t5--karyawan--payroll): ringkasan, kartu dan tabel karyawan, pratinjau pencatatan, serta linimasa gaji.
 - [x] **F2-08** Court blocks (blokir lapangan) di jadwal & okupansi.
 - [x] **F2-09** Booking berulang mingguan (`recurring_group`), dengan laporan tanggal yang bentrok.
 - [x] **F2-10** Check-in / no-show reservasi.
@@ -153,4 +154,3 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 - [x] **F6-32 tampilan Dashboard (fase T1 [26](26-revisi-tampilan-lanjutan-plan.md)):** ringkasan berikon dua kelompok, pemilih periode dengan "Periode ini", grafik dan daftar yang dirapikan, event mendatang bisa dibuka (ADR-074). Test Pest periode berjalan dan Vitest proporsi; dicek di browser 360 sampai 1920 px dengan akun Owner, Kasir, dan Investor pada data demo. Menunggu review PR. Panel "Hari ini" belum dibuat (menunggu persetujuan).
 - [x] **F6-33 Daftar Reservasi (fase T2 [26](26-revisi-tampilan-lanjutan-plan.md)):** ringkasan, filter pembayaran, kartu di layar sempit, tabel diringkas, filter tanggal membaca nilai terbaru (BR-118, ADR-075). Test Pest filter/ringkasan/tautan lama; dicek di browser 360 sampai 1920 px pada data demo termasuk akun lihat saja.
 - [x] **F6-34 GitHub Actions hanya manual:** merge ke main tidak lagi menjalankan test atau deploy (ADR-076, [17](17-auto-deployment.md)).
-- [x] **F6-37 Tampilan Karyawan & Payroll (fase T5 [26](26-revisi-tampilan-lanjutan-plan.md)):** ringkasan, kartu dan tabel karyawan, pratinjau pencatatan, serta linimasa riwayat gaji.

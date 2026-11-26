@@ -44,7 +44,7 @@ Urutan menurut seberapa sering halaman dipakai sehari-hari. Bisa diubah pengguna
 | T2 | Daftar Reservasi | kecil |
 | T3 | Pendapatan & Pengeluaran | sedang |
 | T4 | Coach & Sesi Coach | sedang |
-| T5 | Karyawan & Payroll | selesai, siap review |
+| T5 | Karyawan & Payroll | kecil |
 | T6 | Promo & Partner | kecil |
 | T7 | Investasi | kecil |
 | T8 | Laporan | kecil |
@@ -103,6 +103,8 @@ Sekarang: form input selalu terbuka di atas, kategori berupa teks biru kecil, to
 - Margin negatif ditandai merah dengan penjelasan singkat (fee lebih besar dari tarif). Ini hanya tampilan; perhitungannya tidak diubah. **Perlu dicek pengguna** apakah angka demo memang begitu atau tarif per peserta perlu dikali jumlah peserta di tampilan.
 
 ## T5 — Karyawan & Payroll
+
+Status: selesai, siap review.
 
 - Ringkasan: karyawan aktif, total gaji/bulan, gaji terakhir dicatat (periode + tanggal).
 - Daftar karyawan sebagai kartu dengan inisial, posisi, gaji, mulai kerja, status; Tabel tetap tersedia.
