@@ -36,7 +36,7 @@ Sumber (hanya dibaca): `HRIS Laksamana/packages/wajah`, `apps/web/src/lib/{wajah
 | `FaceMatcher`, aturan shift/radius/telat dari `PunchRules` | Ditulis sebagai `app/Services/Attendance/` dengan test Pest |
 | Roster, blok shift, Pekerja Harian, lembur, DW | **Tidak** dibawa (blok shift bisa menyusul bila diminta) |
 
-`laksamana-api` berada di akun GitHub lain (`dwipapap`). Pengguna memastikan pemakaian ulang logikanya diperbolehkan.
+`laksamana-api` berada di akun GitHub lain (`dwipapap`). Pemakaian ulang logikanya (`FaceMatcher`, `PunchRules`) **belum dikonfirmasi** — lihat §11.
 
 ## 3. Tempat sidik wajah dihitung
 
@@ -188,6 +188,7 @@ H0 membutuhkan HP yang bisa membuka server uji lewat HTTPS; cara aksesnya disepa
 3. Absen di luar ketentuan **masuk antrean persetujuan**, bukan ditolak (§7)?
 4. Tantangan toleh acak saat absen (§5.2 no. 4): dipakai?
 5. Foto absen disimpan berapa lama? Belum ada penghapusan otomatis (scheduler kosong, ADR-065).
+6. Boleh memakai ulang logika dari `laksamana-api` (akun GitHub `dwipapap`)? Pastikan dengan pemiliknya bila repo itu bukan milik pengguna.
 
 Foto, sidik wajah, dan lokasi adalah data pribadi (sidik wajah termasuk data biometrik): karyawan harus diberi tahu dan menyetujui, akses dibatasi.
 

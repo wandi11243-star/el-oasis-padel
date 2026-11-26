@@ -247,7 +247,7 @@ Dependency `onnxruntime-web` pada R5 hanya ditambahkan setelah pengguna menyetuj
 
 ## Pertanyaan yang masih terbuka
 
-Hanya untuk R5, ada di [25 §8](25-hris-absensi-plan.md). R0–R4 sudah bisa dikerjakan.
+Hanya untuk R5, ada di [25 §11](25-hris-absensi-plan.md). R0–R4 sudah bisa dikerjakan.
 
 ## Prompt untuk Sonnet (per fase)
 
