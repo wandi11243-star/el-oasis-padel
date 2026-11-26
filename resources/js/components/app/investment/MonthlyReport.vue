@@ -3,7 +3,11 @@ import { formatRupiah } from '@/lib/format';
 import type { FinanceStatement, MonthlyFinance } from '@/types/investment';
 
 /** Laporan keuangan per bulan (BR-109). */
-defineProps<{ rows: MonthlyFinance[]; statement: FinanceStatement }>();
+defineProps<{
+    rows: MonthlyFinance[];
+    statement: FinanceStatement;
+    currentMonth: string;
+}>();
 
 const tone = (value: number): string => (value < 0 ? 'text-destructive' : '');
 </script>
@@ -21,8 +25,26 @@ const tone = (value: number): string => (value < 0 ? 'text-destructive' : '');
                 </tr>
             </thead>
             <tbody class="tabular-nums">
-                <tr v-for="row in rows" :key="row.month" class="border-t">
-                    <td class="py-2.5 pr-4 font-medium">{{ row.label }}</td>
+                <tr
+                    v-for="row in rows"
+                    :key="row.month"
+                    class="border-t"
+                    :class="
+                        row.month === currentMonth
+                            ? 'bg-info-soft'
+                            : !row.income &&
+                              !row.expense &&
+                              'text-muted-foreground'
+                    "
+                >
+                    <th scope="row" class="py-2.5 pr-4 text-left font-medium">
+                        {{ row.label }}
+                        <span
+                            v-if="row.month === currentMonth"
+                            class="ml-1 text-xs font-semibold text-info"
+                            >Berjalan</span
+                        >
+                    </th>
                     <td class="px-3 text-right">
                         {{ formatRupiah(row.income) }}
                     </td>

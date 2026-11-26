@@ -34,7 +34,20 @@ defineProps<{
                         :key="row.category_id"
                         class="border-t"
                     >
-                        <td class="py-2.5">{{ row.name }}</td>
+                        <td class="py-2.5">
+                            {{ row.name }}
+                            <div
+                                class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                                aria-hidden="true"
+                            >
+                                <div
+                                    class="h-full rounded-full bg-info"
+                                    :style="{
+                                        width: `${Math.min(100, Math.max(0, row.share))}%`,
+                                    }"
+                                />
+                            </div>
+                        </td>
                         <td
                             class="px-3 text-right text-muted-foreground tabular-nums"
                         >

@@ -118,6 +118,8 @@ Sekarang: form input selalu terbuka di atas, kategori berupa teks biru kecil, to
 
 ## T7 — Investasi
 
+Status: selesai, siap review.
+
 Panel BEP/ROI gelap sudah bagus dan dipertahankan.
 
 - Kartu ringkasan diberi ikon; pilihan rentang (Bulan ini, Tahun ini, Sejak mulai operasi) jadi tombol bersegmen bersama pemilih bulan.

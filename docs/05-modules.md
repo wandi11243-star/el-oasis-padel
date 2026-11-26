@@ -215,7 +215,7 @@ Team Event menyediakan filter audience, alokasi lapangan dan pencatatan penerima
 
 ## M16 — Investasi dan aktivitas pelanggan (24 November 2026)
 
-- **Investasi:** `GET /investment` (`investment.index`, `can:investment.view`) → `InvestmentController` → `pages/investment/Index.vue`. Query `from`/`to` (Y-m), `type`, `category`. Props `breakEven`, `canReports`, `filters`, `statement`, `monthly`, `transactions`, `categories`, `reportUrl`. Menu "Investasi" (ikon `TrendingUp`) setelah Dashboard; halaman awal setelah login bila hanya punya `investment.view`. Panel BEP dipindah dari Dashboard ke sini. BR-109.
+- **Investasi:** `GET /investment` (`investment.index`, `can:investment.view`) → `InvestmentController` → `pages/investment/Index.vue`. Query `from`/`to` (Y-m), `type`, `category`. Props `breakEven`, `canReports`, `filters`, `statement`, `monthly`, `transactions`, `categories`, `reportUrl`. Menu "Investasi" (ikon `TrendingUp`) setelah Dashboard; halaman awal setelah login bila hanya punya `investment.view`. Panel BEP dipindah dari Dashboard ke sini. Revisi T7 menyediakan preset rentang, kartu berikon, sorotan bulan berjalan, dan bar porsi kategori. BR-109.
 - **Pelanggan:** daftar memuat Datang, Lama main, Coach tersering, Terakhir datang; filter `sort` (name/visits/play_minutes/last_visit), `range` (all/30/90/365), `members`; kartu 5 besar. Profil `GET /customers/{customer}` (`customers.show`, `customer.view`). Daftar Member memuat kunjungan dan bisa diurutkan. Service `CustomerActivityService`. BR-110.
 
 

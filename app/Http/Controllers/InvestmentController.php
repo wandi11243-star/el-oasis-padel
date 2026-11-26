@@ -41,6 +41,7 @@ class InvestmentController extends Controller
             ],
             'periodLabel' => $period->label,
             'thisMonth' => today()->format('Y-m'),
+            'usesDefaultPeriod' => $filters['from'] === null && $filters['to'] === null,
             'statement' => $canReports ? $reports->statement($period) : null,
             'monthly' => $canReports ? $reports->monthly($period) : null,
             'transactions' => $canReports ? $this->transactions($period, $filters['type'], $filters['category']) : null,

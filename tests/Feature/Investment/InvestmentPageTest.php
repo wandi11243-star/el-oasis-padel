@@ -65,6 +65,7 @@ it('laporan mengikuti rentang bulan inklusif dari buku besar', function () {
     $this->actingAs(User::factory()->withRole('investor')->create())
         ->get(route('investment.index', ['from' => '2026-09', 'to' => '2026-10']))
         ->assertInertia(fn (Assert $page) => $page
+            ->where('usesDefaultPeriod', false)
             ->where('periodLabel', 'Sep 2026 – Okt 2026')
             ->where('statement.revenue', 4000)->where('statement.expenses', 2500)->where('statement.profit', 1500)
             ->where('statement.margin', 37.5)
@@ -82,6 +83,7 @@ it('default sejak mulai operasi mencakup transaksi di luar rentang sehingga sama
 
     $this->actingAs(User::factory()->withRole('owner')->create())->get(route('investment.index'))
         ->assertInertia(fn (Assert $page) => $page
+            ->where('usesDefaultPeriod', true)
             ->where('filters.from', '2026-07')->where('filters.to', '2026-12')
             ->where('statement.profit', 1200)->where('breakEven.accumulated_profit', 1200)->has('monthly', 6));
 });

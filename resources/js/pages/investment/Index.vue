@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
+import { ArrowDownLeft, ArrowUpRight, Percent, TrendingUp } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import { computed, h, reactive, watch } from 'vue';
 import DataTable from '@/components/app/DataTable.vue';
@@ -37,6 +38,7 @@ const props = defineProps<{
     };
     periodLabel: string;
     thisMonth: string;
+    usesDefaultPeriod: boolean;
     statement: FinanceStatement | null;
     monthly: MonthlyFinance[] | null;
     transactions: Paginated<LedgerRow> | null;
@@ -87,18 +89,32 @@ function setType(type: TransactionType | ''): void {
 
 const presets = computed(() => [
     {
+        id: 'month',
         label: 'Bulan ini',
         query: { from: props.thisMonth, to: props.thisMonth },
     },
     {
+        id: 'year',
         label: 'Tahun ini',
         query: {
             from: `${props.thisMonth.slice(0, 4)}-01`,
             to: props.thisMonth,
         },
     },
-    { label: 'Sejak mulai operasi', query: {} as Record<string, string> },
+    {
+        id: 'all',
+        label: 'Sejak mulai operasi',
+        query: {} as Record<string, string>,
+    },
 ]);
+
+const activePreset = computed(() => {
+    if (props.usesDefaultPeriod) return 'all';
+    if (props.filters.to !== props.thisMonth) return null;
+    if (props.filters.from === props.thisMonth) return 'month';
+    if (props.filters.from === presets.value[1].query.from) return 'year';
+    return null;
+});
 
 const typeTabs: { value: TransactionType | ''; label: string }[] = [
     { value: '', label: 'Semua' },
@@ -187,42 +203,51 @@ const selectClass = 'h-9 rounded-md border border-input bg-card px-3 text-sm';
 
         <template v-if="canReports && statement && monthly && transactions">
             <form
-                class="flex flex-wrap items-end gap-3 rounded-xl bg-card p-4 shadow-sm"
+                class="space-y-3 rounded-xl border bg-card p-4 shadow-sm"
                 @submit.prevent="apply"
             >
-                <div class="grid gap-1.5">
-                    <Label for="investment-from">Dari bulan</Label>
-                    <Input
-                        id="investment-from"
-                        v-model="form.from"
-                        type="month"
-                        class="h-9 w-44"
-                        required
-                    />
-                    <InputError :message="errors?.from" />
-                </div>
-                <div class="grid gap-1.5">
-                    <Label for="investment-to">Sampai bulan</Label>
-                    <Input
-                        id="investment-to"
-                        v-model="form.to"
-                        type="month"
-                        class="h-9 w-44"
-                        required
-                    />
-                    <InputError :message="errors?.to" />
-                </div>
-                <Button type="submit">Terapkan</Button>
-                <div class="flex flex-wrap gap-2">
+                <div
+                    class="flex flex-wrap gap-1 rounded-lg bg-muted p-1"
+                    role="group"
+                    aria-label="Rentang laporan"
+                >
                     <Button
                         v-for="preset in presets"
-                        :key="preset.label"
+                        :key="preset.id"
                         type="button"
-                        variant="outline"
+                        :variant="
+                            activePreset === preset.id ? 'default' : 'ghost'
+                        "
+                        :aria-pressed="activePreset === preset.id"
                         size="sm"
                         @click="visit(preset.query)"
                         >{{ preset.label }}</Button
                     >
+                </div>
+                <div class="flex flex-wrap items-end gap-3">
+                    <div class="grid gap-1.5">
+                        <Label for="investment-from">Dari bulan</Label>
+                        <Input
+                            id="investment-from"
+                            v-model="form.from"
+                            type="month"
+                            class="h-9 w-44"
+                            required
+                        />
+                        <InputError :message="errors?.from" />
+                    </div>
+                    <div class="grid gap-1.5">
+                        <Label for="investment-to">Sampai bulan</Label>
+                        <Input
+                            id="investment-to"
+                            v-model="form.to"
+                            type="month"
+                            class="h-9 w-44"
+                            required
+                        />
+                        <InputError :message="errors?.to" />
+                    </div>
+                    <Button type="submit">Terapkan</Button>
                 </div>
             </form>
 
@@ -232,22 +257,26 @@ const selectClass = 'h-9 rounded-md border border-input bg-card px-3 text-sm';
             >
                 <KpiCard
                     label="Pendapatan"
+                    :icon="ArrowDownLeft"
                     :value="formatRupiah(statement.revenue)"
                     :sub="periodLabel"
                 />
                 <KpiCard
                     label="Pengeluaran"
+                    :icon="ArrowUpRight"
                     :value="formatRupiah(statement.expenses)"
                     :sub="periodLabel"
                 />
                 <KpiCard
                     label="Profit bersih"
+                    :icon="TrendingUp"
                     :value="formatRupiah(statement.profit)"
                     :tone="statement.profit < 0 ? 'negative' : 'positive'"
                     :sub="periodLabel"
                 />
                 <KpiCard
                     label="Margin"
+                    :icon="Percent"
                     :value="
                         statement.margin === null
                             ? '—'
@@ -261,7 +290,11 @@ const selectClass = 'h-9 rounded-md border border-input bg-card px-3 text-sm';
                 <h2 :class="heading">Laporan Keuangan · {{ periodLabel }}</h2>
                 <FinanceTrendChart :rows="monthly" />
                 <div class="mt-5">
-                    <MonthlyReport :rows="monthly" :statement="statement" />
+                    <MonthlyReport
+                        :rows="monthly"
+                        :statement="statement"
+                        :current-month="thisMonth"
+                    />
                 </div>
                 <p class="mt-3 text-xs text-muted-foreground">
                     Akumulasi profit dihitung dari bulan pertama rentang yang
