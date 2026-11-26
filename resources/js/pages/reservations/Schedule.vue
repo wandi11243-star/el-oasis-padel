@@ -1,11 +1,21 @@
 <script setup lang="ts">
 import { Head, router, usePoll } from '@inertiajs/vue3';
-import { ChevronLeft, ChevronRight, LayoutGrid, List, Plus } from '@lucide/vue';
+import {
+    ChevronLeft,
+    ChevronRight,
+    LayoutGrid,
+    List,
+    Map as MapIcon,
+    Plus,
+} from '@lucide/vue';
 import { computed, ref, watch, onMounted } from 'vue';
 import { provideScheduleClock } from '@/composables/useScheduleClock';
 import type { ScheduleLive } from '@/lib/schedule-live';
 import type { CourtBlockRow } from '@/types/court-block';
 import PageHeader from '@/components/app/PageHeader.vue';
+import ViewToggle from '@/components/app/ViewToggle.vue';
+import CourtFloorPlan from '@/components/app/reservations/CourtFloorPlan.vue';
+import { HATCH } from '@/components/app/reservations/floor-plan';
 import ReservationActionDialogs from '@/components/app/reservations/ReservationActionDialogs.vue';
 import ReservationFormSheet from '@/components/app/reservations/ReservationFormSheet.vue';
 import ScheduleGrid from '@/components/app/reservations/ScheduleTimeline.vue';
@@ -73,6 +83,11 @@ defineOptions({
 });
 
 const loading = ref(false);
+const viewOptions = [
+    { value: 'map' as const, label: 'Denah', icon: MapIcon },
+    { value: 'grid' as const, label: 'Lapangan', icon: LayoutGrid },
+    { value: 'table' as const, label: 'Tabel', icon: List },
+];
 const periodOptions: { value: SchedulePeriod; label: string }[] = [
     { value: 'daily', label: 'Hari' },
     { value: 'weekly', label: 'Minggu' },
@@ -87,7 +102,8 @@ function goTo(
     sheetOpen.value = false;
     router.get(
         schedule().url,
-        { date, period, view },
+        // The floor plan shows a single day (BR-18).
+        { date, period: view === 'map' ? 'daily' : period, view },
         {
             preserveState: true,
             preserveScroll: false,
@@ -184,7 +200,7 @@ function onPaid(id: number): void {
     <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
         <PageHeader
             title="Jadwal Lapangan"
-            description="Pilih tampilan dan periode jadwal. Klik booking untuk melihat atau mengubah."
+            description="Pilih tampilan jadwal. Klik lapangan atau booking untuk melihat atau mengubah."
         >
             <Button
                 v-if="can.create"
@@ -220,29 +236,15 @@ function onPaid(id: number): void {
             :aria-busy="loading"
         >
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <ViewToggle
+                    label="Tampilan jadwal"
+                    :options="viewOptions"
+                    :model-value="view"
+                    :disabled="loading"
+                    @update:model-value="goTo(date, range.type, $event)"
+                />
                 <div
-                    role="group"
-                    aria-label="Tampilan jadwal"
-                    class="flex gap-1 rounded-lg border p-1"
-                >
-                    <Button
-                        :variant="view === 'grid' ? 'default' : 'ghost'"
-                        size="sm"
-                        :aria-pressed="view === 'grid'"
-                        :disabled="loading"
-                        @click="goTo(date, range.type, 'grid')"
-                        ><LayoutGrid class="size-4" /> Lapangan</Button
-                    >
-                    <Button
-                        :variant="view === 'table' ? 'default' : 'ghost'"
-                        size="sm"
-                        :aria-pressed="view === 'table'"
-                        :disabled="loading"
-                        @click="goTo(date, range.type, 'table')"
-                        ><List class="size-4" /> Tabel</Button
-                    >
-                </div>
-                <div
+                    v-if="view !== 'map'"
                     role="group"
                     aria-label="Periode jadwal"
                     class="flex gap-1 rounded-lg border p-1"
@@ -300,7 +302,7 @@ function onPaid(id: number): void {
                 </Button>
                 <Button
                     v-if="date !== today"
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     :disabled="loading"
                     @click="goTo(today)"
@@ -328,8 +330,23 @@ function onPaid(id: number): void {
                 </span>
             </div>
 
+            <CourtFloorPlan
+                v-if="view === 'map'"
+                :courts="courts"
+                :open-hour="openHour"
+                :close-hour="closeHour"
+                :reservations="reservations"
+                :blocks="blocks"
+                :date="date"
+                :today="today"
+                :can-create="can.create"
+                @create="openCreate"
+                @open="openEdit"
+                @grid="goTo(date, 'daily', 'grid')"
+            />
+
             <ScheduleTable
-                v-if="view === 'table' && tableReservations"
+                v-else-if="view === 'table' && tableReservations"
                 :reservations="tableReservations"
                 :blocks="blocks"
                 :courts="courts"
@@ -362,11 +379,21 @@ function onPaid(id: number): void {
             />
 
             <p
-                v-if="view === 'grid'"
+                v-if="view !== 'table'"
                 class="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground"
             >
+                <span v-if="view === 'map'" class="flex items-center gap-1.5"
+                    ><span class="size-3 rounded border-2 border-sky-500" />
+                    Sedang main</span
+                >
                 <span class="flex items-center gap-1.5"
-                    ><span class="size-3 rounded bg-muted" /> Diblokir</span
+                    ><span
+                        class="size-3 rounded bg-muted"
+                        :style="
+                            view === 'map' ? { backgroundImage: HATCH } : {}
+                        "
+                    />
+                    Diblokir</span
                 >
                 <span class="flex items-center gap-1.5"
                     ><span class="size-3 rounded bg-brand-gradient" />

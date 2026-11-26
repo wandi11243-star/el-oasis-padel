@@ -735,7 +735,7 @@ const selectClass =
                         ><Button
                             v-if="form.curriculum.length"
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
                             @click="form.curriculum.pop()"
                             >Hapus minggu terakhir</Button

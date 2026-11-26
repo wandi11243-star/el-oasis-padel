@@ -54,7 +54,7 @@ function save(value: App.Enums.Attendance | null): void {
             <Button
                 v-if="current"
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 :disabled="disabled || form.processing"
                 @click="save(null)"

@@ -7,6 +7,7 @@ import type { CourtOption, ReservationRow } from './types';
 import ScheduleLiveBadge from './ScheduleLiveBadge.vue';
 import ScheduleContact from './ScheduleContact.vue';
 import PaymentBadge from './PaymentBadge.vue';
+import { isAreaClick } from '@/lib/row-click';
 import { PAYMENT_LOOK } from '@/lib/payment-state';
 import StatusBadge from '@/components/app/StatusBadge.vue';
 
@@ -53,6 +54,10 @@ onMounted(() => {
     if (scroll.value && lineTop.value !== null)
         scroll.value.scrollTop = Math.max(0, lineTop.value - 150);
 });
+
+function openFromCard(event: MouseEvent, booking: ReservationRow): void {
+    if (isAreaClick(event)) emit('open', booking);
+}
 </script>
 <template>
     <div
@@ -144,7 +149,7 @@ onMounted(() => {
                         )"
                         :key="booking.id"
                         :data-reservation-id="booking.id"
-                        class="absolute inset-x-1 z-20 flex flex-col gap-1 overflow-hidden rounded-lg border-l-4 bg-card p-2 shadow-sm"
+                        class="absolute inset-x-1 z-20 flex cursor-pointer flex-col gap-1 overflow-hidden rounded-lg border-l-4 bg-card p-2 shadow-sm transition hover:shadow-md hover:brightness-95"
                         :class="[
                             PAYMENT_LOOK[booking.payment_state].border,
                             PAYMENT_LOOK[booking.payment_state].card,
@@ -159,10 +164,11 @@ onMounted(() => {
                         :style="
                             position(booking.start_hour, booking.duration_hours)
                         "
+                        @click="openFromCard($event, booking)"
                     >
                         <button
                             type="button"
-                            class="text-left leading-tight hover:underline"
+                            class="text-left leading-tight"
                             :aria-label="`Lihat booking ${booking.code}, ${booking.customer_name}`"
                             @click="emit('open', booking)"
                         >

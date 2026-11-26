@@ -32,6 +32,21 @@ class InventoryItem extends Model
         return ['available_quantity' => 'integer', 'damaged_quantity' => 'integer', 'minimum_quantity' => 'integer', 'is_active' => 'boolean'];
     }
 
+    /**
+     * Keadaan stok untuk tampilan (BR-116), mengikuti "stok rendah" BR-96.
+     *
+     * @return 'inactive'|'out'|'low'|'ok'
+     */
+    public function stockState(): string
+    {
+        return match (true) {
+            ! $this->is_active => 'inactive',
+            $this->available_quantity > $this->minimum_quantity => 'ok',
+            $this->available_quantity === 0 => 'out',
+            default => 'low',
+        };
+    }
+
     /** @return HasMany<InventoryMovement, $this> */
     public function movements(): HasMany
     {

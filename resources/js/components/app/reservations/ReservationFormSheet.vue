@@ -710,7 +710,7 @@ const selectClass =
                     <Button
                         v-if="reservation && can.delete"
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         class="ml-auto text-destructive"
                         @click="emit('delete', reservation)"
                     >

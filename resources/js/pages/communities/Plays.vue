@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { ArrowLeft } from '@lucide/vue';
 import { ref } from 'vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import CommunityPlaySummary from '@/components/app/communities/CommunityPlaySummary.vue';
@@ -129,14 +130,21 @@ function remove(): void {
 <template>
     <Head :title="'Riwayat main · ' + community.name" />
     <div class="space-y-5 p-4 sm:p-6">
-        <CustomerMembershipTabs active="communities" />
-        <Link :href="show(community.id).url" class="text-sm underline"
-            >Kembali ke profil {{ community.name }}</Link
-        >
         <PageHeader
             :title="'Riwayat main · ' + community.name"
             description="Catat satu main per tanggal WIB, meski memakai beberapa lapangan."
         />
+        <CustomerMembershipTabs active="communities" />
+        <Button
+            as-child
+            variant="outline"
+            size="sm"
+            class="h-auto min-h-9 w-fit py-1.5 whitespace-normal"
+        >
+            <Link :href="show(community.id).url"
+                ><ArrowLeft /> Kembali ke profil {{ community.name }}</Link
+            >
+        </Button>
         <CommunityPlaySummary v-if="summary" :row="summary" />
         <section class="space-y-3" aria-label="Daftar riwayat main">
             <p
@@ -232,7 +240,7 @@ function remove(): void {
                         <Button
                             v-if="can('community.delete')"
                             size="sm"
-                            variant="ghost"
+                            variant="outline"
                             @click="removeId = play.id"
                             >Hapus</Button
                         >

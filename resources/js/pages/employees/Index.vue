@@ -132,7 +132,7 @@ const columns: ColumnDef<Employee, unknown>[] = [
                       h(
                           Button,
                           {
-                              variant: 'ghost',
+                              variant: 'outline',
                               size: 'sm',
                               onClick: () => openForm(row.original),
                           },
@@ -141,7 +141,7 @@ const columns: ColumnDef<Employee, unknown>[] = [
                       h(
                           Button,
                           {
-                              variant: 'ghost',
+                              variant: 'outline',
                               size: 'sm',
                               class: 'text-destructive',
                               onClick: () => (deleting.value = row.original),
@@ -175,7 +175,7 @@ const historyColumns: ColumnDef<PayrollRun, unknown>[] = [
             h(
                 Button,
                 {
-                    variant: 'ghost',
+                    variant: 'outline',
                     size: 'sm',
                     onClick: () => (detail.value = row.original),
                 },
@@ -274,6 +274,7 @@ const historyColumns: ColumnDef<PayrollRun, unknown>[] = [
             <DataTable
                 :columns="historyColumns"
                 :data="payrollRuns"
+                :row-action="(run) => (detail = run)"
                 empty-text="Belum ada gaji yang dicatat."
             />
         </section>

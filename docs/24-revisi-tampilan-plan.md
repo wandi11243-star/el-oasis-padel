@@ -26,6 +26,7 @@ Acuan gambar: [denah 3 lapangan](assets/denah-3-lapangan.png) dan [render tampak
 - Ikuti [CLAUDE.md](../CLAUDE.md): Laravel + Inertia + Vue `<script setup lang="ts">` + shadcn-vue + Tailwind 4. Logika di `app/Actions`/`app/Services`, frontend tidak menghitung harga/status sendiri, izin selalu dicek di server, uang integer Rupiah.
 - **Jangan ubah `resources/js/components/ui/`.** Komponen baru di `resources/js/components/app/<modul>/`.
 - Ikon hanya dari `@lucide/vue` (sudah terpasang). **Jangan tambah dependency** tanpa izin pengguna.
+- Tombol dan area klik mengikuti "Aturan yang bisa diklik" di [06-frontend.md](06-frontend.md): tanpa teks bergaris bawah, tombol berbingkai, baris/kartu yang menyala bisa diklik seluruhnya (`rowAction`, `isAreaClick`, `RecordLink`).
 - Warna lewat token tema yang ada (lihat [06-frontend.md](06-frontend.md)); hindari hex langsung kecuali di SVG ilustrasi denah, dan itu pun dikumpulkan di satu file konstanta.
 - "Pemanis" = ikon kecil di judul/KPI/badge dan aksen warna lembut. **Teks dan angka tetap jadi yang paling menonjol**; jangan ikon tanpa label untuk aksi penting.
 - Setiap fase: satu branch + satu PR (aturan 11 CLAUDE.md). Jangan merge sendiri.
@@ -98,6 +99,8 @@ Letak: `resources/js/components/app/`.
 
 ## R1 — Member & Komunitas
 
+> **Diterapkan, menunggu review PR** (F6-27, BR-115). Beda dari rencana: ringkasan hanya di Daftar member (Iuran personal memakai ringkasannya sendiri yang kini berikon); direktori 24 data per halaman agar kisi kartu rata; tab Aktivitas berisi grafik kunjungan, kebiasaan, dan coach tersering. Atas permintaan pengguna, Analisa komunitas ikut didesain ulang dengan pola yang sama (tanpa mengubah angka atau aturannya).
+
 ### Ganti nama
 
 | Tempat | Sekarang | Jadi |
@@ -129,6 +132,8 @@ Menu dan judul tampil "Member & Komunitas" di semua layar; test yang mencari tek
 
 ## R2 — Inventaris
 
+> **Diterapkan, menunggu review PR** (F6-28, BR-116). Beda dari rencana: kartu kedua bernama "Perlu diisi" (menipis dan habis, sesuai BR-96), bukan "Stok menipis"; keempat kartu ringkasan bisa diklik; filter dropdown menjadi tombol bersegmen dengan pilihan "Habis"; 24 barang per halaman.
+
 Tidak ada perubahan skema atau aturan (ADR-053 tetap: pemantauan barang, bukan pembukuan).
 
 - **KPI berikon**: Jenis barang aktif (`Package`), Stok menipis (`TriangleAlert`, tone warning), Habis (`PackageX`, danger), Ada barang rusak (`Wrench`, info). Angka "menipis" dan "habis" diklik = menyaring daftar.
@@ -145,6 +150,8 @@ Selesai jika: semua aksi lama tetap bisa (tambah/ubah barang, catat pergerakan, 
 ---
 
 ## R3 — Jadwal Lapangan: Denah 3 Lapangan
+
+> **Diterapkan, menunggu review PR** (F6-29, BR-18). Beda dari rencana: tautan tanpa `view` yang meminta minggu/bulan tetap membuka kalender; lapangan adalah tombol HTML di atas SVG; batas tampilan kartu mengikuti lebar ruang denah (sekitar 768 px, jadi jendela selebar ±1100 px juga memakai kartu); tinggi denah dibatasi agar muat setinggi jendela; pengatur jam bergeser per jam; tombol WhatsApp ada di samping garis jadwal.
 
 ### Perilaku
 
@@ -209,6 +216,8 @@ Selesai jika: semua keadaan pada tabel di atas tampil benar dengan data demo (te
 ---
 
 ## R4 — Event & Turnamen: Grid, Kalender, Detail, Poster
+
+> **Diterapkan, menunggu review PR** (F6-30, BR-117). Beda dari rencana: ditambah empat ringkasan berikon seperti halaman lain; kalender memuat event pada minggu penuh yang tampil (termasuk hari bulan sebelah); keuangan terlihat oleh `event.manage` juga, karena form ubah memuat anggaran; grid 5 kolom di layar sangat lebar; tombol "Salin tautan".
 
 ### Tampilan
 

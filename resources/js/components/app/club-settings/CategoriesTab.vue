@@ -95,7 +95,7 @@ function add(): void {
                         >
                         <Button
                             size="icon-sm"
-                            variant="ghost"
+                            variant="outline"
                             aria-label="Hapus kategori"
                             :disabled="c.is_system || c.transactions_count > 0"
                             @click="remove(c)"

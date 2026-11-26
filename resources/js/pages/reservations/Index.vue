@@ -123,12 +123,14 @@ const columns: ColumnDef<ReservationRow, unknown>[] = [
         header: 'Kode',
         cell: ({ row }) =>
             h(
-                'button',
+                Button,
                 {
-                    class: 'font-mono text-xs font-semibold text-primary hover:underline',
+                    variant: 'outline',
+                    size: 'sm',
+                    class: 'font-mono text-xs font-semibold',
                     onClick: () => edit(row.original),
                 },
-                row.original.code,
+                () => row.original.code,
             ),
     },
     {
@@ -222,7 +224,7 @@ const columns: ColumnDef<ReservationRow, unknown>[] = [
                     h(
                         Button,
                         {
-                            variant: 'ghost',
+                            variant: 'outline',
                             size: 'icon-sm',
                             'aria-label': 'Aksi',
                         },
@@ -362,6 +364,7 @@ const selectClass =
             </form>
 
             <DataTable
+                :row-action="edit"
                 :columns="columns"
                 :data="reservations.data"
                 empty-text="Belum ada booking pada periode ini."

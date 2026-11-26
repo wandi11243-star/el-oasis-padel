@@ -1,49 +1,75 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import type { Component } from 'vue';
+import { SOFT_TONE } from '@/lib/tones';
 
-/** Kartu KPI dashboard: garis atas berwarna, label kecil, nilai besar. */
+/** Kartu KPI: garis atas berwarna, label kecil, nilai besar, ikon opsional. */
 const props = withDefaults(
     defineProps<{
         label: string;
         value: string | number;
         sub?: string;
-        tone?: 'default' | 'positive' | 'negative';
+        tone?:
+            | 'default'
+            | 'positive'
+            | 'negative'
+            | 'success'
+            | 'warning'
+            | 'danger'
+            | 'info';
+        icon?: Component;
     }>(),
-    { tone: 'default', sub: undefined },
+    { tone: 'default', sub: undefined, icon: undefined },
 );
 
-const toneClass = computed(
+const look = computed(
     () =>
         ({
-            default: 'border-t-primary',
-            positive: 'border-t-success',
-            negative: 'border-t-destructive',
+            default: { border: 'border-t-primary', icon: SOFT_TONE.primary },
+            positive: { border: 'border-t-success', icon: SOFT_TONE.success },
+            negative: {
+                border: 'border-t-destructive',
+                icon: SOFT_TONE.danger,
+            },
+            success: { border: 'border-t-success', icon: SOFT_TONE.success },
+            warning: { border: 'border-t-warning', icon: SOFT_TONE.warning },
+            danger: { border: 'border-t-destructive', icon: SOFT_TONE.danger },
+            info: { border: 'border-t-info', icon: SOFT_TONE.info },
         })[props.tone],
 );
 </script>
 
 <template>
     <div
-        class="rounded-xl border-t-4 bg-card px-4 py-3.5 shadow-sm"
-        :class="toneClass"
+        class="flex items-start gap-3 rounded-xl border-t-4 bg-card px-4 py-3.5 shadow-sm"
+        :class="look.border"
     >
-        <div
-            class="text-[11px] font-bold tracking-wide text-muted-foreground uppercase"
+        <span
+            v-if="icon"
+            class="hidden size-10 shrink-0 place-items-center rounded-full min-[420px]:grid"
+            :class="look.icon"
         >
-            {{ label }}
-        </div>
-        <div
-            class="mt-1 text-xl font-extrabold break-words tabular-nums"
-            :class="
-                tone === 'negative'
-                    ? 'text-destructive'
-                    : 'text-brand-dark dark:text-foreground'
-            "
-        >
-            {{ value }}
-        </div>
-        <div v-if="sub" class="mt-0.5 text-[11px] text-muted-foreground">
-            {{ sub }}
+            <component :is="icon" class="size-5" aria-hidden="true" />
+        </span>
+        <div class="min-w-0">
+            <div
+                class="text-[11px] font-bold tracking-wide text-muted-foreground uppercase"
+            >
+                {{ label }}
+            </div>
+            <div
+                class="mt-1 text-xl font-extrabold break-words tabular-nums"
+                :class="
+                    tone === 'negative'
+                        ? 'text-destructive'
+                        : 'text-brand-dark dark:text-foreground'
+                "
+            >
+                {{ value }}
+            </div>
+            <div v-if="sub" class="mt-0.5 text-[11px] text-muted-foreground">
+                {{ sub }}
+            </div>
         </div>
     </div>
 </template>

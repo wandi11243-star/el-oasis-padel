@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { ExternalLink, MessageCircle } from '@lucide/vue';
 import { ref } from 'vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
@@ -203,13 +204,13 @@ function remove(): void {
 <template>
     <Head :title="community?.name ?? 'Tambah komunitas'" />
     <div class="space-y-5 p-4 sm:p-6">
+        <PageHeader :title="community?.name ?? 'Tambah komunitas'" />
         <CustomerMembershipTabs active="communities" />
         <Button as-child variant="outline" size="sm"
             ><Link :href="backUrl ?? index().url"
                 >Kembali ke {{ backUrl ? 'Daftar member' : 'Komunitas' }}</Link
             ></Button
         >
-        <PageHeader :title="community?.name ?? 'Tambah komunitas'" />
 
         <Button v-if="community" as-child variant="outline">
             <Link :href="plays(community.id).url">Riwayat & catat main</Link>
@@ -283,38 +284,52 @@ function remove(): void {
                                 Profil pelanggan · {{ officer.customer_name }}
                             </p>
                             <p v-if="officer.phone" class="text-sm">
-                                <a
+                                <Button
                                     v-if="communityWhatsApp(officer.phone)"
-                                    :href="
-                                        communityWhatsApp(officer.phone) ??
-                                        undefined
-                                    "
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="underline"
-                                    >{{ officer.phone }}</a
+                                    as-child
+                                    variant="outline"
+                                    size="sm"
+                                    class="mt-1"
                                 >
+                                    <a
+                                        :href="
+                                            communityWhatsApp(officer.phone) ??
+                                            undefined
+                                        "
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        ><MessageCircle />
+                                        {{ officer.phone }}</a
+                                    >
+                                </Button>
                                 <span v-else>{{ officer.phone }}</span>
                             </p>
                             <p v-if="officer.instagram" class="text-sm">
-                                <a
+                                <Button
                                     v-if="
                                         communitySocial(
                                             officer.instagram,
                                             'instagram',
                                         )
                                     "
-                                    :href="
-                                        communitySocial(
-                                            officer.instagram,
-                                            'instagram',
-                                        ) ?? undefined
-                                    "
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="underline"
-                                    >{{ officer.instagram }}</a
+                                    as-child
+                                    variant="outline"
+                                    size="sm"
+                                    class="mt-1"
                                 >
+                                    <a
+                                        :href="
+                                            communitySocial(
+                                                officer.instagram,
+                                                'instagram',
+                                            ) ?? undefined
+                                        "
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        ><ExternalLink />
+                                        {{ officer.instagram }}</a
+                                    >
+                                </Button>
                                 <span v-else>{{ officer.instagram }}</span>
                             </p>
                         </div>
@@ -329,7 +344,7 @@ function remove(): void {
                             <Button
                                 v-if="can('community.delete')"
                                 size="sm"
-                                variant="ghost"
+                                variant="outline"
                                 @click="
                                     removal = {
                                         url: officerRoutes.destroy({
@@ -445,7 +460,7 @@ function remove(): void {
                             <Button
                                 v-if="can('community.delete')"
                                 size="sm"
-                                variant="ghost"
+                                variant="outline"
                                 @click="
                                     removal = {
                                         url: memberRoutes.destroy({
@@ -583,7 +598,7 @@ function remove(): void {
                             <Button
                                 v-if="can('community.delete')"
                                 size="sm"
-                                variant="ghost"
+                                variant="outline"
                                 @click="
                                     removal = {
                                         url: contactRoutes.destroy({

@@ -8,6 +8,7 @@ use App\Actions\Communities\ManageCommunity;
 use App\Models\Community;
 use App\Models\User;
 use App\Services\Communities\CommunityAnalyticsService;
+use App\Services\Customers\MemberDirectoryService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ use Inertia\Response;
 
 class CommunityController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, MemberDirectoryService $directory): Response
     {
         $filters = $request->validate([
             'q' => 'nullable|string|max:120',
@@ -46,6 +47,11 @@ class CommunityController extends Controller
             $query->addSelect(['leader_phone' => $leader->select('phone')]);
         }
         $communities = $query->orderBy('city')->orderBy('name')->orderBy('id')->paginate(20)->withQueryString();
+        $facts = $directory->communityFacts(
+            array_values(array_map(fn (Community $community): int => (int) $community->getKey(), $communities->items())),
+            Gate::any(['community.manage', 'community.contact']),
+        );
+        $communities->through(fn (Community $community): array => $community->toArray() + $facts[(int) $community->getKey()]);
 
         return Inertia::render('communities/Index', [
             'communities' => $communities,

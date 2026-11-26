@@ -28,14 +28,28 @@ beforeEach(function () {
     $this->court = Court::query()->ordered()->firstOrFail();
 });
 
-it('keeps the daily grid default and uses the server date', function () {
+it('opens the daily floor plan by default and uses the server date', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-11 12:00:00', 'Asia/Jakarta'));
     $this->actingAs($this->by)->get(route('reservations.schedule'))->assertInertia(fn (Assert $page) => $page
         ->where('date', '2026-11-11')->where('today', '2026-11-11')
-        ->where('range.type', 'daily')->where('view', 'grid')->has('days', 1)
+        ->where('range.type', 'daily')->where('view', 'map')->has('days', 1)
         ->where('range.previous_date', '2026-11-10')->where('range.next_date', '2026-11-12')
         ->where('tableReservations', null));
 });
+
+it('shows one day on the floor plan whatever period is asked', function (string $period): void {
+    scheduleViewBooking($this->by, $this->court, '2026-11-11');
+    $this->actingAs($this->by)->get(route('reservations.schedule', ['date' => '2026-11-11', 'period' => $period, 'view' => 'map']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('view', 'map')->where('range.type', 'daily')
+            ->where('range.start_date', '2026-11-11')->where('range.end_date', '2026-11-11')
+            ->has('days', 1)->has('reservations', 1)->where('tableReservations', null));
+})->with(['daily', 'weekly', 'monthly']);
+
+it('keeps a link without a view on the period it asks for', function (string $period, string $view): void {
+    $this->actingAs($this->by)->get(route('reservations.schedule', ['date' => '2026-11-11', 'period' => $period]))
+        ->assertInertia(fn (Assert $page) => $page->where('view', $view)->where('range.type', $period));
+})->with([['daily', 'map'], ['weekly', 'grid'], ['monthly', 'grid']]);
 
 it('supports both views for every schedule period', function (string $period, string $view, string $start, string $end, int $cells) {
     scheduleViewBooking($this->by, $this->court, '2026-11-11');
@@ -122,7 +136,7 @@ it('authorizes all periods and views by permission and keeps view-only accounts 
             ->where('can.create', false)->where('can.update', false)->where('can.delete', false));
         $this->actingAs(User::factory()->withRole('investor')->create())->get($url)->assertForbidden();
     }
-})->with(['grid', 'table']);
+})->with(['map', 'grid', 'table']);
 
 it('rejects invalid schedule filters before loading data', function (array $query, string $field) {
     $this->actingAs($this->by)->getJson(route('reservations.schedule', $query))->assertUnprocessable()->assertJsonValidationErrors($field);

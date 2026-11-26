@@ -1,11 +1,37 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { h, ref } from 'vue';
+import {
+    History,
+    LayoutGrid,
+    List,
+    Package,
+    PackageX,
+    Plus,
+    Search,
+    TriangleAlert,
+    Wrench,
+} from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
+import { computed, h, nextTick, ref, useTemplateRef } from 'vue';
 import DataTable from '@/components/app/DataTable.vue';
+import EmptyState from '@/components/app/EmptyState.vue';
+import IconBadge from '@/components/app/IconBadge.vue';
+import { categoryIcon } from '@/components/app/inventory/categoryIcon';
+import InventoryItemCard from '@/components/app/inventory/InventoryItemCard.vue';
+import ItemActions from '@/components/app/inventory/ItemActions.vue';
+import MovementDialog from '@/components/app/inventory/MovementDialog.vue';
+import MovementTimeline from '@/components/app/inventory/MovementTimeline.vue';
+import StockAttention from '@/components/app/inventory/StockAttention.vue';
+import { STOCK_LOOK } from '@/components/app/inventory/stock-look';
+import type {
+    InventoryItem as Item,
+    InventoryMovement as Movement,
+} from '@/components/app/inventory/types';
 import KpiCard from '@/components/app/KpiCard.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import PaginationBar from '@/components/app/PaginationBar.vue';
+import SectionHeading from '@/components/app/SectionHeading.vue';
+import ViewToggle from '@/components/app/ViewToggle.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,39 +43,25 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { index, store, update, movement } from '@/routes/inventory';
-import { formatDate } from '@/lib/format';
+import { formatNumber } from '@/lib/format';
+import { index, store, update } from '@/routes/inventory';
 import type { Paginated } from '@/types';
 
-type Item = {
-    id: number;
-    name: string;
-    category: string;
-    unit: string;
-    location: string | null;
-    available_quantity: number;
-    damaged_quantity: number;
-    minimum_quantity: number;
-    notes: string | null;
-    is_active: boolean;
-};
-type Movement = {
-    id: number;
-    date: string;
-    kind: string;
-    quantity: number;
-    available_after: number;
-    damaged_after: number;
-    notes: string;
-    item: Pick<Item, 'name' | 'unit'>;
-    creator: { name: string } | null;
-};
+type Status = 'all' | 'low' | 'out' | 'damaged' | 'inactive';
+type View = 'cards' | 'table';
+
 const props = defineProps<{
     items: Paginated<Item>;
     movements: Paginated<Movement>;
     historyItem: Item | null;
-    summary: { active: number; low: number; damaged: number };
-    filters: { search: string; status: string; item: number | null };
+    summary: { active: number; low: number; out: number; damaged: number };
+    attention: Item[];
+    filters: {
+        search: string;
+        status: Status;
+        item: number | null;
+        view: View;
+    };
     kinds: Record<string, string>;
     today: string;
     can: { manage: boolean; move: boolean };
@@ -58,10 +70,10 @@ defineOptions({
     layout: { breadcrumbs: [{ title: 'Inventaris', href: index() }] },
 });
 const search = ref(props.filters.search);
-const status = ref(props.filters.status);
 const editing = ref<Item | null>(null);
 const open = ref(false);
-const moving = ref<Item | null>(null);
+const moving = ref<{ item: Item; kind: string } | null>(null);
+const historySection = useTemplateRef<HTMLElement>('historySection');
 const form = useForm({
     name: '',
     category: '',
@@ -71,18 +83,94 @@ const form = useForm({
     notes: '',
     is_active: true,
 });
-const stock = useForm({
-    kind: 'received',
-    quantity: 1,
-    date: props.today,
-    notes: '',
-});
-function filter(item = props.filters.item): void {
+
+const statusOptions: { value: Status; label: string }[] = [
+    { value: 'all', label: 'Semua' },
+    { value: 'low', label: 'Perlu diisi' },
+    { value: 'out', label: 'Habis' },
+    { value: 'damaged', label: 'Ada rusak' },
+    { value: 'inactive', label: 'Nonaktif' },
+];
+const viewOptions = [
+    { value: 'cards' as const, label: 'Kartu', icon: LayoutGrid },
+    { value: 'table' as const, label: 'Tabel', icon: List },
+];
+
+/** Angka ringkasan sekaligus jalan pintas menyaring daftar. */
+const kpiCards = computed(() => [
+    {
+        status: 'all' as const,
+        label: 'Jenis barang aktif',
+        value: props.summary.active,
+        sub: 'jenis yang dipantau',
+        icon: Package,
+        tone: 'default' as const,
+    },
+    {
+        status: 'low' as const,
+        label: 'Perlu diisi',
+        value: props.summary.low,
+        sub: 'menipis dan habis',
+        icon: TriangleAlert,
+        tone: 'warning' as const,
+    },
+    {
+        status: 'out' as const,
+        label: 'Habis',
+        value: props.summary.out,
+        sub: 'tidak ada stok tersedia',
+        icon: PackageX,
+        tone: 'danger' as const,
+    },
+    {
+        status: 'damaged' as const,
+        label: 'Ada barang rusak',
+        value: props.summary.damaged,
+        sub: 'jenis dengan stok rusak',
+        icon: Wrench,
+        tone: 'info' as const,
+    },
+]);
+
+function visit(
+    changes: { status?: Status; item?: number | null; view?: View },
+    onSuccess?: () => void,
+): void {
+    const status = changes.status ?? props.filters.status;
+    const view = changes.view ?? props.filters.view;
+
     router.get(
         index().url,
-        { search: search.value, status: status.value, item },
-        { preserveState: true, preserveScroll: true, replace: true },
+        {
+            search: search.value || undefined,
+            status: status === 'all' ? undefined : status,
+            item:
+                (changes.item === undefined
+                    ? props.filters.item
+                    : changes.item) ?? undefined,
+            view: view === 'table' ? view : undefined,
+            // Changing only the layout keeps the page being read.
+            page:
+                changes.view && props.items.current_page > 1
+                    ? props.items.current_page
+                    : undefined,
+        },
+        { preserveState: true, preserveScroll: true, replace: true, onSuccess },
     );
+}
+function showHistory(item: Item): void {
+    visit({ item: item.id }, () => {
+        void nextTick(() =>
+            historySection.value?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start',
+            }),
+        );
+    });
+}
+function clearFilters(): void {
+    search.value = '';
+    visit({ status: 'all' });
 }
 function edit(item: Item | null = null): void {
     editing.value = item;
@@ -109,81 +197,71 @@ function save(): void {
     if (editing.value) form.put(update(editing.value.id).url, options);
     else form.post(store().url, options);
 }
-function move(item: Item): void {
-    stock.reset();
-    stock.clearErrors();
-    moving.value = item;
+function move(item: Item, kind = 'received'): void {
+    moving.value = { item, kind };
 }
-function saveStock(): void {
-    if (!moving.value) return;
-    stock.post(movement(moving.value.id).url, {
-        preserveScroll: true,
-        onSuccess: () => {
-            moving.value = null;
-        },
-    });
-}
+
+const isFiltered = computed(
+    () => props.filters.search !== '' || props.filters.status !== 'all',
+);
+
 const columns: ColumnDef<Item, unknown>[] = [
-    { header: 'Barang', accessorKey: 'name' },
+    {
+        header: 'Barang',
+        cell: ({ row }) =>
+            h('div', { class: 'flex items-center gap-2' }, [
+                h(categoryIcon(row.original.category, row.original.name), {
+                    class: 'size-4 shrink-0 text-primary',
+                    'aria-hidden': 'true',
+                }),
+                h('b', row.original.name),
+            ]),
+    },
     { header: 'Kategori', accessorKey: 'category' },
     { header: 'Lokasi', cell: ({ row }) => row.original.location || '—' },
     {
         header: 'Tersedia',
         cell: ({ row }) =>
-            `${row.original.available_quantity} ${row.original.unit}`,
+            h(
+                'span',
+                { class: 'whitespace-nowrap tabular-nums' },
+                `${formatNumber(row.original.available_quantity)} ${row.original.unit}`,
+            ),
     },
     {
         header: 'Rusak',
         cell: ({ row }) =>
-            `${row.original.damaged_quantity} ${row.original.unit}`,
+            h(
+                'span',
+                { class: 'whitespace-nowrap tabular-nums' },
+                `${formatNumber(row.original.damaged_quantity)} ${row.original.unit}`,
+            ),
     },
     {
         header: 'Status',
-        cell: ({ row }) =>
-            !row.original.is_active
-                ? 'Nonaktif'
-                : row.original.available_quantity <=
-                    row.original.minimum_quantity
-                  ? 'Stok rendah'
-                  : 'Cukup',
+        cell: ({ row }) => {
+            const look = STOCK_LOOK[row.original.stock_state];
+
+            return h(
+                IconBadge,
+                { icon: look.icon, tone: look.tone },
+                () => look.label,
+            );
+        },
     },
     {
         id: 'actions',
         header: 'Aksi',
         cell: ({ row }) =>
-            h('div', { class: 'flex flex-wrap justify-end gap-1' }, [
-                props.can.move && row.original.is_active
-                    ? h(
-                          Button,
-                          {
-                              variant: 'outline',
-                              size: 'sm',
-                              onClick: () => move(row.original),
-                          },
-                          () => 'Catat stok',
-                      )
-                    : null,
-                props.can.manage
-                    ? h(
-                          Button,
-                          {
-                              variant: 'ghost',
-                              size: 'sm',
-                              onClick: () => edit(row.original),
-                          },
-                          () => 'Ubah',
-                      )
-                    : null,
-                h(
-                    Button,
-                    {
-                        variant: 'ghost',
-                        size: 'sm',
-                        onClick: () => filter(row.original.id),
-                    },
-                    () => 'Riwayat',
-                ),
-            ]),
+            h(ItemActions, {
+                class: 'justify-end',
+                item: row.original,
+                canMove: props.can.move,
+                canManage: props.can.manage,
+                onMove: (item: Item) => move(item),
+                onEdit: (item: Item) => edit(item),
+                onHistory: (item: Item) => showHistory(item),
+            }),
         meta: { align: 'right' },
     },
 ];
@@ -191,120 +269,140 @@ const columns: ColumnDef<Item, unknown>[] = [
 
 <template>
     <Head title="Inventaris" />
-    <div class="flex flex-col gap-6 p-4 lg:p-6">
+    <div class="space-y-4 p-4 sm:p-6">
         <PageHeader
             title="Inventaris"
             description="Pantau barang klub, kondisi, dan setiap perubahan stok."
         >
             <Button v-if="can.manage" class="bg-brand-gradient" @click="edit()"
-                >Tambah barang</Button
+                ><Plus /> Tambah barang</Button
             >
         </PageHeader>
-        <div class="grid gap-3 sm:grid-cols-3">
-            <KpiCard label="Jenis barang aktif" :value="summary.active" />
-            <KpiCard
-                label="Perlu diisi kembali"
-                :value="summary.low"
-                :tone="summary.low ? 'negative' : 'positive'"
-            />
-            <KpiCard label="Jenis barang rusak" :value="summary.damaged" />
+
+        <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <button
+                v-for="card in kpiCards"
+                :key="card.status"
+                type="button"
+                class="rounded-xl text-left transition hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
+                :class="
+                    filters.status === card.status && card.status !== 'all'
+                        ? 'ring-2 ring-primary'
+                        : ''
+                "
+                :aria-pressed="filters.status === card.status"
+                :data-test="`inventory-kpi-${card.status}`"
+                @click="visit({ status: card.status })"
+            >
+                <KpiCard
+                    class="h-full"
+                    :label="card.label"
+                    :value="formatNumber(card.value)"
+                    :sub="card.sub"
+                    :icon="card.icon"
+                    :tone="card.tone"
+                />
+            </button>
         </div>
-        <section class="rounded-xl border bg-card p-4">
-            <form class="mb-4 flex flex-wrap gap-3" @submit.prevent="filter()">
+
+        <StockAttention
+            :items="attention"
+            :total="summary.low"
+            :can-move="can.move"
+            @receive="(item) => move(item, 'received')"
+            @show-all="visit({ status: 'low' })"
+        />
+
+        <section
+            class="space-y-4 rounded-xl border bg-card p-4 shadow-sm sm:p-5"
+        >
+            <form class="flex gap-2" @submit.prevent="visit({})">
                 <Input
                     v-model="search"
-                    class="max-w-sm"
+                    class="min-w-0 sm:max-w-sm"
                     aria-label="Cari inventaris"
                     placeholder="Cari nama, kategori, atau lokasi…"
                 />
-                <select
-                    v-model="status"
-                    class="h-9 rounded-md border bg-background px-3 text-sm"
-                    aria-label="Filter stok"
-                    @change="filter()"
-                >
-                    <option value="all">Semua barang</option>
-                    <option value="low">Stok rendah</option>
-                    <option value="damaged">Ada yang rusak</option>
-                    <option value="inactive">Nonaktif</option>
-                </select>
-                <Button variant="outline" type="submit">Cari</Button>
+                <Button variant="outline" type="submit"><Search /> Cari</Button>
             </form>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <ViewToggle
+                    label="Filter stok"
+                    :options="statusOptions"
+                    :model-value="filters.status"
+                    @update:model-value="visit({ status: $event })"
+                />
+                <ViewToggle
+                    label="Tampilan barang"
+                    :options="viewOptions"
+                    :model-value="filters.view"
+                    @update:model-value="visit({ view: $event })"
+                />
+            </div>
+            <EmptyState
+                v-if="!items.data.length"
+                :icon="Package"
+                :title="
+                    isFiltered
+                        ? 'Tidak ada barang yang sesuai'
+                        : 'Belum ada barang'
+                "
+                :description="
+                    isFiltered
+                        ? 'Coba kata lain atau tampilkan semua barang.'
+                        : 'Tambahkan bola, raket, perlengkapan latihan, atau barang lainnya.'
+                "
+            >
+                <Button
+                    v-if="isFiltered"
+                    variant="outline"
+                    @click="clearFilters"
+                    >Tampilkan semua</Button
+                >
+            </EmptyState>
+            <ul
+                v-else-if="filters.view === 'cards'"
+                class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+            >
+                <InventoryItemCard
+                    v-for="item in items.data"
+                    :key="item.id"
+                    :item="item"
+                    :can-move="can.move"
+                    :can-manage="can.manage"
+                    @move="(row) => move(row)"
+                    @edit="edit"
+                    @history="showHistory"
+                />
+            </ul>
             <DataTable
+                v-else
                 :columns="columns"
                 :data="items.data"
-                empty-text="Belum ada barang yang sesuai. Tambahkan bola, raket, perlengkapan latihan, atau barang lainnya."
+                :row-action="showHistory"
             />
             <PaginationBar :paginator="items" />
         </section>
-        <section class="rounded-xl border bg-card p-4">
-            <div class="mb-3 flex items-center justify-between gap-3">
-                <h2 class="font-bold">
-                    Riwayat {{ historyItem?.name ?? 'semua barang' }}
-                </h2>
+
+        <section
+            ref="historySection"
+            class="scroll-mt-4 space-y-4 rounded-xl border bg-card p-4 shadow-sm sm:p-5"
+        >
+            <SectionHeading
+                :title="`Riwayat ${historyItem?.name ?? 'semua barang'}`"
+                :icon="History"
+                tone="info"
+                description="Saldo menunjukkan urutan pencatatan. Setiap koreksi dicatat sebagai pergerakan baru."
+            >
                 <Button
                     v-if="historyItem"
                     size="sm"
-                    variant="ghost"
-                    @click="filter(null)"
+                    variant="outline"
+                    @click="visit({ item: null })"
                     >Semua barang</Button
                 >
-            </div>
-            <p class="mb-4 text-sm text-muted-foreground">
-                Saldo menunjukkan urutan pencatatan. Setiap koreksi dicatat
-                sebagai pergerakan baru.
-            </p>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead>
-                        <tr class="border-b text-muted-foreground">
-                            <th class="p-2">Tanggal</th>
-                            <th class="p-2">Barang / perubahan</th>
-                            <th class="p-2">Jumlah</th>
-                            <th class="p-2">Saldo tersedia / rusak</th>
-                            <th class="p-2">Keterangan / petugas</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr
-                            v-for="entry in movements.data"
-                            :key="entry.id"
-                            class="border-b last:border-0"
-                        >
-                            <td class="p-2 whitespace-nowrap">
-                                {{ formatDate(entry.date.slice(0, 10)) }}
-                            </td>
-                            <td class="p-2">
-                                {{ entry.item.name }}
-                                <div class="text-xs text-muted-foreground">
-                                    {{ kinds[entry.kind] }}
-                                </div>
-                            </td>
-                            <td class="p-2">
-                                {{ entry.quantity }} {{ entry.item.unit }}
-                            </td>
-                            <td class="p-2">
-                                {{ entry.available_after }} /
-                                {{ entry.damaged_after }}
-                            </td>
-                            <td class="p-2">
-                                {{ entry.notes }}
-                                <div class="text-xs text-muted-foreground">
-                                    {{ entry.creator?.name ?? '—' }}
-                                </div>
-                            </td>
-                        </tr>
-                        <tr v-if="!movements.data.length">
-                            <td
-                                colspan="5"
-                                class="p-6 text-center text-muted-foreground"
-                            >
-                                Belum ada pergerakan stok.
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+            </SectionHeading>
+            <MovementTimeline :movements="movements.data" :kinds="kinds" />
             <PaginationBar :paginator="movements" />
         </section>
     </div>
@@ -380,77 +478,10 @@ const columns: ColumnDef<Item, unknown>[] = [
             </form>
         </DialogContent></Dialog
     >
-    <Dialog
-        :open="!!moving"
-        @update:open="
-            (value) => {
-                if (!value) moving = null;
-            }
-        "
-        ><DialogContent
-            ><DialogHeader
-                ><DialogTitle
-                    >Catat stok · {{ moving?.name }}</DialogTitle
-                ></DialogHeader
-            >
-            <p class="text-sm text-muted-foreground">
-                Tersedia {{ moving?.available_quantity }} · Rusak
-                {{ moving?.damaged_quantity }} {{ moving?.unit }}
-            </p>
-            <form class="grid gap-4" @submit.prevent="saveStock">
-                <div class="grid gap-1.5">
-                    <Label for="stock-kind">Jenis pergerakan</Label
-                    ><select
-                        id="stock-kind"
-                        v-model="stock.kind"
-                        class="h-9 rounded-md border bg-background px-3 text-sm"
-                    >
-                        <option
-                            v-for="(label, key) in kinds"
-                            :key="key"
-                            :value="key"
-                        >
-                            {{ label }}
-                        </option></select
-                    ><InputError :message="stock.errors.kind" />
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div class="grid gap-1.5">
-                        <Label for="stock-qty"
-                            >Jumlah ({{ moving?.unit }})</Label
-                        ><Input
-                            id="stock-qty"
-                            v-model.number="stock.quantity"
-                            type="number"
-                            min="1"
-                            max="1000000"
-                            required
-                        /><InputError :message="stock.errors.quantity" />
-                    </div>
-                    <div class="grid gap-1.5">
-                        <Label for="stock-date">Tanggal</Label
-                        ><Input
-                            id="stock-date"
-                            v-model="stock.date"
-                            type="date"
-                            :max="today"
-                            required
-                        /><InputError :message="stock.errors.date" />
-                    </div>
-                </div>
-                <div class="grid gap-1.5">
-                    <Label for="stock-notes">Keterangan</Label
-                    ><Textarea
-                        id="stock-notes"
-                        v-model="stock.notes"
-                        placeholder="Contoh: Stok awal / bola habis dipakai / raket retak"
-                        required
-                    /><InputError :message="stock.errors.notes" />
-                </div>
-                <Button :disabled="stock.processing" class="bg-brand-gradient"
-                    >Catat pergerakan</Button
-                >
-            </form>
-        </DialogContent></Dialog
-    >
+    <MovementDialog
+        :target="moving"
+        :kinds="kinds"
+        :today="today"
+        @close="moving = null"
+    />
 </template>

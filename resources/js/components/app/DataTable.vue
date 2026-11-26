@@ -10,18 +10,23 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { isAreaClick } from '@/lib/row-click';
 
 /**
  * Tabel data (TanStack + shadcn-vue). Paginasi & filter dilakukan di server;
  * pasangkan dengan <PaginationBar> untuk data hasil ->paginate().
  *
  * Kolom rata kanan: set `meta: { align: 'right' }` pada ColumnDef.
+ *
+ * `rowAction`: klik di area mana pun pada baris menjalankannya. Baris tetap
+ * harus punya tombol/tautan untuk aksi yang sama (pengguna keyboard).
  */
 const props = withDefaults(
     defineProps<{
         columns: ColumnDef<TData, unknown>[];
         data: TData[];
         emptyText?: string;
+        rowAction?: (row: TData) => void;
     }>(),
     { emptyText: 'Belum ada data.' },
 );
@@ -36,6 +41,10 @@ const table = useVueTable({
     getCoreRowModel: getCoreRowModel(),
     manualPagination: true,
 });
+
+function onRowClick(event: MouseEvent, row: TData): void {
+    if (props.rowAction && isAreaClick(event)) props.rowAction(row);
+}
 
 const alignClass = (meta: unknown): string =>
     (meta as { align?: string } | undefined)?.align === 'right'
@@ -70,6 +79,9 @@ const alignClass = (meta: unknown): string =>
                     <TableRow
                         v-for="row in table.getRowModel().rows"
                         :key="row.id"
+                        :class="rowAction ? 'cursor-pointer' : ''"
+                        :data-clickable="rowAction ? '' : undefined"
+                        @click="onRowClick($event, row.original)"
                     >
                         <TableCell
                             v-for="cell in row.getVisibleCells()"
