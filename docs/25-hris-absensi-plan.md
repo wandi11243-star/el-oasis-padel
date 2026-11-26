@@ -1,7 +1,7 @@
 # 25 — Plan: Absensi karyawan di hris.eloasispadel.com
 
 Status: **rencana, belum ada kode** (26 November 2026). Bagian dari [24](24-revisi-tampilan-plan.md) fase R5.
-Bagian bertanda **(usulan)** belum disetujui pengguna — lihat §11.
+Keputusan pengguna dan yang masih menunggu ada di §11.
 
 ## 1. Permintaan dan keputusan pengguna
 
@@ -36,7 +36,7 @@ Sumber (hanya dibaca): `HRIS Laksamana/packages/wajah`, `apps/web/src/lib/{wajah
 | `FaceMatcher`, aturan shift/radius/telat dari `PunchRules` | Ditulis sebagai `app/Services/Attendance/` dengan test Pest |
 | Roster, blok shift, Pekerja Harian, lembur, DW | **Tidak** dibawa (blok shift bisa menyusul bila diminta) |
 
-`laksamana-api` berada di akun GitHub lain (`dwipapap`). Pemakaian ulang logikanya (`FaceMatcher`, `PunchRules`) **belum dikonfirmasi** — lihat §11.
+Repo `laksamana-api` sudah milik pengguna (`wandi11243-star/laksamana-api`, diperiksa 26 November 2026; remote lokal lama masih menunjuk `dwipapap`, GitHub mengalihkannya). Logikanya boleh dipakai ulang.
 
 ## 3. Tempat sidik wajah dihitung
 
@@ -44,7 +44,7 @@ Shared hosting El Oasis menjalankan PHP; belum ada tempat untuk layanan Node sep
 
 | Opsi | Cara kerja | Kelebihan | Kekurangan |
 | --- | --- | --- | --- |
-| **A (usulan tahap awal)** | HP menghitung sidik (`onnxruntime-web`), server PHP mencocokkan | Tanpa biaya server; data wajah tidak keluar dari sistem El Oasis | HP mengunduh ±24 MB sekali; karyawan yang paham teknis bisa mengirim sidik tersimpan tanpa kamera (alasan ADR-0011) |
+| **A (dipilih pengguna)** | HP menghitung sidik (`onnxruntime-web`), server PHP mencocokkan | Tanpa biaya server; data wajah tidak keluar dari sistem El Oasis | HP mengunduh ±24 MB sekali; karyawan yang paham teknis bisa mengirim sidik tersimpan tanpa kamera (alasan ADR-0011) |
 | B | VPS sendiri menjalankan salinan `apps/wajah` + bukti bertanda tangan | Setara HRIS Laksamana; HP ringan | Biaya VPS bulanan dan satu layanan lagi untuk dirawat |
 | C | Menumpang layanan wajah Laksamana | Sudah ada | **Tidak disarankan**: foto wajah karyawan El Oasis melewati server usaha lain, dan secret harus dibagi |
 
@@ -52,7 +52,16 @@ Rancangan A harus siap naik ke B **tanpa migrasi ulang**: server menerima `face_
 
 Pengaman pada opsi A: foto selalu disimpan untuk diperiksa admin, sidik terdaftar tidak pernah dikirim ke HP, dan pembatasan frekuensi percobaan. Ini mengurangi, **tidak menghilangkan**, kemungkinan kecurangan.
 
-### Dependency dan berkas baru (butuh persetujuan)
+### Supaya opsi A hemat
+
+| Hal | Cara |
+| --- | --- |
+| Unduhan HP ±24 MB | Hanya sekali per HP: model dan WASM disimpan di cache browser (Cache API, nama file berversi). Unduhan ulang hanya bila model diganti. Hanya dimuat di halaman HRIS; Team dan website tidak terkena |
+| Deploy | Model dan WASM **tidak** ikut tiap rilis: dikecualikan dari `ReleaseBuilder` dan disalin sekali ke `public/hris-assets/` di hosting oleh skrip aktivasi bila sha256 berbeda. Rilis biasa tetap kecil |
+| Ruang foto | Foto absen hanya **potongan wajah** 320 px JPEG kualitas 0,7 (±15–25 KB), bukan foto penuh. Foto pendaftaran tetap 720 px. Perkiraan: 10 karyawan × 2 absen × 30 hari ≈ 600 foto/bulan ≈ 15 MB/bulan |
+| Server | Pencocokan hanya 128 angka per absen (ringan untuk PHP). Tidak ada layanan atau biaya tambahan |
+
+### Dependency dan berkas baru (disetujui pengguna)
 
 - `onnxruntime-web` (versi dipatok; HRIS memakai 1.30.0).
 - Model `face_detection_yunet_2026may.onnx` (±0,2 MB, MIT) dan `face_recognition_sface_2021dec_int8.onnx` (±9,9 MB, Apache-2.0), dari opencv_zoo, dengan pemeriksaan sha256. Varian `int8bq` tidak bisa jalan di ONNX Runtime.
@@ -88,7 +97,7 @@ Tanpa wajah terdaftar, tombol absen terkunci.
 1. Layar menampilkan jam server, shift hari ini, dan status.
 2. Ambil lokasi; tampilkan jarak dan akurasi.
 3. Kamera depan: **tepat satu wajah**.
-4. **(usulan, tambahan di luar HRIS)** Tantangan acak: foto lurus lalu satu toleh kiri/kanan yang dipilih acak. Mempersulit absen memakai foto cetak atau foto diam; **video masih bisa lolos**, dan pada opsi A tantangan ini dinilai di HP.
+4. **(menunggu keputusan)** Toleh acak: foto lurus lalu satu toleh kiri/kanan yang dipilih acak. Mempersulit absen memakai foto cetak atau foto diam; **video masih bisa lolos**, dan pada opsi A tantangan ini dinilai di HP.
 5. Kirim. Hasilnya **Tercatat** atau **Menunggu persetujuan**.
 6. Riwayat bulan ini: jam masuk/pulang, menit terlambat, status.
 
@@ -181,14 +190,18 @@ Karena belum ada karyawan, H0–H6 diuji dengan karyawan demo di database lokal.
 
 H0 membutuhkan HP yang bisa membuka server uji lewat HTTPS; cara aksesnya disepakati dengan pengguna lebih dulu.
 
-## 11. Menunggu persetujuan pengguna
+## 11. Keputusan pengguna
 
-1. Opsi **A** untuk tahap awal (§3)?
-2. Setuju menambah `onnxruntime-web` dan model ±10 MB ke repository?
-3. Absen di luar ketentuan **masuk antrean persetujuan**, bukan ditolak (§7)?
-4. Tantangan toleh acak saat absen (§5.2 no. 4): dipakai?
-5. Foto absen disimpan berapa lama? Belum ada penghapusan otomatis (scheduler kosong, ADR-065).
-6. Boleh memakai ulang logika dari `laksamana-api` (akun GitHub `dwipapap`)? Pastikan dengan pemiliknya bila repo itu bukan milik pengguna.
+| # | Hal | Keputusan |
+| --- | --- | --- |
+| 1 | Tempat hitung sidik | **Opsi A**, dengan langkah hemat §3 |
+| 2 | `onnxruntime-web` + model | **Disetujui**; ditambahkan sekali, berubah hanya bila model diganti |
+| 3 | Absen di luar ketentuan | **Masuk antrean persetujuan** |
+| 4 | Toleh acak saat absen | **Menunggu jawaban** (sudah dijelaskan ke pengguna) |
+| 5 | Lama simpan foto absen | **Menunggu jawaban.** Usulan: foto absen **6 bulan**, foto pendaftaran selama karyawan aktif lalu dihapus saat akun dinonaktifkan; catatan jam/lokasi/status tetap disimpan (dasar gaji). 1 tahun masih wajar bila ingin bukti lebih lama |
+| 6 | Pakai ulang logika `laksamana-api` | **Boleh**, repo milik pengguna |
+
+Penghapusan foto lama: scheduler kosong (ADR-065), jadi dibuat tombol admin **"Hapus foto absen lebih lama dari N bulan"** dengan pratinjau jumlah dan konfirmasi, dicatat di activity log. Cron hosting bisa menyusul bila pengguna mengaktifkannya.
 
 Foto, sidik wajah, dan lokasi adalah data pribadi (sidik wajah termasuk data biometrik): karyawan harus diberi tahu dan menyetujui, akses dibatasi.
 
