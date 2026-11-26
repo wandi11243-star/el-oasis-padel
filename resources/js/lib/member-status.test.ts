@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { avatarTone } from './avatar-tone';
 import { formatPhone } from './format';
-import { communityLook, duesText } from './member-status';
+import { communityLook, duesText, habitLook } from './member-status';
 
 describe('duesText', () => {
     it('menyebut tanggal untuk iuran aktif dan jatuh tempo', () => {
@@ -31,6 +31,15 @@ describe('tampilan kartu', () => {
     it('tetap menampilkan status komunitas yang belum dikenal', () => {
         expect(communityLook('aktif').label).toBe('Aktif');
         expect(communityLook('lain').label).toBe('lain');
+    });
+
+    it('menjelaskan kebiasaan main dengan warna sesuai keadaannya', () => {
+        expect(habitLook('Telat dari pola')).toMatchObject({
+            label: 'Lewat jadwal biasanya',
+            tone: 'warning',
+        });
+        expect(habitLook('Rutin').tone).toBe('success');
+        expect(habitLook('Lain').label).toBe('Lain');
     });
 
     it('memecah nomor HP per empat angka', () => {

@@ -46,6 +46,37 @@ const COMMUNITY_LOOK: Record<string, Look & { label: string }> = {
     nonaktif: { label: 'Nonaktif', icon: CirclePause, tone: 'muted' },
 };
 
+/** Kebiasaan main (BR-113); kuncinya persis seperti yang dikirim server. */
+const HABIT_LOOK: Record<string, Look & { label: string }> = {
+    Rutin: { label: 'Rutin', icon: CircleCheck, tone: 'success' },
+    Baru: { label: 'Baru', icon: Sprout, tone: 'info' },
+    'Telat dari pola': {
+        label: 'Lewat jadwal biasanya',
+        icon: Clock,
+        tone: 'warning',
+    },
+    'Lama tidak main': {
+        label: 'Lama tidak main',
+        icon: CircleX,
+        tone: 'danger',
+    },
+    'Belum pernah main': {
+        label: 'Belum pernah main',
+        icon: CircleDashed,
+        tone: 'muted',
+    },
+};
+
+export function habitLook(status: string): Look & { label: string } {
+    return (
+        HABIT_LOOK[status] ?? {
+            label: status,
+            icon: CircleSlash,
+            tone: 'muted',
+        }
+    );
+}
+
 export function communityLook(status: string): Look & { label: string } {
     return (
         COMMUNITY_LOOK[status] ?? {

@@ -99,7 +99,7 @@ Letak: `resources/js/components/app/`.
 
 ## R1 — Member & Komunitas
 
-> **Diterapkan, menunggu review PR** (F6-27, BR-115). Beda dari rencana: ringkasan hanya di Daftar member (Iuran personal memakai ringkasannya sendiri yang kini berikon); direktori 24 data per halaman agar kisi kartu rata; tab Aktivitas berisi grafik kunjungan, kebiasaan, dan coach tersering.
+> **Diterapkan, menunggu review PR** (F6-27, BR-115). Beda dari rencana: ringkasan hanya di Daftar member (Iuran personal memakai ringkasannya sendiri yang kini berikon); direktori 24 data per halaman agar kisi kartu rata; tab Aktivitas berisi grafik kunjungan, kebiasaan, dan coach tersering. Atas permintaan pengguna, Analisa komunitas ikut didesain ulang dengan pola yang sama (tanpa mengubah angka atau aturannya).
 
 ### Ganti nama
 
