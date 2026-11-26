@@ -130,6 +130,10 @@ function remove(): void {
 <template>
     <Head :title="'Riwayat main · ' + community.name" />
     <div class="space-y-5 p-4 sm:p-6">
+        <PageHeader
+            :title="'Riwayat main · ' + community.name"
+            description="Catat satu main per tanggal WIB, meski memakai beberapa lapangan."
+        />
         <CustomerMembershipTabs active="communities" />
         <Button
             as-child
@@ -141,10 +145,6 @@ function remove(): void {
                 ><ArrowLeft /> Kembali ke profil {{ community.name }}</Link
             >
         </Button>
-        <PageHeader
-            :title="'Riwayat main · ' + community.name"
-            description="Catat satu main per tanggal WIB, meski memakai beberapa lapangan."
-        />
         <CommunityPlaySummary v-if="summary" :row="summary" />
         <section class="space-y-3" aria-label="Daftar riwayat main">
             <p

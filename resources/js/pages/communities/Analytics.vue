@@ -147,17 +147,16 @@ function openPlays(event: MouseEvent, communityId: number): void {
 </script>
 
 <template>
-    <Head title="Analisa komunitas" />
-    <div class="space-y-5 p-4 sm:p-6">
-        <CustomerMembershipTabs active="analytics" />
+    <Head title="Member & Komunitas" />
+    <div class="space-y-4 p-4 sm:p-6">
         <PageHeader
-            title="Analisa komunitas"
-            description="Ringkasan aktivitas dan pola main komunitas di El Oasis."
-        />
-        <div class="flex flex-wrap gap-2">
+            title="Member & Komunitas"
+            description="Analisa komunitas: ringkasan aktivitas dan pola main di El Oasis."
+        >
             <Button
                 v-if="detail && can('community.play') && can('community.view')"
                 as-child
+                class="h-auto min-h-9 py-1.5 whitespace-normal"
             >
                 <Link :href="plays(detail.id).url + '#catat-main'"
                     >Catat main {{ detail.name }}</Link
@@ -169,7 +168,8 @@ function openPlays(event: MouseEvent, communityId: number): void {
             >
                 <Link :href="create().url">Tambah komunitas</Link>
             </Button>
-        </div>
+        </PageHeader>
+        <CustomerMembershipTabs active="analytics" />
         <form
             class="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4"
             @submit.prevent="applyPeriod"

@@ -285,7 +285,7 @@ const columns: ColumnDef<Row, unknown>[] = [
 
 <template>
     <Head title="Member & Komunitas" />
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+    <div class="space-y-4 p-4 sm:p-6">
         <PageHeader
             title="Member & Komunitas"
             description="Iuran personal: keanggotaan dan riwayat iuran bulanan."
