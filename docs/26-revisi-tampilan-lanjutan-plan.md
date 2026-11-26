@@ -58,6 +58,8 @@ Di luar dokumen ini: **portal Academy** (halaman 1.600+ baris, punya warna sendi
 
 ## T1 — Dashboard
 
+> **Diterapkan, menunggu review PR** (F6-32). Beda dari rencana: panel "Hari ini" belum dibuat (menunggu persetujuan); ikon kartu keuangan disembunyikan pada lebar sedang agar angka ratusan juta tidak terpotong.
+
 Sekarang: 7 kartu angka tanpa ikon (baris terakhir hanya satu kartu), grafik dengan judul huruf besar polos, tabel sumber booking biasa.
 
 - **Dua kelompok ringkasan berikon:** *Keuangan* (Omset dengan progres terhadap target, Pengeluaran, Profit + margin) dan *Operasional* (Booking, Okupansi dengan bar, Sesi coach, Member aktif). Tidak ada lagi kartu yatim di baris terakhir.

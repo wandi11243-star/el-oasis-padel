@@ -8,6 +8,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Dashboard\MetricsService;
 use App\Services\Dashboard\PeriodResolver;
+use Inertia\Testing\AssertableInertia;
 use Inertia\Testing\AssertableInertia as Assert;
 
 // M1 Dashboard v1 (F1-10) — docs/04 BR-50..BR-58
@@ -92,3 +93,21 @@ it('default periode mengikuti tanggal data terakhir (BR-51)', function () {
             ->where('hasData', true)
         );
 });
+
+it('menandai apakah periode yang dilihat memuat hari ini menurut server', function (array $query, bool $current): void {
+    $this->travelTo(now()->setDate(2026, 11, 26)->setTime(10, 0));
+
+    $this->actingAs(User::factory()->withRole('owner')->create())
+        ->get(route('dashboard', $query))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('today', '2026-11-26')->where('isCurrentPeriod', $current));
+})->with([
+    'bulan ini' => [['period' => 'monthly', 'year' => 2026, 'month' => 11], true],
+    'bulan lalu' => [['period' => 'monthly', 'year' => 2026, 'month' => 10], false],
+    'hari ini' => [['period' => 'daily', 'date' => '2026-11-26'], true],
+    'kemarin' => [['period' => 'daily', 'date' => '2026-11-25'], false],
+    'minggu ini dari Senin' => [['period' => 'weekly', 'date' => '2026-11-23'], true],
+    'minggu lalu' => [['period' => 'weekly', 'date' => '2026-11-22'], false],
+    'tahun ini' => [['period' => 'yearly', 'year' => 2026], true],
+    'tahun depan' => [['period' => 'yearly', 'year' => 2027], false],
+]);
