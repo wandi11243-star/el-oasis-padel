@@ -217,6 +217,8 @@ Selesai jika: semua keadaan pada tabel di atas tampil benar dengan data demo (te
 
 ## R4 — Event & Turnamen: Grid, Kalender, Detail, Poster
 
+> **Diterapkan, menunggu review PR** (F6-30, BR-117). Beda dari rencana: ditambah empat ringkasan berikon seperti halaman lain; kalender memuat event pada minggu penuh yang tampil (termasuk hari bulan sebelah); keuangan terlihat oleh `event.manage` juga, karena form ubah memuat anggaran; grid 5 kolom di layar sangat lebar; tombol "Salin tautan".
+
 ### Tampilan
 
 Pilihan **Grid · Kalender · Daftar** (`ViewToggle`); bawaan Grid. Filter yang ada (semua/akan datang/selesai, audience) tetap.
