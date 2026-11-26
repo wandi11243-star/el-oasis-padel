@@ -30,3 +30,5 @@ Tambahan: [18 - Inventaris dan Academy](18-inventory-academy.md), [19 - Hosting 
 - [20 — Website utama Laravel dan Academy publik](20-public-website.md): acuan HTML lama, preview rekonstruksi dan penggantian hosting setelah review.
 
 - [Laporan fitur El Oasis](../laporan-fitur-el-oasis.html): laporan HTML mandiri berisi ringkasan, alur, 21 tangkapan layar demo, daftar fitur dan tindak lanjut (13 November 2026). Buka file mentah di browser; tampilan source GitHub tidak merender laporan.
+
+- [24 — Plan revisi tampilan](24-revisi-tampilan-plan.md): Inventaris, Member & Community, denah 3 lapangan di Jadwal Lapangan, Event grid/kalender/detail, dan rencana Karyawan ala HRIS (rencana, belum ada kode).
