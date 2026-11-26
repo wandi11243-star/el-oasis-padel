@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import { LockKeyhole } from '@lucide/vue';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
-import Heading from '@/components/Heading.vue';
+import SectionHeading from '@/components/app/SectionHeading.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
@@ -35,11 +36,11 @@ defineOptions({
 
     <h1 class="sr-only">Pengaturan keamanan</h1>
 
-    <div class="space-y-6">
-        <Heading
-            variant="small"
+    <section class="space-y-5 rounded-xl border bg-card p-4 sm:p-5">
+        <SectionHeading
+            :icon="LockKeyhole"
             title="Ubah password"
-            description="Gunakan password yang panjang dan acak agar akun tetap aman"
+            description="Gunakan password yang panjang dan acak agar akun tetap aman."
         />
 
         <Form
@@ -103,7 +104,7 @@ defineOptions({
                 </Button>
             </div>
         </Form>
-    </div>
+    </section>
 
     <ManageTwoFactor
         :canManageTwoFactor="canManageTwoFactor"

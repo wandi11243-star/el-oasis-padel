@@ -2,7 +2,8 @@
 import { Form } from '@inertiajs/vue3';
 import { ShieldCheck } from '@lucide/vue';
 import { onUnmounted, ref } from 'vue';
-import Heading from '@/components/Heading.vue';
+import SectionHeading from '@/components/app/SectionHeading.vue';
+import StatusBadge from '@/components/app/StatusBadge.vue';
 import TwoFactorRecoveryCodes from '@/components/TwoFactorRecoveryCodes.vue';
 import TwoFactorSetupModal from '@/components/TwoFactorSetupModal.vue';
 import { Button } from '@/components/ui/button';
@@ -28,12 +29,28 @@ onUnmounted(() => clearTwoFactorAuthData());
 </script>
 
 <template>
-    <div v-if="canManageTwoFactor" class="space-y-6">
-        <Heading
-            variant="small"
-            title="Autentikasi dua faktor"
-            description="Kelola autentikasi dua faktor akun Anda"
-        />
+    <section
+        v-if="canManageTwoFactor"
+        class="space-y-5 rounded-xl border bg-card p-4 sm:p-5"
+    >
+        <SectionHeading :icon="ShieldCheck" title="Autentikasi dua faktor">
+            <StatusBadge
+                :label="
+                    twoFactorEnabled
+                        ? 'Aktif'
+                        : hasSetupData
+                          ? 'Menunggu konfirmasi'
+                          : 'Belum aktif'
+                "
+                :color="
+                    twoFactorEnabled
+                        ? 'success'
+                        : hasSetupData
+                          ? 'warning'
+                          : 'muted'
+                "
+            />
+        </SectionHeading>
 
         <div
             v-if="!twoFactorEnabled"
@@ -88,5 +105,5 @@ onUnmounted(() => clearTwoFactorAuthData());
             :requiresConfirmation="requiresConfirmation"
             :twoFactorEnabled="twoFactorEnabled"
         />
-    </div>
+    </section>
 </template>

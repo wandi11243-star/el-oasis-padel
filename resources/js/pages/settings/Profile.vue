@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Form, Head, usePage } from '@inertiajs/vue3';
+import { UserRound } from '@lucide/vue';
 import { computed } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import Heading from '@/components/Heading.vue';
+import SectionHeading from '@/components/app/SectionHeading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,11 +30,11 @@ const user = computed(() => page.props.auth.user);
 
     <h1 class="sr-only">Pengaturan profil</h1>
 
-    <div class="flex flex-col space-y-6">
-        <Heading
-            variant="small"
-            title="Profile"
-            description="Perbarui nama dan alamat email Anda"
+    <section class="space-y-5 rounded-xl border bg-card p-4 sm:p-5">
+        <SectionHeading
+            :icon="UserRound"
+            title="Profil"
+            description="Perbarui nama dan alamat email Anda."
         />
 
         <Form
@@ -76,5 +77,5 @@ const user = computed(() => page.props.auth.user);
                 >
             </div>
         </Form>
-    </div>
+    </section>
 </template>

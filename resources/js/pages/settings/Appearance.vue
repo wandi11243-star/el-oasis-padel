@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import { Palette } from '@lucide/vue';
 import AppearanceTabs from '@/components/AppearanceTabs.vue';
-import Heading from '@/components/Heading.vue';
+import SectionHeading from '@/components/app/SectionHeading.vue';
 import { edit } from '@/routes/appearance';
 
 defineOptions({
@@ -21,12 +22,12 @@ defineOptions({
 
     <h1 class="sr-only">Pengaturan tampilan</h1>
 
-    <div class="space-y-6">
-        <Heading
-            variant="small"
-            title="Pengaturan tampilan"
+    <section class="space-y-5 rounded-xl border bg-card p-4 sm:p-5">
+        <SectionHeading
+            :icon="Palette"
+            title="Tampilan"
             description="Area kerja memakai tema terang dengan sidebar gradien El Oasis."
         />
         <AppearanceTabs />
-    </div>
+    </section>
 </template>

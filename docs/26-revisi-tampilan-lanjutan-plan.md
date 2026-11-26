@@ -147,6 +147,8 @@ Halaman yang belum tersentuh R1.
 
 ## T11 — Akun & Login
 
+Status: selesai, siap review.
+
 - Profil, Keamanan, Tampilan: kartu dengan `SectionHeading`, status 2FA sebagai badge.
 - Login: dipertahankan, hanya dirapikan jika perlu (sudah berbentuk tombol sejak F6-26).
 

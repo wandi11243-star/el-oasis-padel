@@ -161,7 +161,7 @@ Tab (shadcn Tabs) di `pages/Settings/Club.vue`:
 5. **Kategori Transaksi** — tambah kategori non-sistem.
 6. **Investasi & Target** (settings.investment) — investasi awal, tanggal mulai operasi, target omset/bulan, target profit/bulan.
 
-Profil & password user sendiri: halaman settings bawaan starter kit.
+Profil, Keamanan, dan Tampilan akun memakai kartu pengaturan dengan judul berikon. Menu Keamanan menampilkan badge status autentikasi dua faktor.
 
 Blokir lapangan: `club-settings.court-blocks.store` (POST `/club-settings/court-blocks`) dan `club-settings.court-blocks.destroy` (DELETE `/club-settings/court-blocks/{block}`), keduanya `settings.operational`. Tab Lapangan menampilkan form tanggal/lapangan/jam mulai–selesai/alasan serta daftar dan konfirmasi hapus. Konflik ditolak sesuai BR-11a. Jadwal menampilkan sel abu bergaris dengan alasan dan tanpa tombol booking pada jam blokir; quote juga menandai bentrok. Penghapusan blokir mengembalikan jam tersedia dan kapasitas okupansi.
 

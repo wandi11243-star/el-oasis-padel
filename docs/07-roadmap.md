@@ -7,6 +7,7 @@ Centang `[x]` saat task selesai (kode + test + dokumen diperbarui). Setiap task 
 - [x] **F0-01** Install environment: Laravel Herd/Laragon (PHP 8.3+, Composer, MySQL/MariaDB). Node 24 sudah ada.
 - [x] **F0-02** `laravel new` dengan **Vue starter kit**, init Git, `.env` (`APP_TIMEZONE=Asia/Jakarta`, `APP_LOCALE=id`, MySQL). Catat isi starter kit di [01](01-tech-stack.md).
 - [x] **F0-03** Install package backend (permission, activitylog, settings, laravel-data, typescript-transformer, excel, dompdf, backup) & frontend (vue-chartjs, chart.js, @tanstack/vue-table, date-fns, komponen shadcn-vue yang dibutuhkan).
+  - [x] [Revisi T11](26-revisi-tampilan-lanjutan-plan.md#t11--akun--login): kartu Profil, Keamanan, dan Tampilan, serta badge status autentikasi dua faktor.
 - [x] **F0-04** Larastan, Pint, Pest, ESLint/Prettier; skrip `composer run dev`; isi bagian "Perintah" di CLAUDE.md.
 - [x] **F0-05** Matikan registrasi publik; tambah `phone`, `is_active`, `last_login_at` di users; tolak login user nonaktif. _(64 test lolos di MySQL 8.4)_
 - [x] **F0-06** Permission seeder (dengan `group` & `label`) + 5 peran sistem (`is_system`) sesuai §02, `Gate::before` owner, shared props `auth.permissions`, `usePermission()`. Semua pengecekan via permission, bukan nama peran (ADR-014). _(64 test lolos di MySQL 8.4)_
