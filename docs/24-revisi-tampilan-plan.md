@@ -132,6 +132,8 @@ Menu dan judul tampil "Member & Komunitas" di semua layar; test yang mencari tek
 
 ## R2 — Inventaris
 
+> **Diterapkan, menunggu review PR** (F6-28, BR-116). Beda dari rencana: kartu kedua bernama "Perlu diisi" (menipis dan habis, sesuai BR-96), bukan "Stok menipis"; keempat kartu ringkasan bisa diklik; filter dropdown menjadi tombol bersegmen dengan pilihan "Habis"; 24 barang per halaman.
+
 Tidak ada perubahan skema atau aturan (ADR-053 tetap: pemantauan barang, bukan pembukuan).
 
 - **KPI berikon**: Jenis barang aktif (`Package`), Stok menipis (`TriangleAlert`, tone warning), Habis (`PackageX`, danger), Ada barang rusak (`Wrench`, info). Angka "menipis" dan "habis" diklik = menyaring daftar.
