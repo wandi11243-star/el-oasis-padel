@@ -1,110 +1,203 @@
 # 25 — Plan: Absensi karyawan di hris.eloasispadel.com
 
 Status: **rencana, belum ada kode** (26 November 2026). Bagian dari [24](24-revisi-tampilan-plan.md) fase R5.
-Bagian bertanda **(usulan)** belum disetujui pengguna — lihat §8.
+Bagian bertanda **(usulan)** belum disetujui pengguna — lihat §11.
 
-## 1. Permintaan pengguna
+## 1. Permintaan dan keputusan pengguna
 
-Satu halaman untuk absensi karyawan, dibuka lewat `hris.eloasispadel.com`. Subdomainnya belum ada (diperiksa 26 November 2026: DNS belum ditemukan).
+Satu halaman absensi lewat `hris.eloasispadel.com`. Subdomain belum ada (diperiksa 26 November 2026: DNS belum ditemukan).
 
-Acuan alur: proyek HRIS Laksamana (layar Absen dan Riwayat). Kodenya **tidak disalin** (React + API terpisah). Pengenalan wajah **tidak** dibawa: butuh model dan layanan terpisah.
+| Hal | Keputusan pengguna |
+| --- | --- |
+| Perangkat | HP masing-masing karyawan |
+| Radius dari klub | **30 meter** |
+| Terlambat | Perlu ditandai; jam masuk **berganti shift** |
+| Karyawan | Belum ada saat ini, segera ada |
+| Wajah | Foto absen **harus bisa deteksi wajah**, mengikuti logika HRIS Laksamana |
 
-## 2. Arsitektur
+## 2. Logika HRIS Laksamana yang diperiksa
 
-Sama dengan Academy ([19](19-academy-hosting.md)): **satu** source Laravel, database, tabel `users`, dan APP_KEY. HRIS hanya host dan halaman baru.
+Sumber (hanya dibaca): `HRIS Laksamana/packages/wajah`, `apps/web/src/lib/{wajah,sidik,daftar,lokasi}`, `halaman/DaftarWajah.tsx`, `apps/wajah/README.md`; `laksamana-api/app/Modules/Hris/Services/{FaceMatcher,PunchRules,HrisAttendanceService,HrisSettingsService}.php` dan ADR-0011.
+
+- Ini **pengenalan wajah** (mencocokkan orangnya), bukan hanya mendeteksi ada wajah: YuNet mencari wajah + 5 titik, SFace int8 membuat sidik 128 angka (`sface-2021dec-int8`).
+- Syarat foto: **tepat satu wajah**.
+- Pencocokan di **server** (PHP): jarak kosinus terkecil terhadap sidik terdaftar, ambang bawaan 0,637.
+- Pembuatan sidik: dulu di HP (ADR-0010), sekarang di **layanan Node di VPS** yang menandatangani bukti HMAC berlaku 120 detik, terikat hash foto (ADR-0011), supaya sidik palsu tidak bisa dikirim langsung ke API.
+- **Tidak ada liveness** (tercatat eksplisit di `pipeline.ts`). Pemeriksaan arah kepala hanya dipakai saat **pendaftaran**.
+- Absen di luar ketentuan **tidak ditolak**: dicatat berstatus menunggu, wajib alasan, lalu diputuskan HR.
+
+### Yang dibawa ke El Oasis
+
+| Bagian | Cara |
+| --- | --- |
+| Pipeline wajah TypeScript (`yunet`, `sface`, `pipeline`, `arah`, `matematika`, `piksel` tanpa decode JPEG) | Disalin ke `resources/js/lib/face/` beserta testnya. Murni TypeScript, tidak bergantung React |
+| Kamera (hanya kamera langsung, pemanasan 2 detik, JPEG 720 px kualitas 0,7 tanpa EXIF) | Ditulis ulang sebagai komponen Vue |
+| GPS (`watchPosition` maks 15 detik, ambil akurasi terbaik, berhenti di ≤ 20 m, kedaluwarsa 60 detik) | Disalin ke `resources/js/lib/location.ts` |
+| `FaceMatcher`, aturan shift/radius/telat dari `PunchRules` | Ditulis sebagai `app/Services/Attendance/` dengan test Pest |
+| Roster, blok shift, Pekerja Harian, lembur, DW | **Tidak** dibawa (blok shift bisa menyusul bila diminta) |
+
+`laksamana-api` berada di akun GitHub lain (`dwipapap`). Pengguna memastikan pemakaian ulang logikanya diperbolehkan.
+
+## 3. Tempat sidik wajah dihitung
+
+Shared hosting El Oasis menjalankan PHP; belum ada tempat untuk layanan Node seperti HRIS Laksamana.
+
+| Opsi | Cara kerja | Kelebihan | Kekurangan |
+| --- | --- | --- | --- |
+| **A (usulan tahap awal)** | HP menghitung sidik (`onnxruntime-web`), server PHP mencocokkan | Tanpa biaya server; data wajah tidak keluar dari sistem El Oasis | HP mengunduh ±24 MB sekali; karyawan yang paham teknis bisa mengirim sidik tersimpan tanpa kamera (alasan ADR-0011) |
+| B | VPS sendiri menjalankan salinan `apps/wajah` + bukti bertanda tangan | Setara HRIS Laksamana; HP ringan | Biaya VPS bulanan dan satu layanan lagi untuk dirawat |
+| C | Menumpang layanan wajah Laksamana | Sudah ada | **Tidak disarankan**: foto wajah karyawan El Oasis melewati server usaha lain, dan secret harus dibagi |
+
+Rancangan A harus siap naik ke B **tanpa migrasi ulang**: server menerima `face_proof` opsional, menyimpan `face_source` (`client`/`server`), dan model id yang sama.
+
+Pengaman pada opsi A: foto selalu disimpan untuk diperiksa admin, sidik terdaftar tidak pernah dikirim ke HP, dan pembatasan frekuensi percobaan. Ini mengurangi, **tidak menghilangkan**, kemungkinan kecurangan.
+
+### Dependency dan berkas baru (butuh persetujuan)
+
+- `onnxruntime-web` (versi dipatok; HRIS memakai 1.30.0).
+- Model `face_detection_yunet_2026may.onnx` (±0,2 MB, MIT) dan `face_recognition_sface_2021dec_int8.onnx` (±9,9 MB, Apache-2.0), dari opencv_zoo, dengan pemeriksaan sha256. Varian `int8bq` tidak bisa jalan di ONNX Runtime.
+- WASM disajikan sendiri (tanpa CDN). Periksa di hosting: MIME `.wasm`, cache panjang, dan `ReleaseBuilder` ikut menyalinnya. Model hanya diunduh di halaman HRIS, bukan di Team.
+
+## 4. Arsitektur
+
+Sama dengan Academy ([19](19-academy-hosting.md)): **satu** source Laravel, database, `users`, dan APP_KEY.
 
 | Bagian | Rancangan |
 | --- | --- |
 | Config | `config/hris.php`: `host` (`HRIS_HOST`), `url` (`HRIS_URL`) |
-| Middleware | `EnsureHrisHost` meniru `EnsureAcademyHost`: route absen hanya di host HRIS; loopback diizinkan di local/testing/demo; berjalan sebelum autentikasi |
-| Root host HRIS | Belum login → login; sudah login → halaman Absen |
-| Sesi | Cookie bersama `.eloasispadel.com` yang sudah dipakai Team–Academy |
-| Layout | Layout sendiri, mobile-first, tanpa sidebar Team |
-| Deploy | `scripts/activate-team-ssh.sh`: marker `storage/app/hris-enabled` → salin aset publik ke `/home/howy8856/public_html/hris.eloasispadel.com`, dengan pemeriksaan `realpath` seperti Academy. Test deployment ditambah |
-| Preview lokal | `/hris` pada server demo |
+| Middleware | `EnsureHrisHost` meniru `EnsureAcademyHost`; loopback diizinkan di local/testing/demo; berjalan sebelum autentikasi |
+| Root host HRIS | Belum login → login; sudah login → Absen |
+| Sesi | Cookie bersama `.eloasispadel.com` |
+| Layout | Mobile-first, tanpa sidebar Team |
+| Deploy | Marker `storage/app/hris-enabled` di `scripts/activate-team-ssh.sh` → salin aset publik ke `/home/howy8856/public_html/hris.eloasispadel.com` dengan pemeriksaan `realpath`; test deployment ditambah |
+| Preview lokal | `/hris` pada server demo. Kamera dan lokasi jalan di `localhost`; uji dari HP memerlukan HTTPS |
 
-## 3. Halaman Absen (HP)
+## 5. Alur karyawan
 
-Satu layar:
+### 5.1 Daftar wajah (sekali, saat pertama masuk)
 
-- Nama karyawan, tanggal, **jam server** WIB.
-- Status hari ini: Belum absen / Sudah masuk 08.02 / Selesai 17.05.
-- Satu tombol besar yang berubah: **Absen Masuk** → **Absen Pulang**.
-- **(usulan)** Saat ditekan: ambil lokasi (GPS) dan foto selfie dari kamera, lalu kirim. Tampilkan jarak ke klub; di luar radius ditolak dengan pesan jelas.
-- Di bawahnya: riwayat bulan ini (tanggal, masuk, pulang, total jam, tanda koreksi).
-- Keadaan gagal yang harus ada: izin kamera/lokasi ditolak, GPS tidak akurat, tidak ada koneksi, akun belum tertaut ke data karyawan, tombol ditekan dua kali.
+1. Persetujuan penyimpanan data wajah (wajib dicentang, waktunya disimpan).
+2. Tiga foto dari kamera langsung: **lurus**, **toleh kiri**, **toleh kanan**; arah yang salah diminta ulang.
+3. Server menolak bila ketiga sidik tidak saling cocok, atau cocok dengan karyawan lain (dicatat untuk admin).
+4. Daftar ulang hanya setelah admin mereset.
 
-Tidak ada gaji atau data karyawan lain di halaman ini.
+Tanpa wajah terdaftar, tombol absen terkunci.
 
-## 4. Sisi admin (di Team, menu Karyawan)
+### 5.2 Absen
 
-- **Tautkan akun**: pilih akun `users` untuk karyawan, atau buat akun baru dari data karyawan (memakai Kelola User yang ada). Satu akun satu karyawan.
-- Tab **Absensi**: hari ini (sudah masuk, belum, sudah pulang), rekap per bulan per karyawan, detail dengan foto, jarak, dan jam.
-- **Koreksi / catat manual** (lupa absen, HP rusak): wajib alasan; nilai asli tetap tersimpan di activity log.
-- Karyawan pulang tanpa absen pulang: ditandai "Belum absen pulang", **tidak** diisi otomatis.
-- Pengaturan: titik lokasi klub (latitude/longitude), radius meter, wajib foto, wajib lokasi.
+1. Layar menampilkan jam server, shift hari ini, dan status.
+2. Ambil lokasi; tampilkan jarak dan akurasi.
+3. Kamera depan: **tepat satu wajah**.
+4. **(usulan, tambahan di luar HRIS)** Tantangan acak: foto lurus lalu satu toleh kiri/kanan yang dipilih acak. Mempersulit absen memakai foto cetak atau foto diam; **video masih bisa lolos**, dan pada opsi A tantangan ini dinilai di HP.
+5. Kirim. Hasilnya **Tercatat** atau **Menunggu persetujuan**.
+6. Riwayat bulan ini: jam masuk/pulang, menit terlambat, status.
 
-## 5. Data
+Keadaan gagal yang wajib ditangani: izin kamera/lokasi ditolak, tidak ada wajah, lebih dari satu wajah, model gagal diunduh (dengan tombol coba lagi), GPS tidak didapat, tanpa koneksi, akun belum tertaut, tombol ditekan dua kali.
+
+## 6. Shift dan terlambat
+
+- **Master shift** (diatur admin): nama, jam mulai, jam selesai, warna, aktif. Shift yang selesai ≤ jam mulai dianggap melewati tengah malam. Nama dan jam shift diisi admin; tidak ada data contoh di produksi.
+- **Jadwal shift**: grid mingguan karyawan × tanggal di Team; isi per sel (shift atau libur), salin minggu sebelumnya.
+- Shift disalin (snapshot) ke catatan saat absen masuk. Mengubah jadwal sesudahnya tidak mengubah catatan lama maupun tujuan jam pulang hari itu.
+
+| Pengaturan | Bawaan (mengikuti HRIS) | Arti |
+| --- | --- | --- |
+| `early_window_minutes` | 180 | Absen masuk sah mulai 180 menit sebelum shift sampai shift selesai |
+| `late_tolerance_minutes` | 5 | Terlambat = menit datang − (jam mulai + toleransi), minimal 0 |
+| `late_clock_out_minutes` | 180 | Pulang lewat dari jam selesai + 180 menit → menunggu persetujuan |
+| `radius_m` | **30** (keputusan pengguna) | Dibatasi 30–2000 |
+| `max_accuracy_m` | 100 | Akurasi GPS di atas ini dianggap di luar area |
+
+- Terlambat di dalam jam shift tetap **sah**, hanya dicap menit terlambat.
+- Pulang sebelum jam selesai dicap **pulang awal** beserta kekurangan menitnya.
+- Absen pulang dipasangkan dengan absen masuk ≤ 18 jam sebelumnya, sehingga shift malam tetap satu hari kerja.
+- Lupa absen pulang: ditandai, **tidak** diisi otomatis dan tidak mengunci absen berikutnya. (HRIS Laksamana mengunci absen masuk berikutnya; El Oasis belum punya pengajuan koreksi dari HP.)
+
+### Radius 30 meter
+
+30 m adalah batas **terkecil** yang diizinkan HRIS Laksamana (bawaannya 120 m), dengan catatan di kodenya bahwa GPS HP di dalam ruangan jarang lebih akurat dari itu. Karyawan yang benar-benar berada di klub bisa terbaca di luar radius. Karena absen di luar radius tidak ditolak, akibatnya hanya antrean persetujuan. Saat uji lapangan, ukur jarak dan akurasi dari beberapa titik (pos, tiap lapangan, area ganti), tentukan titik pusat klub di tengah area, lalu sesuaikan radius bila antreannya terlalu banyak.
+
+## 7. Status absen
+
+Absen selalu dicatat. Bila ada pelanggaran, status **Menunggu**, karyawan wajib menulis alasan, dan admin memutuskan **Setujui / Tolak**. Satu alasan sistem, menurut urutan prioritas:
+
+| Urutan | Kode | Arti |
+| --- | --- | --- |
+| 1 | `outside_area` | Di luar radius atau akurasi buruk |
+| 2 | `face_mismatch` | Wajah terdaftar tetapi tidak cocok |
+| 3 | `no_clock_in` | Pulang tanpa masuk ≤ 18 jam |
+| 4 | `no_shift` | Tidak ada jadwal hari itu |
+| 5 | `day_off` | Jadwalnya libur |
+| 6 | `outside_shift` | Di luar jendela jam shift |
+
+Bila lokasi klub belum diatur, pemeriksaan radius dilewati (agar hari pertama tidak antre semua) dan Team menampilkan peringatan.
+
+**Penanda curiga** hanya terlihat admin dan tidak mengubah status: koordinat sama persis dengan absen sebelumnya, tepat di titik pusat, akurasi janggal (≤ 1 atau kelipatan 100), atau koordinat kembar antar karyawan dalam ±5 menit.
+
+## 8. Data dan izin
 
 | Perubahan | Isi |
 | --- | --- |
 | `employees.user_id` | FK `users`, nullable, **unik** |
-| Tabel `attendances` | employee_id (RESTRICT), work_date, clock_in_at, clock_out_at nullable; untuk masuk dan pulang masing-masing: lat, lng, accuracy_m, distance_m, photo_path; source (`self`/`manual`), notes, corrected_by, corrected_at, timestamps; **UNIQUE(employee_id, work_date)** |
-| `AttendanceSettings` (spatie settings) | venue_lat, venue_lng, radius_m, require_photo, require_location |
-
-Aturan (ditulis sebagai BR di 04 dan dites):
-
-1. Waktu selalu dari **server**; jam HP diabaikan.
-2. Satu catatan per karyawan per `work_date`; lock baris sehingga dua ketukan tidak membuat dua catatan.
-3. Absen pulang menutup catatan masuk yang masih terbuka bila umurnya ≤ 18 jam **(usulan)**, sehingga shift yang melewati tengah malam tetap satu catatan.
-4. Jarak dan keputusan di dalam/luar radius dihitung **server**. Akurasi GPS lebih buruk dari 100 m **(usulan)** → minta ulang.
-5. Karyawan nonaktif atau akun nonaktif tidak bisa absen.
-6. Foto disimpan di disk **privat** (`local`), bukan `public_uploads`; hanya diunduh lewat route berizin. Dikompres di HP, server menolak > 2 MB dan memverifikasi bahwa berkas benar gambar.
-7. Setiap catat dan koreksi masuk activity log, tanpa menyalin foto atau koordinat ke log.
-
-## 6. Izin
+| `shifts` | name, start_time, end_time, color, is_active |
+| `shift_assignments` | employee_id, date, shift_id nullable, is_day_off; **UNIQUE(employee_id, date)** |
+| `employee_faces` | employee_id, model, descriptors (cast **terenkripsi**, 1–3), photo_path (disk privat), consent_at, status (`active`/`reset`), created_by |
+| `attendance_punches` | employee_id, work_date, direction (`in`/`out`), punched_at, status (`valid`/`pending`/`rejected`), reason_code, employee_note, decided_by, decided_at, decision_note, snapshot shift (shift_id, name, start, end), late_minutes, early_leave_minutes, lat, lng, accuracy_m, distance_m, photo_path, face_score, face_matched, face_source, flags JSON, source (`self`/`manual`); **UNIQUE(employee_id, work_date, direction)** |
+| `AttendanceSettings` | venue_lat, venue_lng, nilai pada tabel §6, face_threshold (0,637) |
 
 | Permission | Default |
 | --- | --- |
-| `attendance.self` — absen dan lihat riwayat sendiri | Peran baru **Karyawan**, juga Manager dan Kasir |
-| `attendance.view` — rekap semua karyawan + foto | Owner, Manager |
-| `attendance.manage` — koreksi, catat manual, pengaturan lokasi | Owner, Manager |
+| `attendance.self` — daftar wajah, absen, riwayat sendiri | Peran baru **Karyawan**, juga Manager dan Kasir |
+| `attendance.view` — rekap dan foto | Owner, Manager |
+| `attendance.manage` — persetujuan, koreksi, shift, jadwal, reset wajah, pengaturan | Owner, Manager |
 
-Selalu cek permission (ADR-014). Pemilik data ditentukan dari `user_id` di server, bukan dari id yang dikirim HP. Peran Karyawan tidak boleh membuka halaman Team mana pun.
+Selalu cek permission (ADR-014). Karyawan ditentukan dari `user_id` sesi, tidak dari id kiriman HP. Peran Karyawan tidak bisa membuka halaman Team.
 
-## 7. Batasan yang perlu diketahui pengguna
+Aturan yang wajib dites: waktu selalu dari server (WIB); jarak, pencocokan, telat, dan status dihitung server; lock baris untuk ketukan ganda; absen masuk kedua tidak menimpa yang pertama; karyawan/akun nonaktif ditolak; foto diverifikasi sebagai gambar ≤ 2 MB di disk privat dan hanya keluar lewat route berizin; sidik wajah **tidak pernah** masuk payload daftar, log, atau activity log; percobaan cek wajah dibatasi (10 per 5 menit); koreksi menyimpan jejak nilai lama.
 
-- **GPS bisa dipalsukan** (aplikasi lokasi palsu). Radius mengurangi kecurangan, tidak menghilangkannya.
-- **Selfie bukan pengenalan wajah.** Sistem tidak memastikan wajahnya cocok; admin yang memeriksa foto.
-- Foto dan lokasi adalah data pribadi: karyawan perlu diberi tahu, akses dibatasi, dan lama penyimpanan perlu diputuskan (belum ada penghapusan otomatis; scheduler kosong, ADR-065).
-- Kamera dan lokasi di browser hanya jalan lewat **HTTPS**, jadi SSL subdomain harus sudah terbit.
-- Perlu internet; tidak ada mode offline.
+## 9. Sisi admin (Team → Karyawan)
 
-## 8. Pertanyaan untuk pengguna (jawab sebelum dikerjakan)
+- Tautkan atau buat akun (login **email**, alur Kelola User yang ada).
+- Tab **Absensi hari ini**: sudah masuk, terlambat, belum, pulang.
+- Tab **Persetujuan**: antrean berisi foto absen di samping foto pendaftaran, jarak, skor, alasan, penanda curiga.
+- Tab **Jadwal shift** dan **Master shift**.
+- Tab **Rekap bulanan**: hadir, terlambat (kali dan menit), pulang awal, lupa pulang, menunggu.
+- Catat manual / koreksi (wajib alasan), reset wajah, pengaturan lokasi dan aturan.
 
-1. Cara absen: **(usulan)** HP masing-masing + lokasi + selfie. Alternatif: satu tablet di klub dengan PIN per karyawan + foto.
-2. Radius dari klub? **(usulan)** 100 m.
-3. Perlu tanda **terlambat**? Bila ya, jam masuk tetap per karyawan, atau berganti shift (butuh roster, fase terpisah)?
-4. Berapa karyawan, dan apakah semuanya punya email untuk login? Bila tidak, perlu login nomor HP/PIN — itu perubahan cara login yang dirancang terpisah.
-5. Foto absen disimpan berapa lama?
-
-## 9. Urutan pengerjaan
+## 10. Urutan pengerjaan
 
 | ID | Isi | Selesai jika |
 | --- | --- | --- |
-| H1 | Migrasi, izin, peran Karyawan, tautan akun, pengaturan lokasi | Owner bisa menautkan akun ke karyawan |
-| H2 | Config + middleware host + layout + halaman Absen (preview lokal) | Absen masuk/pulang jalan di HP lewat preview |
-| H3 | Rekap, detail foto, koreksi di Team | Owner melihat rekap bulanan |
-| H4 | Script deploy + marker + dokumen aktivasi | Test deployment lulus, PR siap |
-| H5 | Aktivasi produksi (hanya atas perintah pengguna) | `https://hris.eloasispadel.com` terbuka, diuji dengan akun yang disetujui |
+| H0 | **Uji kelayakan**: halaman uji lokal yang memuat model, mendeteksi wajah, dan menampilkan skor + waktu proses | Jalan di minimal satu Android dan satu iPhone asli. Bila terlalu lambat atau gagal, bahas opsi B sebelum lanjut |
+| H1 | Migrasi, izin, peran Karyawan, tautan akun, pengaturan | Owner bisa menautkan akun |
+| H2 | Master shift + jadwal mingguan | Shift malam tersimpan benar |
+| H3 | Host HRIS + layout + daftar wajah | Wajah orang lain ditolak pada test |
+| H4 | Halaman Absen + aturan status | Semua baris §7 punya test |
+| H5 | Persetujuan, rekap, koreksi di Team | Owner memutuskan antrean |
+| H6 | Deploy script, `ReleaseBuilder`, dokumen aktivasi | Test deployment lulus |
+| H7 | Aktivasi produksi + uji radius di lokasi (hanya atas perintah pengguna) | `https://hris.eloasispadel.com` diuji dengan akun yang disetujui |
 
-## 10. Membuat subdomain
+Karena belum ada karyawan, H0–H6 diuji dengan karyawan demo di database lokal. Seeder demo tidak dijalankan di produksi. Jangan menaruh foto wajah orang asli di repository.
+
+H0 membutuhkan HP yang bisa membuka server uji lewat HTTPS; cara aksesnya disepakati dengan pengguna lebih dulu.
+
+## 11. Menunggu persetujuan pengguna
+
+1. Opsi **A** untuk tahap awal (§3)?
+2. Setuju menambah `onnxruntime-web` dan model ±10 MB ke repository?
+3. Absen di luar ketentuan **masuk antrean persetujuan**, bukan ditolak (§7)?
+4. Tantangan toleh acak saat absen (§5.2 no. 4): dipakai?
+5. Foto absen disimpan berapa lama? Belum ada penghapusan otomatis (scheduler kosong, ADR-065).
+
+Foto, sidik wajah, dan lokasi adalah data pribadi (sidik wajah termasuk data biometrik): karyawan harus diberi tahu dan menyetujui, akses dibatasi.
+
+## 12. Membuat subdomain
 
 Boleh disiapkan lebih dulu karena DNS dan SSL butuh waktu. Di cPanel Rumahweb:
 
 1. **Domains / Subdomains** → buat `hris.eloasispadel.com`.
-2. Document root: `/home/howy8856/public_html/hris.eloasispadel.com`. Matikan opsi redirect ke domain utama.
-3. Versi PHP sama dengan Team (ea-php84, lewat MultiPHP Manager).
-4. Jalankan **AutoSSL** (SSL/TLS Status), tunggu sertifikat terbit.
+2. Document root: `/home/howy8856/public_html/hris.eloasispadel.com`, tanpa redirect.
+3. Versi PHP sama dengan Team (ea-php84, MultiPHP Manager).
+4. Jalankan **AutoSSL**, tunggu sertifikat terbit. Kamera dan lokasi hanya jalan lewat HTTPS.
 
-Sebelum H5, subdomain hanya menampilkan folder kosong/halaman bawaan hosting — itu normal. Marker `hris-enabled`, `.env` (`HRIS_HOST`, `HRIS_URL`), dan deploy dikerjakan pada H5. Jangan membuat instalasi Laravel, database, atau APP_KEY baru.
+Sebelum H7 subdomain hanya menampilkan folder kosong/halaman bawaan hosting. Marker `hris-enabled`, `.env` (`HRIS_HOST`, `HRIS_URL`), dan deploy dikerjakan pada H7. Jangan membuat instalasi Laravel, database, atau APP_KEY baru.

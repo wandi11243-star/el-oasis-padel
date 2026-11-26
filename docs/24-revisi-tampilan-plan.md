@@ -239,7 +239,9 @@ Selesai jika: ketiga tampilan konsisten dengan filter, detail lengkap tanpa memb
 
 ## R5 — Absensi di hris.eloasispadel.com
 
-Spesifikasi lengkap ada di **[25-hris-absensi-plan.md](25-hris-absensi-plan.md)**. Ringkasnya: satu aplikasi Laravel yang sama, subdomain baru, satu halaman absen untuk karyawan di HP, rekap di Team. Modul HRIS lain (roster, cuti, payroll berkomponen, rekrutmen, KPI) **ditunda** sampai diminta.
+Spesifikasi lengkap ada di **[25-hris-absensi-plan.md](25-hris-absensi-plan.md)**. Ringkasnya: aplikasi Laravel yang sama pada subdomain baru; karyawan absen dari HP dengan **pengenalan wajah** (logika HRIS Laksamana), radius 30 m, **shift bergantian** dengan tanda terlambat, dan antrean persetujuan di Team. Cuti, payroll berkomponen, rekrutmen, dan KPI **ditunda** sampai diminta.
+
+Dependency `onnxruntime-web` pada R5 hanya ditambahkan setelah pengguna menyetujuinya (25 §11).
 
 ---
 
