@@ -97,9 +97,8 @@ Tanpa wajah terdaftar, tombol absen terkunci.
 1. Layar menampilkan jam server, shift hari ini, dan status.
 2. Ambil lokasi; tampilkan jarak dan akurasi.
 3. Kamera depan: **tepat satu wajah**.
-4. **(menunggu keputusan)** Toleh acak: foto lurus lalu satu toleh kiri/kanan yang dipilih acak. Mempersulit absen memakai foto cetak atau foto diam; **video masih bisa lolos**, dan pada opsi A tantangan ini dinilai di HP.
-5. Kirim. Hasilnya **Tercatat** atau **Menunggu persetujuan**.
-6. Riwayat bulan ini: jam masuk/pulang, menit terlambat, status.
+4. Kirim. Hasilnya **Tercatat** atau **Menunggu persetujuan**.
+5. Riwayat bulan ini: jam masuk/pulang, menit terlambat, status.
 
 Keadaan gagal yang wajib ditangani: izin kamera/lokasi ditolak, tidak ada wajah, lebih dari satu wajah, model gagal diunduh (dengan tombol coba lagi), GPS tidak didapat, tanpa koneksi, akun belum tertaut, tombol ditekan dua kali.
 
@@ -197,8 +196,8 @@ H0 membutuhkan HP yang bisa membuka server uji lewat HTTPS; cara aksesnya disepa
 | 1 | Tempat hitung sidik | **Opsi A**, dengan langkah hemat §3 |
 | 2 | `onnxruntime-web` + model | **Disetujui**; ditambahkan sekali, berubah hanya bila model diganti |
 | 3 | Absen di luar ketentuan | **Masuk antrean persetujuan** |
-| 4 | Toleh acak saat absen | **Menunggu jawaban** (sudah dijelaskan ke pengguna) |
-| 5 | Lama simpan foto absen | **Menunggu jawaban.** Usulan: foto absen **6 bulan**, foto pendaftaran selama karyawan aktif lalu dihapus saat akun dinonaktifkan; catatan jam/lokasi/status tetap disimpan (dasar gaji). 1 tahun masih wajar bila ingin bukti lebih lama |
+| 4 | Toleh acak saat absen | **Tidak dipasang.** HRIS Laksamana hanya memeriksa arah kepala saat daftar wajah, tidak saat absen; El Oasis mengikuti |
+| 5 | Lama simpan foto absen | **6 bulan.** Foto pendaftaran disimpan selama karyawan aktif, dihapus saat akun dinonaktifkan. Catatan jam/lokasi/status tetap disimpan (dasar gaji) |
 | 6 | Pakai ulang logika `laksamana-api` | **Boleh**, repo milik pengguna |
 
 Penghapusan foto lama: scheduler kosong (ADR-065), jadi dibuat tombol admin **"Hapus foto absen lebih lama dari N bulan"** dengan pratinjau jumlah dan konfirmasi, dicatat di activity log. Cron hosting bisa menyusul bila pengguna mengaktifkannya.
