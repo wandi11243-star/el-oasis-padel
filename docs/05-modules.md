@@ -136,7 +136,7 @@ Pencarian pelanggan form member: `members.customer-search` (GET, `member.manage`
 
 ## M9 — Karyawan & Payroll
 
-`employees.index|store|update|destroy`, `payroll.store` (POST, pilih periode, BR-36). Tabel: Nama, Posisi, Gaji/Bulan, Mulai, Status, aksi + baris TOTAL GAJI (aktif). Tombol "📥 Catat gaji bulan ini ke Pengeluaran" (disabled + info jika periode sudah diposting). Riwayat payroll run.
+`employees.index|store|update|destroy`, `payroll.store` (POST, pilih periode, BR-36). Ringkasan karyawan aktif, total gaji bulanan, dan pencatatan terakhir. Daftar tersedia sebagai kartu atau tabel. Pencatatan gaji memakai pemilihan periode, pratinjau jumlah karyawan dan nominal, lalu konfirmasi. Riwayat tampil sebagai linimasa dengan rincian per periode.
 
 `GET /employees` membutuhkan `employee.view`, mutasi master membutuhkan `employee.manage`, dan `POST /payroll` membutuhkan `payroll.run` (terpisah). Periode default bulan ini; pemilihan periode lain tersedia. Konfirmasi menampilkan jumlah karyawan aktif dan total gaji dari server. Riwayat berisi periode, jumlah karyawan, total, pencatat, dan dialog rincian snapshot nama/gaji. Tidak tersedia aksi edit/hapus payroll; pengeluaran otomatis juga dilindungi BR-37.
 

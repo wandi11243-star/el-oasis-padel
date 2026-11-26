@@ -27,10 +27,11 @@ class EmployeeController extends Controller
                 'is_active' => $employee->is_active,
             ]),
             'summary' => $metrics->summary(),
-            'payrollRuns' => PayrollRun::query()->with('postedBy')->orderByDesc('period')->get()->map(fn (PayrollRun $run): array => [
+            'payrollRuns' => PayrollRun::query()->with('postedBy')->latest()->orderByDesc('id')->get()->map(fn (PayrollRun $run): array => [
                 'id' => $run->id, 'period' => $run->period, 'total_amount' => $run->total_amount,
                 'employee_count' => $run->employee_count, 'details' => $run->details,
                 'posted_by' => $run->postedBy?->name,
+                'posted_on' => $run->created_at?->toDateString(),
             ]),
             'defaults' => ['period' => today()->format('Y-m'), 'start_date' => today()->toDateString()],
             'can' => ['manage' => (bool) $request->user()?->can('employee.manage'),

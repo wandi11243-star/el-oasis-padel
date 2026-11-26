@@ -147,6 +147,7 @@ it('manager mengelola karyawan, melihat total aktif, menjalankan dan melihat riw
     $this->get(route('employees.index'))->assertInertia(fn (Assert $page) => $page
         ->has('payrollRuns', 1)->where('payrollRuns.0.period', '2026-11')
         ->where('payrollRuns.0.total_amount', 4500000)->where('payrollRuns.0.posted_by', $by->name)
+        ->where('payrollRuns.0.posted_on', '2026-11-11')
         ->where('payrollRuns.0.details.0.salary', 4500000));
     $this->delete(route('employees.destroy', $employee))->assertSessionHasNoErrors();
     expect(PayrollRun::query()->count())->toBe(1)->and(Transaction::query()->count())->toBe(1);

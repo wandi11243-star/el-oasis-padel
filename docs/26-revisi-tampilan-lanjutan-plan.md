@@ -44,7 +44,7 @@ Urutan menurut seberapa sering halaman dipakai sehari-hari. Bisa diubah pengguna
 | T2 | Daftar Reservasi | kecil |
 | T3 | Pendapatan & Pengeluaran | sedang |
 | T4 | Coach & Sesi Coach | sedang |
-| T5 | Karyawan & Payroll | kecil |
+| T5 | Karyawan & Payroll | selesai, siap review |
 | T6 | Promo & Partner | kecil |
 | T7 | Investasi | kecil |
 | T8 | Laporan | kecil |

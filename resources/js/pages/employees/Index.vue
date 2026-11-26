@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
+import { ChevronRight, LayoutGrid, Table2 } from '@lucide/vue';
+import StatusBadge from '@/components/app/StatusBadge.vue';
+import { useInitials } from '@/composables/useInitials';
 import { computed, h, ref } from 'vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
@@ -16,7 +19,6 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { TableCell, TableFooter, TableRow } from '@/components/ui/table';
 import { formatDate, formatRupiah, MONTHS_ID } from '@/lib/format';
 import { destroy, index, store, update } from '@/routes/employees';
 import { store as postPayroll } from '@/routes/payroll';
@@ -35,6 +37,7 @@ type PayrollRun = {
     total_amount: number;
     employee_count: number;
     posted_by: string | null;
+    posted_on: string | null;
     details: { employee_id: number; name: string; salary: number }[];
 };
 const props = defineProps<{
@@ -47,6 +50,9 @@ const props = defineProps<{
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Karyawan', href: index() }] },
 });
+const { getInitials } = useInitials();
+const view = ref<'cards' | 'table'>('cards');
+const lastRun = computed(() => props.payrollRuns[0]);
 const open = ref(false);
 const editing = ref<Employee | null>(null);
 const deleting = ref<Employee | null>(null);
@@ -152,37 +158,6 @@ const columns: ColumnDef<Employee, unknown>[] = [
                 : null,
     },
 ];
-const historyColumns: ColumnDef<PayrollRun, unknown>[] = [
-    { header: 'Periode', cell: ({ row }) => periodLabel(row.original.period) },
-    {
-        header: 'Karyawan',
-        accessorKey: 'employee_count',
-        meta: { align: 'right' },
-    },
-    {
-        header: 'Total gaji',
-        cell: ({ row }) => formatRupiah(row.original.total_amount),
-        meta: { align: 'right' },
-    },
-    {
-        header: 'Dicatat oleh',
-        cell: ({ row }) => row.original.posted_by ?? '—',
-    },
-    {
-        id: 'details',
-        header: '',
-        cell: ({ row }) =>
-            h(
-                Button,
-                {
-                    variant: 'outline',
-                    size: 'sm',
-                    onClick: () => (detail.value = row.original),
-                },
-                () => 'Rincian',
-            ),
-    },
-];
 </script>
 
 <template>
@@ -199,84 +174,239 @@ const historyColumns: ColumnDef<PayrollRun, unknown>[] = [
                 >Tambah karyawan</Button
             >
         </PageHeader>
-        <section class="rounded-xl bg-card p-4 shadow-sm">
+        <dl class="grid gap-3 sm:grid-cols-3">
+            <div class="rounded-xl border bg-card p-4">
+                <dt class="text-sm text-muted-foreground">Karyawan aktif</dt>
+                <dd class="mt-1 text-xl font-bold">
+                    {{ summary.active_count }}
+                </dd>
+            </div>
+            <div class="rounded-xl border bg-card p-4">
+                <dt class="text-sm text-muted-foreground">
+                    Total gaji aktif per bulan
+                </dt>
+                <dd class="mt-1 text-xl font-bold">
+                    {{ formatRupiah(summary.total_salary) }}
+                </dd>
+            </div>
+            <div class="rounded-xl border bg-card p-4">
+                <dt class="text-sm text-muted-foreground">
+                    Gaji terakhir dicatat
+                </dt>
+                <dd class="mt-1 text-xl font-bold">
+                    {{
+                        lastRun ? periodLabel(lastRun.period) : 'Belum dicatat'
+                    }}
+                </dd>
+                <dd
+                    v-if="lastRun?.posted_on"
+                    class="text-sm text-muted-foreground"
+                >
+                    {{ formatDate(lastRun.posted_on) }}
+                </dd>
+            </div>
+        </dl>
+        <section class="min-w-0 space-y-4 rounded-xl border bg-card p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-bold">Daftar karyawan</h2>
+                <div
+                    v-if="employees.length"
+                    class="flex gap-1"
+                    role="group"
+                    aria-label="Tampilan karyawan"
+                >
+                    <Button
+                        size="sm"
+                        :variant="view === 'cards' ? 'secondary' : 'ghost'"
+                        :aria-pressed="view === 'cards'"
+                        @click="view = 'cards'"
+                        ><LayoutGrid /> Kartu</Button
+                    >
+                    <Button
+                        size="sm"
+                        :variant="view === 'table' ? 'secondary' : 'ghost'"
+                        :aria-pressed="view === 'table'"
+                        @click="view = 'table'"
+                        ><Table2 /> Tabel</Button
+                    >
+                </div>
+            </div>
+            <p
+                v-if="!employees.length"
+                class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground"
+            >
+                Belum ada karyawan.
+            </p>
             <DataTable
+                v-else-if="view === 'table'"
                 :columns="columns"
                 :data="employees"
-                empty-text="Belum ada karyawan."
-            >
-                <template #footer>
-                    <TableFooter>
-                        <TableRow>
-                            <TableCell :colspan="2"
-                                >TOTAL GAJI ({{ summary.active_count }} karyawan
-                                aktif)</TableCell
+            />
+            <div v-else class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <article
+                    v-for="employee in employees"
+                    :key="employee.id"
+                    class="flex min-w-0 flex-col gap-3 rounded-lg border p-4"
+                >
+                    <header class="flex items-start gap-3">
+                        <span
+                            class="grid size-11 shrink-0 place-items-center rounded-full bg-info-soft font-bold text-info"
+                            aria-hidden="true"
+                            >{{ getInitials(employee.name) }}</span
+                        >
+                        <div class="min-w-0">
+                            <h3 class="font-bold break-words">
+                                {{ employee.name }}
+                            </h3>
+                            <p
+                                class="text-sm break-words text-muted-foreground"
                             >
-                            <TableCell class="text-right">{{
-                                formatRupiah(summary.total_salary)
-                            }}</TableCell>
-                            <TableCell :colspan="3" />
-                        </TableRow>
-                    </TableFooter>
-                </template>
-            </DataTable>
+                                {{ employee.position }}
+                            </p>
+                        </div>
+                    </header>
+                    <dl
+                        class="grid grid-cols-2 gap-2 rounded-lg bg-muted/60 p-3 text-sm"
+                    >
+                        <div class="min-w-0">
+                            <dt class="text-xs text-muted-foreground">
+                                Gaji/bulan
+                            </dt>
+                            <dd class="font-semibold break-words">
+                                {{ formatRupiah(employee.monthly_salary) }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-muted-foreground">
+                                Mulai kerja
+                            </dt>
+                            <dd class="font-semibold">
+                                {{ formatDate(employee.start_date) }}
+                            </dd>
+                        </div>
+                    </dl>
+                    <div class="mt-auto flex flex-wrap items-center gap-2">
+                        <StatusBadge
+                            :label="employee.is_active ? 'Aktif' : 'Nonaktif'"
+                            :color="employee.is_active ? 'success' : 'muted'"
+                        />
+                        <div v-if="can.manage" class="ml-auto flex gap-1">
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                @click="openForm(employee)"
+                                >Ubah</Button
+                            >
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                class="text-destructive"
+                                @click="deleting = employee"
+                                >Hapus</Button
+                            >
+                        </div>
+                    </div>
+                </article>
+            </div>
         </section>
         <section
             v-if="can.runPayroll"
-            class="grid gap-3 rounded-xl bg-card p-4 shadow-sm"
+            class="space-y-4 rounded-xl border bg-card p-4"
         >
             <h2 class="font-bold">Catat gaji ke Pengeluaran</h2>
-            <div class="flex flex-wrap items-end gap-3">
-                <div class="grid gap-1.5">
-                    <Label for="payroll_period">Periode gaji</Label
-                    ><Input
+            <div class="grid items-start gap-3 md:grid-cols-2">
+                <div class="grid gap-2">
+                    <Label for="payroll_period">Periode gaji</Label>
+                    <Input
                         id="payroll_period"
                         v-model="payroll.period"
                         type="month"
+                        class="max-w-56"
                         :disabled="payroll.processing"
                         @update:model-value="payroll.clearErrors()"
                     />
+                    <InputError :message="payroll.errors.period" />
+                    <p
+                        v-if="alreadyPosted"
+                        role="status"
+                        class="text-sm text-success-strong"
+                    >
+                        Gaji {{ periodLabel(payroll.period) }} sudah dicatat.
+                    </p>
                 </div>
-                <Button
-                    :disabled="payrollDisabled"
-                    @click="confirmPayroll = true"
-                    >{{
-                        payroll.period === defaults.period
-                            ? 'Catat gaji bulan ini ke Pengeluaran'
-                            : 'Catat gaji periode ini ke Pengeluaran'
-                    }}</Button
+                <div
+                    v-if="payroll.period && !alreadyPosted"
+                    class="rounded-lg bg-muted/60 p-3"
                 >
+                    <p class="text-xs text-muted-foreground">
+                        Pratinjau {{ periodLabel(payroll.period) }}
+                    </p>
+                    <p class="mt-1 font-bold">
+                        {{ formatRupiah(summary.total_salary) }}
+                    </p>
+                    <p class="text-sm text-muted-foreground">
+                        {{ summary.active_count }} karyawan aktif
+                    </p>
+                </div>
             </div>
             <p
-                v-if="alreadyPosted"
-                role="status"
-                class="text-sm text-success-strong"
-            >
-                Gaji {{ periodLabel(payroll.period) }} sudah dicatat. Posting
-                ganda tidak diperbolehkan.
-            </p>
-            <p
-                v-else-if="summary.total_salary === 0"
+                v-if="!alreadyPosted && summary.total_salary === 0"
                 class="text-sm text-muted-foreground"
             >
-                Total gaji karyawan aktif masih nol. Tambahkan karyawan aktif
-                dengan gaji terlebih dahulu.
+                Tambahkan karyawan aktif dengan gaji untuk mencatat pengeluaran.
             </p>
-            <p class="text-sm text-muted-foreground">
-                Seluruh gaji karyawan aktif saat pencatatan dimasukkan ke
-                pengeluaran bertanggal hari ini. Riwayat menyimpan rincian gaji
-                saat dicatat.
+            <p v-else-if="!alreadyPosted" class="text-sm text-muted-foreground">
+                Pratinjau memakai gaji karyawan yang aktif saat ini. Pengeluaran
+                akan dicatat dengan tanggal hari ini.
             </p>
-            <InputError :message="payroll.errors.period" />
+            <Button :disabled="payrollDisabled" @click="confirmPayroll = true"
+                >Catat gaji ke Pengeluaran</Button
+            >
         </section>
-        <section class="rounded-xl bg-card p-4 shadow-sm">
-            <h2 class="mb-3 font-bold">Riwayat pencatatan gaji</h2>
-            <DataTable
-                :columns="historyColumns"
-                :data="payrollRuns"
-                :row-action="(run) => (detail = run)"
-                empty-text="Belum ada gaji yang dicatat."
-            />
+        <section class="space-y-4 rounded-xl border bg-card p-4">
+            <h2 class="font-bold">Riwayat pencatatan gaji</h2>
+            <p
+                v-if="!payrollRuns.length"
+                class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground"
+            >
+                Belum ada gaji yang dicatat.
+            </p>
+            <ol v-else class="ml-2 space-y-3 border-l pl-4">
+                <li v-for="run in payrollRuns" :key="run.id" class="relative">
+                    <span
+                        class="absolute top-5 -left-[21px] size-2.5 rounded-full border-2 border-card bg-info"
+                        aria-hidden="true"
+                    />
+                    <button
+                        type="button"
+                        class="flex w-full items-center gap-3 rounded-lg border p-3 text-left hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
+                        @click="detail = run"
+                    >
+                        <span class="min-w-0 flex-1">
+                            <span class="block font-semibold">{{
+                                periodLabel(run.period)
+                            }}</span>
+                            <span
+                                class="block text-sm break-words text-muted-foreground"
+                                >{{ formatDate(run.posted_on)
+                                }}<template v-if="run.posted_by">
+                                    · {{ run.posted_by }}</template
+                                ></span
+                            >
+                            <span class="block text-xs text-muted-foreground"
+                                >{{ run.employee_count }} karyawan</span
+                            >
+                        </span>
+                        <span class="text-sm font-semibold break-words">{{
+                            formatRupiah(run.total_amount)
+                        }}</span>
+                        <ChevronRight
+                            class="size-4 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                        />
+                    </button>
+                </li>
+            </ol>
         </section>
         <Dialog v-model:open="open">
             <DialogContent>
