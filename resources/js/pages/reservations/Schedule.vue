@@ -164,6 +164,18 @@ function onAction(type: 'pay' | 'cancel' | 'delete', r: ReservationRow): void {
     sheetOpen.value = false;
     action.value = { type, reservation: r };
 }
+
+// A payment started from the detail returns to it, showing the refreshed row
+// (never the copy taken before the money was recorded).
+function onPaid(id: number): void {
+    const rows =
+        props.view === 'table'
+            ? (props.tableReservations?.data ?? [])
+            : props.reservations;
+    const fresh = rows.find((row) => row.id === id);
+
+    if (fresh) openEdit(fresh);
+}
 </script>
 
 <template>
@@ -361,8 +373,12 @@ function onAction(type: 'pay' | 'cancel' | 'delete', r: ReservationRow): void {
                     Lunas</span
                 >
                 <span class="flex items-center gap-1.5"
-                    ><span class="size-3 rounded bg-warning" /> DP / belum
+                    ><span class="size-3 rounded bg-warning" /> DP, belum
                     lunas</span
+                >
+                <span class="flex items-center gap-1.5"
+                    ><span class="size-3 rounded bg-destructive" /> Belum
+                    bayar</span
                 >
                 <span
                     v-if="range.type === 'daily'"
@@ -399,6 +415,6 @@ function onAction(type: 'pay' | 'cancel' | 'delete', r: ReservationRow): void {
             @delete="(r) => onAction('delete', r)"
         />
 
-        <ReservationActionDialogs v-model:action="action" />
+        <ReservationActionDialogs v-model:action="action" @paid="onPaid" />
     </div>
 </template>

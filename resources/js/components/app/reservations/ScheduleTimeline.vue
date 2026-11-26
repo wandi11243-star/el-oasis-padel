@@ -6,6 +6,8 @@ import type { CourtBlockRow } from '@/types/court-block';
 import type { CourtOption, ReservationRow } from './types';
 import ScheduleLiveBadge from './ScheduleLiveBadge.vue';
 import ScheduleContact from './ScheduleContact.vue';
+import PaymentBadge from './PaymentBadge.vue';
+import { PAYMENT_LOOK } from '@/lib/payment-state';
 import StatusBadge from '@/components/app/StatusBadge.vue';
 
 const props = defineProps<{
@@ -31,7 +33,7 @@ const hours = computed(() =>
 );
 const columns = computed(() =>
     props.courts.length
-        ? `80px repeat(${props.courts.length}, minmax(160px, 1fr))`
+        ? `80px repeat(${props.courts.length}, minmax(190px, 1fr))`
         : '80px',
 );
 const lineTop = computed(() => {
@@ -58,7 +60,7 @@ onMounted(() => {
         class="relative max-h-[70vh] overflow-auto rounded-xl border"
         data-test="schedule-grid"
     >
-        <div class="min-w-[640px]">
+        <div class="min-w-[680px]">
             <div
                 class="sticky top-0 z-40 grid border-b bg-card"
                 :style="{ gridTemplateColumns: columns }"
@@ -144,13 +146,13 @@ onMounted(() => {
                         :data-reservation-id="booking.id"
                         class="absolute inset-x-1 z-20 flex flex-col gap-1 overflow-hidden rounded-lg border-l-4 bg-card p-2 shadow-sm"
                         :class="[
-                            booking.status === 'paid'
-                                ? 'border-emerald-500 bg-emerald-50'
-                                : 'border-amber-400 bg-amber-50',
+                            PAYMENT_LOOK[booking.payment_state].border,
+                            PAYMENT_LOOK[booking.payment_state].card,
                             clock?.phase(booking.id)?.key === 'ending_soon'
                                 ? 'ring-2 ring-orange-400'
                                 : '',
-                            clock?.phase(booking.id)?.key === 'finished'
+                            clock?.phase(booking.id)?.key === 'finished' &&
+                            booking.payment_state === 'paid'
                                 ? 'opacity-65'
                                 : '',
                         ]"
@@ -165,20 +167,24 @@ onMounted(() => {
                             @click="emit('open', booking)"
                         >
                             <span
-                                class="block text-[10px] font-medium text-muted-foreground"
-                                >{{ formatHour(booking.start_hour) }}–{{
-                                    formatHour(
-                                        booking.start_hour +
-                                            booking.duration_hours,
-                                    )
-                                }}
-                                ·
-                                {{
-                                    booking.status === 'paid'
-                                        ? 'Lunas'
-                                        : 'Belum lunas'
-                                }}</span
-                            ><b class="block truncate text-xs">{{
+                                class="flex items-center justify-between gap-1"
+                            >
+                                <span
+                                    class="text-[10px] font-medium whitespace-nowrap text-muted-foreground"
+                                    >{{ formatHour(booking.start_hour) }}–{{
+                                        formatHour(
+                                            booking.start_hour +
+                                                booking.duration_hours,
+                                        )
+                                    }}</span
+                                >
+                                <PaymentBadge
+                                    :booking="booking"
+                                    amount
+                                    class="px-1.5 py-0 text-[10px]"
+                                />
+                            </span>
+                            <b class="block truncate text-xs">{{
                                 booking.customer_name
                             }}</b>
                         </button>

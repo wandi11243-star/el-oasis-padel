@@ -50,6 +50,8 @@ R0 dulu karena mengganggu operasional kasir. R1 membangun komponen bersama (`Kpi
 
 ## R0 — Pembayaran terlihat jelas di detail reservasi
 
+> **Diterapkan, menunggu review PR** (F6-25). Beda dari rencana: badge status di judul dialog dihapus (panel tepat di bawahnya); kolom pembayaran di Daftar Reservasi dipindah ke sebelah Pelanggan agar terlihat pada 1366 px; kartu linimasa yang sudah selesai tetapi belum lunas tidak dipudarkan; "sisa sesudah bayar" pada dialog tidak dibuat.
+
 ### Keadaan sekarang
 
 Klik booking di jadwal → `openEdit` → `ReservationFormSheet.vue` (form edit panjang). Total/Dibayar/Sisa hanya kotak abu-abu kecil di **paling bawah**, setelah pelanggan, jadwal, coaching, quote dan absensi. Tombol **Bayar** berupa tombol `outline`. Riwayat pembayaran baru terlihat setelah dialog Bayar dibuka.

@@ -8,6 +8,7 @@ use App\Contracts\PostsToLedger;
 use App\Enums\Attendance;
 use App\Enums\BookingSource;
 use App\Enums\CoachSessionStatus;
+use App\Enums\PaymentState;
 use App\Enums\ReservationStatus;
 use App\Models\Concerns\HasFinancialPostings;
 use Database\Factories\ReservationFactory;
@@ -157,6 +158,17 @@ class Reservation extends Model implements PostsToLedger
     public function remainingAmount(): int
     {
         return max(0, $this->total_amount - $this->paid_amount);
+    }
+
+    /** BR-114. Batal menang; tagihan nol dihitung lunas. */
+    public function paymentState(): PaymentState
+    {
+        return match (true) {
+            $this->isCancelled() => PaymentState::Cancelled,
+            $this->remainingAmount() === 0 => PaymentState::Paid,
+            $this->paid_amount <= 0 => PaymentState::Unpaid,
+            default => PaymentState::Partial,
+        };
     }
 
     /**

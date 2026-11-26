@@ -12,6 +12,7 @@ import type { CourtBlockRow } from '@/types/court-block';
 import type { CourtOption, ReservationRow } from './types';
 import ScheduleLiveBadge from './ScheduleLiveBadge.vue';
 import ScheduleContact from './ScheduleContact.vue';
+import PaymentBadge from './PaymentBadge.vue';
 
 const props = defineProps<{
     reservations: Paginated<ReservationRow>;
@@ -53,12 +54,9 @@ const columns: ColumnDef<ReservationRow, unknown>[] = [
         meta: { align: 'right' },
     },
     {
-        header: 'Status',
+        header: 'Pembayaran',
         cell: ({ row }) =>
-            h(StatusBadge, {
-                enumKey: 'reservationStatus',
-                value: row.original.status,
-            }),
+            h(PaymentBadge, { booking: row.original, amount: true }),
     },
     {
         header: 'Kehadiran',

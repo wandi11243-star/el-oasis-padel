@@ -9,6 +9,7 @@ import PageHeader from '@/components/app/PageHeader.vue';
 import PaginationBar from '@/components/app/PaginationBar.vue';
 import ReservationActionDialogs from '@/components/app/reservations/ReservationActionDialogs.vue';
 import ReservationFormSheet from '@/components/app/reservations/ReservationFormSheet.vue';
+import PaymentBadge from '@/components/app/reservations/PaymentBadge.vue';
 import type {
     CourtOption,
     CoachingCoachOption,
@@ -99,9 +100,22 @@ function edit(r: ReservationRow): void {
     sheetOpen.value = true;
 }
 
+// Set when "pay" was pressed inside the detail, so it can be shown again.
+const payingFromDetail = ref(false);
+
 function act(type: 'pay' | 'cancel' | 'delete', r: ReservationRow): void {
+    payingFromDetail.value = type === 'pay' && sheetOpen.value;
     sheetOpen.value = false;
     action.value = { type, reservation: r };
+}
+
+function onPaid(id: number): void {
+    if (!payingFromDetail.value) return;
+
+    // A status filter may drop the booking from the list; then stay on the list.
+    const fresh = props.reservations.data.find((row) => row.id === id);
+
+    if (fresh) edit(fresh);
 }
 
 const columns: ColumnDef<ReservationRow, unknown>[] = [
@@ -154,6 +168,24 @@ const columns: ColumnDef<ReservationRow, unknown>[] = [
             ]),
     },
     {
+        header: 'Sisa',
+        cell: ({ row }) =>
+            row.original.status === 'cancelled'
+                ? '-'
+                : h(MoneyText, {
+                      value: row.original.remaining_amount,
+                      class:
+                          row.original.remaining_amount > 0
+                              ? 'font-bold text-warning-strong'
+                              : '',
+                  }),
+        meta: { align: 'right' },
+    },
+    {
+        header: 'Pembayaran',
+        cell: ({ row }) => h(PaymentBadge, { booking: row.original }),
+    },
+    {
         header: 'Sumber',
         cell: ({ row }) => label('bookingSource', row.original.source),
     },
@@ -167,22 +199,6 @@ const columns: ColumnDef<ReservationRow, unknown>[] = [
         cell: ({ row }) =>
             h('b', h(MoneyText, { value: row.original.total_amount })),
         meta: { align: 'right' },
-    },
-    {
-        header: 'Sisa',
-        cell: ({ row }) =>
-            row.original.status === 'cancelled'
-                ? '-'
-                : h(MoneyText, { value: row.original.remaining_amount }),
-        meta: { align: 'right' },
-    },
-    {
-        header: 'Status',
-        cell: ({ row }) =>
-            h(StatusBadge, {
-                enumKey: 'reservationStatus',
-                value: row.original.status,
-            }),
     },
     {
         header: 'Kehadiran',
@@ -371,6 +387,6 @@ const selectClass =
             @delete="(r) => act('delete', r)"
         />
 
-        <ReservationActionDialogs v-model:action="action" />
+        <ReservationActionDialogs v-model:action="action" @paid="onPaid" />
     </div>
 </template>

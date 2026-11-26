@@ -46,6 +46,7 @@ final class ReservationPresenter
             'total_amount' => $r->total_amount,
             'paid_amount' => $r->paid_amount,
             'remaining_amount' => $r->remainingAmount(),
+            'payment_state' => $r->paymentState()->value,
             'forfeited_amount' => $r->forfeited_amount,
             'status' => $r->status->value,
             'attendance' => $r->attendance?->value,

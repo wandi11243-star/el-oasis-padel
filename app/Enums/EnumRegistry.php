@@ -20,6 +20,7 @@ final class EnumRegistry
         'attendance' => Attendance::class,
         'paymentMethod' => PaymentMethod::class,
         'paymentKind' => PaymentKind::class,
+        'paymentState' => PaymentState::class,
         'revenueRecognition' => RevenueRecognition::class,
         'coachLevel' => CoachLevel::class,
         'coachSessionStatus' => CoachSessionStatus::class,

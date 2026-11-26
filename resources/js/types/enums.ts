@@ -13,6 +13,7 @@ export type EnumRegistry = {
     attendance: EnumOption<App.Enums.Attendance>[];
     paymentMethod: EnumOption<App.Enums.PaymentMethod>[];
     paymentKind: EnumOption<App.Enums.PaymentKind>[];
+    paymentState: EnumOption<App.Enums.PaymentState>[];
     revenueRecognition: EnumOption<App.Enums.RevenueRecognition>[];
     coachLevel: EnumOption<App.Enums.CoachLevel>[];
     coachSessionStatus: EnumOption<App.Enums.CoachSessionStatus>[];

@@ -99,6 +99,7 @@ _Tidak ada saat ini._ Saat Fase 5: cek paket Rumahweb (versi PHP tersedia, akses
 
 | ADR-067 | Panel BEP & ROI dipindah dari Dashboard ke halaman Investasi dengan dua izin terpisah (`investment.view`, `investment.view-reports`) agar akses dapat dikelola Owner. Default: Owner, Manager, Investor. Kunjungan pelanggan dihitung dari booking yang sudah lewat kecuali batal/Tidak Hadir; teman main tidak dicatat. | Permintaan pengguna 24 November 2026. Menjaga akses lama Manager/Investor; peran custom yang dulu melihat BEP perlu diberi izin baru oleh Owner. Kehadiran belum terisi di data lama, jadi booking lewat dianggap datang. | F6-24, BR-109/110. |
 
+| ADR-068 | Pengguna melaporkan pembayaran tidak terlihat saat membuka detail dari Jadwal Lapangan. Keadaan bayar empat nilai diturunkan di server tanpa kolom baru; panel pembayaran dipindah ke atas dialog dan ringkasan/tombol lama di bawah form dihapus. | Status tersimpan hanya DP/Lunas/Batal sehingga "belum bayar" tidak terbedakan; kasir harus melihat sisa tanpa menggulir. Aturan uang, posting Keuangan, dan skema tidak berubah. | F6-25/BR-114, menunggu review PR. |
 
 ## ADR-069 — Komunitas memakai profil pelanggan
 
