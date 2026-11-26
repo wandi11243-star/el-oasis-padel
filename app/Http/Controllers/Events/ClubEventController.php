@@ -14,6 +14,8 @@ use App\Http\Controllers\Controller;
 use App\Models\ClubEvent;
 use App\Models\Court;
 use App\Models\User;
+use App\Services\Events\EventBoardService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -39,56 +41,56 @@ class ClubEventController extends Controller
         return $this->toast('Saldo aktual direkonsiliasi; riwayat koreksi tersimpan.');
     }
 
-    public function index(Request $request): Response
+    public function index(Request $request, EventBoardService $board): Response
     {
-        $filters = $request->validate(['filter' => ['nullable', Rule::in(['all', 'upcoming', 'done'])], 'audience' => ['nullable', Rule::in(['all', 'general', 'academy'])]]);
+        $filters = $request->validate([
+            'filter' => ['nullable', Rule::in(['all', 'upcoming', 'done'])],
+            'audience' => ['nullable', Rule::in(['all', 'general', 'academy'])],
+            'view' => ['nullable', Rule::in(['grid', 'calendar', 'list'])],
+            'month' => ['nullable', 'date_format:Y-m'],
+            'event' => ['nullable', 'integer', 'min:1'],
+        ]);
         $filter = $filters['filter'] ?? 'all';
+        $audience = $filters['audience'] ?? 'all';
+        $view = $filters['view'] ?? 'grid';
+        $user = $request->user();
+        // BR-117: money figures only for those who manage events or record their finance.
+        $post = (bool) $user?->can('event.post-finance');
+        $finance = $post || (bool) $user?->can('event.manage');
 
-        $events = ClubEvent::query()
-            ->when(($filters['audience'] ?? 'all') !== 'all', fn ($q) => $q->where('audience', $filters['audience']))
-            ->withExists('transactions as posted')
-            ->with('academyTournament:id,club_event_id')
-            ->with('financeEntries')
+        $query = $board->query($audience)
             ->when($filter === 'upcoming', fn ($q) => $q->where('end_date', '>=', today())
                 ->whereNotIn('status', [EventStatus::Completed, EventStatus::Cancelled]))
-            ->when($filter === 'done', fn ($q) => $q->where('status', EventStatus::Completed))
-            ->orderByDesc('start_date')
-            ->get()
-            ->map(fn (ClubEvent $e): array => [
-                'id' => $e->id,
-                'legacy_posted' => (bool) $e->getAttribute('posted'),
-                'audience' => $e->audience, 'court_ids' => $e->court_ids ?? [], 'start_hour' => $e->start_hour, 'end_hour' => $e->end_hour,
-                'received_amount' => (int) $e->financeEntries->where('type', 'income')->sum('amount'), 'spent_amount' => (int) $e->financeEntries->where('type', 'expense')->sum('amount'),
-                'finance_entries' => $request->user()?->can('event.post-finance') ? $e->financeEntries->map(fn ($entry) => $entry->only(['id', 'type', 'date', 'amount', 'description', 'method'])) : [],
-                'academy_tournament_id' => $e->academyTournament?->id,
-                'name' => $e->name,
-                'type' => $e->type->value,
-                'start_date' => $e->start_date->toDateString(),
-                'end_date' => $e->end_date->toDateString(),
-                'target_participants' => $e->target_participants,
-                'registration_fee' => $e->registration_fee,
-                'registered_count' => $e->registered_count,
-                'budget' => $e->budget,
-                'actual_cost' => $e->actual_cost,
-                'sponsor' => $e->sponsor,
-                'description' => $e->description,
-                'status' => $e->status->value,
-                'projected_income' => $e->projectedIncome(),
-                'cost' => (int) $e->financeEntries->where('type', 'expense')->sum('amount'),
-                'posted' => (bool) $e->getAttribute('posted'),
-            ]);
+            ->when($filter === 'done', fn ($q) => $q->where('status', EventStatus::Completed));
 
-        $user = $request->user();
+        $calendar = null;
+        if ($view === 'calendar') {
+            $calendar = $board->calendar(isset($filters['month'])
+                ? CarbonImmutable::createFromFormat('!Y-m', $filters['month'])
+                : CarbonImmutable::today());
+            $board->overlapping($query, CarbonImmutable::parse($calendar['start']), CarbonImmutable::parse($calendar['end']))
+                ->orderBy('start_date')->orderBy('id');
+        } else {
+            $query->orderByDesc('start_date')->orderByDesc('id');
+        }
+
+        // A shared link opens its detail even when the current filter hides it.
+        $linked = isset($filters['event']) ? $board->query('all')->whereKey($request->integer('event'))->first() : null;
 
         return Inertia::render('events/Index', [
             'courts' => Court::query()->where('is_active', true)->get(['id', 'name']),
-            'events' => $events,
+            'events' => $query->get()->map(fn (ClubEvent $e): array => $board->row($e, $finance, $post))->values(),
+            'linkedEvent' => $linked ? $board->row($linked, $finance, $post) : null,
+            'summary' => $board->summary($audience),
+            'calendar' => $calendar,
             'filter' => $filter,
-            'audience' => $filters['audience'] ?? 'all',
+            'audience' => $audience,
+            'view' => $view,
             'can' => [
                 'manage' => (bool) $user?->can('event.manage'),
                 'academy' => (bool) $user?->can('academy.access'),
-                'post' => (bool) $user?->can('event.post-finance'),
+                'post' => $post,
+                'finance' => $finance,
             ],
         ]);
     }

@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vite-plus/test';
+import {
+    eventCourts,
+    eventDates,
+    eventFee,
+    eventHours,
+    eventParticipants,
+    eventsOn,
+} from './event-look';
+
+const event = (start: string, end: string) => ({
+    start_date: start,
+    end_date: end,
+});
+
+describe('eventsOn', () => {
+    const list = [
+        event('2026-11-28', '2026-12-02'),
+        event('2026-12-02', '2026-12-02'),
+    ];
+
+    it('menghitung hari pertama dan terakhir, juga lintas bulan', () => {
+        expect(eventsOn(list, '2026-11-28')).toHaveLength(1);
+        expect(eventsOn(list, '2026-12-02')).toHaveLength(2);
+        expect(eventsOn(list, '2026-12-03')).toHaveLength(0);
+        expect(eventsOn(list, '2026-11-27')).toHaveLength(0);
+    });
+});
+
+describe('teks event', () => {
+    it('menulis rentang hanya bila lebih dari sehari', () => {
+        expect(eventDates(event('2026-12-05', '2026-12-05'))).toBe(
+            '5 Des 2026',
+        );
+        expect(eventDates(event('2026-12-05', '2026-12-06'))).toBe(
+            '5 Des 2026 – 6 Des 2026',
+        );
+    });
+
+    it('membedakan gratis dari biaya yang belum diisi', () => {
+        expect(eventFee(null)).toBe('Biaya belum diisi');
+        expect(eventFee(0)).toBe('Gratis');
+        expect(eventFee(250000)).toBe('Rp 250.000');
+    });
+
+    it('menjelaskan jam, kuota, dan lapangan', () => {
+        expect(eventHours({ start_hour: 9, end_hour: 17 })).toBe(
+            '09:00–17:00 WIB',
+        );
+        expect(eventHours({ start_hour: null, end_hour: null })).toBeNull();
+        expect(
+            eventParticipants({
+                registered_count: 7,
+                target_participants: 16,
+            }),
+        ).toBe('7 dari 16 peserta');
+        expect(
+            eventParticipants({ registered_count: 7, target_participants: 0 }),
+        ).toBe('7 pendaftar');
+        expect(eventCourts([])).toBe('Tanpa blokir lapangan');
+    });
+});

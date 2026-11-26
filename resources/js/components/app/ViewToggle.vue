@@ -7,6 +7,7 @@ defineProps<{
     modelValue: T;
     options: { value: T; label: string; icon?: Component }[];
     label: string;
+    disabled?: boolean;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 </script>
@@ -24,6 +25,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
             size="sm"
             :variant="modelValue === option.value ? 'default' : 'ghost'"
             :aria-pressed="modelValue === option.value"
+            :disabled="disabled"
             @click="emit('update:modelValue', option.value)"
         >
             <component

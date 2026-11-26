@@ -43,6 +43,8 @@ F3-02: panel BEP & ROI bergradien gelap menampilkan investasi, akumulasi/rata-ra
 
 ## M2 — Reservasi
 
+**Denah 3 Lapangan (F6-29, BR-18)** — tampilan bawaan Jadwal Lapangan; pilihan lain Lapangan dan Tabel. Gambar tampak atas mengikuti [denah acuan](assets/denah-3-lapangan.png): latar samar (parkir, taman, lounge, toilet) dengan tiga lapangan jelas; nama diambil dari Pengaturan dan diisi menurut urutan lapangan aktif. Bila lapangan aktif bukan 3, tampil ajakan memakai tampilan Lapangan. Pengatur jam: hari ini mengikuti waktu sekarang, tanggal lain mulai dari jam buka, dengan tombol Sekarang. Tiap lapangan menunjukkan Kosong (dan booking berikutnya), Dibooking, Sedang main/Segera selesai dengan hitung mundur, Segera mulai, atau Diblokir (arsir + alasan), serta keadaan bayar dan sisa tagihan (BR-114). Klik lapangan berisi booking membuka detail; lapangan kosong membuka form booking pada jam itu (izin reservation.create). Garis jadwal sehari per lapangan bisa diklik pada booking atau jam kosong; tombol WhatsApp muncul di sampingnya pada jendela 15 menit. Bila ruang sempit (HP, tablet, jendela kecil), denah menjadi gambar kecil diikuti satu kartu per lapangan.
+
 F6-05: form booking memiliki pilihan Tanpa/Dengan coaching, coach aktif bertarif per peserta/sesi, jumlah peserta, rincian biaya dan total gabungan dari quote server. DP/Lunas hanya lapangan/raket. Tipe coaching/coach ditampilkan di jadwal dan daftar; booking berulang membuat coaching pada setiap tanggal yang berhasil serta melewati bentrok coach. Coaching tambahan memakai reservasi yang sama, bukan booking kedua (BR-17).
 
 
@@ -104,6 +106,8 @@ Tarif booking per peserta per sesi diatur pada profil Coach, boleh kosong jika b
 - Role coach: halaman yang sama ter-scope ke sesi miliknya, hanya aksi "Tandai Selesai".
 
 ## M5 — Event & Turnamen
+
+**Tampilan Event (F6-30, BR-117)** — empat ringkasan berikon; filter bersegmen status dan peserta; pilihan Grid, Kalender, Daftar. Grid berupa kartu poster 4:5 (tanpa poster: warna dan ikon jenis event) berisi status, tanggal, lapangan, peserta, biaya, dan tanda terhubung Academy. Kalender bulan memakai pita berwarna per jenis ("+n lainnya" pada hari ramai); di layar sempit berupa titik per tanggal dan daftar. Daftar adalah tabel, dengan kolom keuangan hanya bagi yang berizin. Klik event membuka panel rincian (poster utuh, jadwal, lapangan, peserta, catatan, keuangan sesuai izin) dengan tombol Ubah, Jadwal & keuangan, Kompetisi Academy, Salin tautan, dan Hapus. Form Buat/Ubah memuat unggah poster dengan pratinjau.
 
 `events.index|store|update|destroy`, `events.post-finance` (POST). Filter: Semua / Mendatang / Selesai. Kolom: Tanggal (s/d), Event + deskripsi, Jenis, Pendaftar (reg/target), Proyeksi Masuk, Biaya, Est. Profit, Sponsor, Status + ✅ jika sudah diposting, aksi 💵 Posting (Dialog konfirmasi menampilkan nominal, BR-33), Edit, Hapus (BR-38).
 

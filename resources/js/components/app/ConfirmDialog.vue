@@ -52,6 +52,11 @@ const emit = defineEmits<{ confirm: [] }>();
                 <AlertDialogCancel :disabled="processing">{{
                     cancelText
                 }}</AlertDialogCancel>
+                <!--
+                    .capture is required: this button also closes the dialog, and
+                    pages clear the record being confirmed when it closes. Without
+                    it the close runs first and the action receives nothing.
+                -->
                 <AlertDialogAction
                     :class="
                         buttonVariants({
@@ -59,7 +64,7 @@ const emit = defineEmits<{ confirm: [] }>();
                         })
                     "
                     :disabled="processing"
-                    @click="emit('confirm')"
+                    @click.capture="emit('confirm')"
                 >
                     {{ confirmText }}
                 </AlertDialogAction>
