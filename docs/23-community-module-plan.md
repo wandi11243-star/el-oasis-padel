@@ -11,7 +11,7 @@ Menambahkan fitur komunitas yang bisa dianalisis di team.eloasispadel.com. Digab
 
 | Hal | Keputusan |
 | --- | --- |
-| Gabungan | Satu menu **Pelanggan & Member** berisi Personal dan Komunitas. Pelanggan/member bisa menjadi **anggota komunitas**. Profil orang memisahkan main personal dan main bersama komunitas. **Iuran tetap per orang**; komunitas tidak punya iuran. |
+| Gabungan | Satu menu **Member & Komunitas** berisi Personal dan Komunitas. Pelanggan/member bisa menjadi **anggota komunitas**. Profil orang memisahkan main personal dan main bersama komunitas. **Iuran tetap per orang**; komunitas tidak punya iuran. |
 | Beberapa lapangan | Reservasi komunitas pada **tanggal yang sama = 1 kali main**. Jumlah lapangan dan jam lapangan tetap tercatat. |
 | Akses awal | Owner & Manager penuh. Kasir tambah/ubah/catat/lihat analisa, **tanpa hapus apa pun**. Investor, Coach, Murid tidak punya akses. |
 | Data prototipe | Mulai dari kosong. **Importir tidak dibuat.** |
@@ -26,7 +26,7 @@ Dari spesifikasi dan sudah final: kota hanya teks (tanpa master/filter kota), ti
 | REST `/api/...` | Inertia + Action/Service | CLAUDE.md aturan 1 |
 | `promos` | `partnerships` (Promo & Partner) | Tabel yang ada |
 | PIC dari Karyawan | PIC dari `users` aktif | DDL spesifikasi memakai `users`; tabel Karyawan berisi gaji dan bukan akun |
-| Grup menu "Komunitas" sendiri | Tab di Pelanggan & Member | Keputusan pengguna |
+| Grup menu "Komunitas" sendiri | Tab di Member & Komunitas | Keputusan pengguna |
 | Dua main di tanggal sama = 2 | **1 per komunitas per tanggal**, juga untuk catatan manual | Keputusan pengguna; agar konsisten |
 | `community_plays.reservation_id` unik 1:1 | `reservations.community_id`; satu main bisa berisi beberapa reservasi | 1 reservasi = 1 lapangan |
 | Admin/booking boleh hapus riwayat main | Kasir tidak boleh hapus | Keputusan pengguna |
@@ -89,7 +89,7 @@ Tambahan karena gabungan: jumlah anggota terdata, berapa yang member aktif, dan 
 
 ## Halaman
 
-Tab di Pelanggan & Member: **Personal** (daftar sekarang) · **Membership & iuran** · **Komunitas** · **Analisa komunitas**.
+Tab di Member & Komunitas: **Personal** (daftar sekarang) · **Membership & iuran** · **Komunitas** · **Analisa komunitas**.
 
 | Route | Isi |
 | --- | --- |
@@ -156,8 +156,8 @@ PHP `C:\laragon\bin\php\php-8.3.36-Win32-vs16-x64`, `mysqldump` di `C:\laragon\b
 | --- | --- |
 | 1–5 | Profil, pengurus, anggota, riwayat, kontak, status hubungan, dan arsip komunitas. Istilah dan relasi mengikuti penyesuaian MySQL pada plan ini. |
 | 6–8 | Periode WIB, empat slot waktu, pola keterlambatan, rata-rata per bulan, perkiraan main berikutnya, pembooking, porsi promo, dan tujuh kondisi peringatan. Akses kontak membatasi isi peringatan yang berasal dari catatan kontak. |
-| 9–10 | Dashboard pada Pelanggan & Member, tren, grafik hari ramai, matriks waktu, peringkat, main terbaru, asal kota, dan detail analisa. Daftar memuat ketua serta main terakhir. Riwayat terpaginasi dan ditata per bulan. |
+| 9–10 | Dashboard pada Member & Komunitas, tren, grafik hari ramai, matriks waktu, peringkat, main terbaru, asal kota, dan detail analisa. Daftar memuat ketua serta main terakhir. Riwayat terpaginasi dan ditata per bulan. |
 | 11–12 | Form manual dengan pembooking, pelanggan tertaut, lapangan, promo, dan nilai bayar informasional. Kontak bisa dibuat, diubah, diselesaikan, dan dihapus sesuai izin. Kota asal wajib, diisi sebagai teks bebas, dengan saran dari data yang sudah ada pada form profil. |
 | 13–15 | Reservasi Personal/Komunitas, satu main per komunitas per tanggal WIB, dan sinkronisasi saat penyimpanan, pemindahan, pembatalan, penghapusan, dan perubahan kehadiran. Catatan manual dipertahankan. Impor prototipe dikecualikan sesuai keputusan mulai dari data kosong. |
 
-Acuan menu dan tampilan mengikuti iterasi terbaru Pelanggan & Member. Suite lokal mencakup kasus WIB, pola, kondisi peringatan, akses, dan alur reservasi dua lapangan. Cek browser 360 px lulus untuk Analisa, Daftar Komunitas, Detail, Riwayat Main, dan Daftar Member. Migrasi lulus di database demo lokal. Verifikasi staging serta perbandingan dengan fixture persis dari prototipe belum dilakukan.
+Acuan menu dan tampilan mengikuti iterasi terbaru Member & Komunitas. Suite lokal mencakup kasus WIB, pola, kondisi peringatan, akses, dan alur reservasi dua lapangan. Cek browser 360 px lulus untuk Analisa, Daftar Komunitas, Detail, Riwayat Main, dan Daftar Member. Migrasi lulus di database demo lokal. Verifikasi staging serta perbandingan dengan fixture persis dari prototipe belum dilakukan.

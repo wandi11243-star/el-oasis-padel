@@ -238,12 +238,12 @@ const columns: ColumnDef<Row, unknown>[] = [
 </script>
 
 <template>
-    <Head title="Pelanggan & Member" />
+    <Head title="Member & Komunitas" />
 
     <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
         <PageHeader
-            title="Pelanggan"
-            description="Data pemesan — otomatis tersimpan saat booking dengan no. HP."
+            title="Member & Komunitas"
+            description="Data pelanggan personal — otomatis tersimpan saat booking dengan no. HP."
         >
             <Button
                 v-if="canManage"

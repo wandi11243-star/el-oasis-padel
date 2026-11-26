@@ -80,6 +80,8 @@ F2-09: mode buat menyediakan "Ulangi tiap minggu" (Sekali saja / 2–12 minggu, 
 
 **Panel pembayaran (F6-25, BR-114)** — bagian paling atas dialog booking yang sudah ada: keadaan (Belum bayar / DP, belum lunas / Lunas / Dibatalkan), sisa tagihan sebagai angka terbesar, progres dibayar, tombol "Terima pembayaran" (hanya `reservation.update` dan masih ada sisa), cetak bil, riwayat pembayaran, dan catatan coaching ditagih terpisah. Sesudah pembayaran yang dimulai dari detail tersimpan, detail dibuka lagi dengan data terbaru. Tanda yang sama ada di kartu linimasa, kalender (termasuk legenda "Belum bayar"), tabel jadwal, dan daftar reservasi. Kartu linimasa yang jamnya selesai hanya dipudarkan bila sudah lunas.
 
+**Tampilan Member & Komunitas (F6-27, BR-115)** — Daftar member punya ringkasan berikon (Member personal, Komunitas aktif, Iuran aktif, Jatuh tempo ≤ 7 hari), filter kategori, dan pilihan tampilan Kartu/Tabel yang tersimpan di alamat halaman (`view=table`); 24 data per halaman. Daftar Komunitas berbentuk kartu (status, anggota, main 30 hari, ketua, PIC). Profil orang: kartu profil (kontak, WhatsApp, komunitas, keadaan iuran) lalu tab Riwayat main, Iuran (khusus `member.view`), dan Aktivitas. Komponen bersama: `KpiCard` (ikon opsional), `IconBadge`, `ViewToggle`, `AvatarInitials`.
+
 **Detail / Sheet pembayaran** — riwayat pembayaran (tanggal, jenis, metode, nominal, diterima oleh), sisa tagihan, form "Tambah Pembayaran" (nominal default = sisa, metode, catatan).
 
 ## M3 — Pelanggan
@@ -199,7 +201,7 @@ M14: /academy memakai layout/sidebar/tema Team, /academy/start halaman calon pub
 
 ### Revisi operasional F6-22
 
-Team Event menyediakan filter audience, alokasi lapangan dan pencatatan penerimaan/biaya aktual; endpoint POST events/{event}/finance-entries dan events/{event}/reconcile-finance memerlukan event.post-finance. Penjadwalan tetap melalui event.manage. Academy memiliki menu Permintaan masuk dengan request_status/request_q/page; daftar 20 baris mencakup riwayat, dashboard hanya pending. Navigasi Pelanggan & Member memakai tab profil pelanggan dan membership/iuran dengan izin masing-masing. Sesi coach baru diarahkan ke booking coaching; kelas Academy tetap enrollment paket. Ekspor Excel dibuat saat diminta tanpa antrean operasional terjadwal.
+Team Event menyediakan filter audience, alokasi lapangan dan pencatatan penerimaan/biaya aktual; endpoint POST events/{event}/finance-entries dan events/{event}/reconcile-finance memerlukan event.post-finance. Penjadwalan tetap melalui event.manage. Academy memiliki menu Permintaan masuk dengan request_status/request_q/page; daftar 20 baris mencakup riwayat, dashboard hanya pending. Navigasi Member & Komunitas memakai tab profil pelanggan dan membership/iuran dengan izin masing-masing. Sesi coach baru diarahkan ke booking coaching; kelas Academy tetap enrollment paket. Ekspor Excel dibuat saat diminta tanpa antrean operasional terjadwal.
 
 ## M16 — Investasi dan aktivitas pelanggan (24 November 2026)
 
@@ -209,7 +211,7 @@ Team Event menyediakan filter audience, alokasi lapangan dan pencatatan penerima
 
 ## M17 — Komunitas
 
-Tab Komunitas di Pelanggan & Member membuka /communities dengan pencarian nama/kota dan filter status. Detail komunitas menampilkan Profil, Pengurus, Anggota, serta Catatan & follow-up sesuai izin. Anggota dipilih dari profil pelanggan yang sudah ada.
+Tab Komunitas di Member & Komunitas membuka /communities dengan pencarian nama/kota dan filter status. Detail komunitas menampilkan Profil, Pengurus, Anggota, serta Catatan & follow-up sesuai izin. Anggota dipilih dari profil pelanggan yang sudah ada.
 
 
 ### Riwayat & pola main komunitas
@@ -222,4 +224,4 @@ Tab Komunitas di Pelanggan & Member membuka /communities dengan pencarian nama/k
 /customer-directory menampilkan profil personal dan komunitas dalam satu daftar berpaginasi. Pencarian memakai nama atau kota komunitas; filter jenis hanya tersedia sesuai izin pengguna. Tombol Tambah member membuka satu formulir dengan kategori Personal dan Komunitas sesuai izin. Personal memakai alur pendaftaran membership dengan iuran standar dan masa berlaku satu bulan jika tidak diatur. Komunitas hanya membutuhkan nama dan dimulai sebagai prospek. Setelah simpan daftar memakai filter kategori yang baru dibuat. Pengelolaan khusus tetap tersedia di Pengelolaan lanjutan. Analisa komunitas membuka dengan ringkasan perubahan jumlah main, komunitas yang paling sering datang, dan yang perlu dihubungi, lalu menampilkan grafik tren dan hari ramai untuk periode pilihan, grafik lima komunitas teratas, dan matriks hari × waktu dengan intensitas warna berdasarkan jumlah main.
 
 
-Menu Pelanggan & Member membuka Analisa komunitas bagi pengguna dengan community.analytics. Periode analisa dapat dipilih berdasarkan bulan kalender WIB, rentang tanggal inklusif, atau preset. Untuk periode terbatas, total, peringkat, dan grafik mengikuti tanggal pilihan. Daftar tindak lanjut tetap menunjukkan kondisi terbaru dari seluruh riwayat.
+Menu Member & Komunitas membuka Analisa komunitas bagi pengguna dengan community.analytics. Periode analisa dapat dipilih berdasarkan bulan kalender WIB, rentang tanggal inklusif, atau preset. Untuk periode terbatas, total, peringkat, dan grafik mengikuti tanggal pilihan. Daftar tindak lanjut tetap menunjukkan kondisi terbaru dari seluruh riwayat.

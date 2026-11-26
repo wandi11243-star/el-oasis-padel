@@ -101,6 +101,7 @@ _Tidak ada saat ini._ Saat Fase 5: cek paket Rumahweb (versi PHP tersedia, akses
 
 | ADR-068 | Pengguna melaporkan pembayaran tidak terlihat saat membuka detail dari Jadwal Lapangan. Keadaan bayar empat nilai diturunkan di server tanpa kolom baru; panel pembayaran dipindah ke atas dialog dan ringkasan/tombol lama di bawah form dihapus. | Status tersimpan hanya DP/Lunas/Batal sehingga "belum bayar" tidak terbedakan; kasir harus melihat sisa tanpa menggulir. Aturan uang, posting Keuangan, dan skema tidak berubah. | F6-25/BR-114, menunggu review PR. |
 | ADR-069 | Pengguna tidak mau tindakan berbentuk teks bergaris bawah yang harus diklik tepat di hurufnya. Semua yang bisa diklik memakai bentuk tombol; area yang menyala saat disorot bisa diklik seluruhnya; kursor tangan untuk tombol dan `<summary>`. | Lebih jelas dan mudah disentuh di HP. Baris yang hanya punya Ubah/Hapus tidak dijadikan area klik, agar form ubah tidak terbuka tanpa sengaja. | F6-26, menunggu review PR. |
+| ADR-070 | Nama menu menjadi "Member & Komunitas"; route, izin, dan tabel tidak diubah. Keadaan iuran dan angka kartu dihitung di server tanpa kolom baru; "jatuh tempo" = 7 hari. Komponen tampilan bersama dibuat untuk fase R2–R4. | Pengguna menilai halaman lama terlalu polos. Ganti nama saja tidak perlu migrasi. | F6-27/BR-115, menunggu review PR. |
 
 ## ADR-069 — Komunitas memakai profil pelanggan
 

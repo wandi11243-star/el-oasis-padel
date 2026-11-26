@@ -88,20 +88,20 @@ export const navigation: NavGroup[] = [
                 permissions: ['inventory.view'],
             },
             {
-                title: 'Pelanggan & Member',
+                title: 'Member & Komunitas',
                 href: communityAnalytics(),
                 icon: Users,
                 permissions: ['community.analytics'],
             },
             {
-                title: 'Pelanggan & Member',
+                title: 'Member & Komunitas',
                 hiddenWhen: ['community.analytics'],
                 href: directoryIndex(),
                 icon: Users,
                 permissions: ['customer.view', 'community.view'],
             },
             {
-                title: 'Pelanggan & Member',
+                title: 'Member & Komunitas',
                 hiddenWhen: [
                     'community.analytics',
                     'customer.view',
