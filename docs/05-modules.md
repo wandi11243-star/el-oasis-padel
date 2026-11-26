@@ -117,7 +117,7 @@ Tarif booking per peserta per sesi diatur pada profil Coach, boleh kosong jika b
 
 ## M6 — Promo & Partner
 
-`partnerships.index|store|update|destroy`, `partnerships.post-finance`. Filter status. Kolom: Program + deskripsi, Tipe, Partner, Periode, Nilai Masuk, Biaya, Net, Status + ✅, aksi. BR-34.
+`partnerships.index|store|update|destroy`, `partnerships.post-finance`. Filter status memperbarui ringkasan dan kartu. Kartu menampilkan jenis, partner, periode, sisa hari aktif, dan status. Panel rincian menyediakan aksi sesuai izin. Nominal dan status posting tersedia bagi pengelola program, pengguna yang boleh posting, atau pengguna dengan izin melihat pendapatan dan pengeluaran. BR-34.
 
 ## M7 — Member
 

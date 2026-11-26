@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { BadgeCheck, Banknote, Pencil, Plus, Trash2 } from '@lucide/vue';
-import type { ColumnDef } from '@tanstack/vue-table';
-import { h, ref } from 'vue';
+import {
+    BadgeCheck,
+    Banknote,
+    Handshake,
+    Megaphone,
+    Pencil,
+    Plus,
+    Radio,
+    Star,
+    Tag,
+    Trash2,
+    Users,
+} from '@lucide/vue';
+import { computed, ref } from 'vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
-import DataTable from '@/components/app/DataTable.vue';
 import MoneyInput from '@/components/app/MoneyInput.vue';
-import MoneyText from '@/components/app/MoneyText.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import StatusBadge from '@/components/app/StatusBadge.vue';
 import InputError from '@/components/InputError.vue';
@@ -14,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -38,8 +48,8 @@ type Row = {
     partner_name: string | null;
     start_date: string;
     end_date: string | null;
-    contract_value: number;
-    cost: number;
+    contract_value: number | null;
+    cost: number | null;
     description: string | null;
     status: App.Enums.PartnershipStatus;
     posted: boolean;
@@ -48,7 +58,8 @@ type Row = {
 const props = defineProps<{
     programs: Row[];
     filters: { status?: string };
-    can: { manage: boolean; post: boolean };
+    today: string;
+    can: { manage: boolean; post: boolean; finance: boolean };
 }>();
 
 defineOptions({
@@ -137,125 +148,76 @@ function runConfirm(): void {
     }
 }
 
-const columns: ColumnDef<Row, unknown>[] = [
-    {
-        header: 'Program',
-        cell: ({ row }) =>
-            h('div', [
-                h('b', row.original.name),
-                row.original.description
-                    ? h(
-                          'div',
-                          { class: 'text-xs text-muted-foreground' },
-                          row.original.description,
-                      )
-                    : null,
-            ]),
-    },
-    {
-        header: 'Tipe',
-        cell: ({ row }) => label('partnershipType', row.original.type),
-    },
-    { header: 'Partner', cell: ({ row }) => row.original.partner_name ?? '-' },
-    {
-        header: 'Periode',
-        cell: ({ row }) =>
-            h(
-                'span',
-                { class: 'text-xs whitespace-nowrap' },
-                `${formatDate(row.original.start_date)}${row.original.end_date ? ` – ${formatDate(row.original.end_date)}` : ''}`,
-            ),
-    },
-    {
-        header: 'Nilai masuk',
-        cell: ({ row }) => h(MoneyText, { value: row.original.contract_value }),
-        meta: { align: 'right' },
-    },
-    {
-        header: 'Biaya',
-        cell: ({ row }) => h(MoneyText, { value: row.original.cost }),
-        meta: { align: 'right' },
-    },
-    {
-        header: 'Net',
-        cell: ({ row }) =>
-            h(
-                'b',
-                h(MoneyText, {
-                    value: row.original.contract_value - row.original.cost,
-                }),
-            ),
-        meta: { align: 'right' },
-    },
-    {
-        header: 'Status',
-        cell: ({ row }) =>
-            h('span', { class: 'flex items-center gap-1' }, [
-                h(StatusBadge, {
-                    enumKey: 'partnershipStatus',
-                    value: row.original.status,
-                }),
-                row.original.posted
-                    ? h(BadgeCheck, {
-                          class: 'size-4 text-success',
-                          'aria-label': 'Sudah diposting ke keuangan',
-                      })
-                    : null,
-            ]),
-    },
-    {
-        id: 'actions',
-        header: '',
-        cell: ({ row }) =>
-            h('div', { class: 'flex justify-end gap-1' }, [
-                props.can.post
-                    ? h(
-                          Button,
-                          {
-                              variant: 'outline',
-                              size: 'icon-sm',
-                              'aria-label': 'Posting ke keuangan',
-                              title: 'Posting ke keuangan',
-                              onClick: () =>
-                                  (confirm.value = {
-                                      type: 'post',
-                                      row: row.original,
-                                  }),
-                          },
-                          () => h(Banknote, { class: 'text-success' }),
-                      )
-                    : null,
-                props.can.manage
-                    ? h(
-                          Button,
-                          {
-                              variant: 'outline',
-                              size: 'icon-sm',
-                              'aria-label': 'Ubah',
-                              onClick: () => openForm(row.original),
-                          },
-                          () => h(Pencil),
-                      )
-                    : null,
-                props.can.manage
-                    ? h(
-                          Button,
-                          {
-                              variant: 'outline',
-                              size: 'icon-sm',
-                              'aria-label': 'Hapus',
-                              onClick: () =>
-                                  (confirm.value = {
-                                      type: 'delete',
-                                      row: row.original,
-                                  }),
-                          },
-                          () => h(Trash2, { class: 'text-destructive' }),
-                      )
-                    : null,
-            ]),
-    },
-];
+const selectedId = ref<number | null>(null);
+const selected = computed(() =>
+    props.programs.find((program) => program.id === selectedId.value),
+);
+const icons = {
+    discount_promo: Tag,
+    brand_collab: Handshake,
+    sponsorship: Banknote,
+    endorsement: Star,
+    media_partner: Radio,
+    community: Users,
+    other: Megaphone,
+};
+const summary = computed(() => {
+    const active = props.programs.filter(
+        (program) => program.status === 'active',
+    );
+    const income = props.programs.reduce(
+        (sum, program) => sum + (program.contract_value ?? 0),
+        0,
+    );
+    const cost = props.programs.reduce(
+        (sum, program) => sum + (program.cost ?? 0),
+        0,
+    );
+    return [
+        { label: 'Program aktif', value: String(active.length) },
+        ...(props.can.finance
+            ? [
+                  { label: 'Nilai masuk', value: formatRupiah(income) },
+                  { label: 'Biaya', value: formatRupiah(cost) },
+                  {
+                      label: 'Net',
+                      value: formatRupiah(income - cost),
+                      negative: income < cost,
+                  },
+              ]
+            : []),
+    ];
+});
+
+function amounts(program: Row) {
+    return [
+        { label: 'Nilai masuk', value: program.contract_value ?? 0 },
+        { label: 'Biaya', value: program.cost ?? 0 },
+        {
+            label: 'Net',
+            value: (program.contract_value ?? 0) - (program.cost ?? 0),
+        },
+    ];
+}
+
+function remaining(program: Row) {
+    if (
+        program.end_date === null ||
+        props.today < program.start_date ||
+        program.status !== 'active'
+    )
+        return null;
+    const day = 86400000;
+    const days = Math.max(
+        0,
+        (Date.parse(program.end_date) - Date.parse(props.today)) / day,
+    );
+    const duration = Math.max(
+        1,
+        (Date.parse(program.end_date) - Date.parse(program.start_date)) / day,
+    );
+    return { days, percent: (days / duration) * 100 };
+}
 
 const selectClass =
     'h-9 w-full rounded-md border border-input bg-background px-3 text-sm';
@@ -278,41 +240,237 @@ const selectClass =
             </Button>
         </PageHeader>
 
-        <section class="rounded-xl bg-card p-4 shadow-sm md:p-5">
-            <div class="mb-4 flex flex-wrap items-center gap-2">
+        <dl class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <div
+                v-for="metric in summary"
+                :key="metric.label"
+                class="min-w-0 rounded-xl border bg-card p-4"
+            >
+                <dt class="text-sm text-muted-foreground">
+                    {{ metric.label }}
+                </dt>
+                <dd
+                    class="mt-1 text-xl font-bold break-words tabular-nums"
+                    :class="metric.negative && 'text-destructive'"
+                >
+                    {{ metric.value }}
+                </dd>
+            </div>
+        </dl>
+        <section class="space-y-4">
+            <div class="flex flex-wrap items-center gap-3">
                 <select
                     v-model="status"
-                    class="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                    aria-label="Filter status program"
+                    :class="[selectClass, 'max-w-52']"
                     @change="applyFilter"
                 >
                     <option value="">Semua status</option>
                     <option
-                        v-for="o in options('partnershipStatus')"
-                        :key="o.value"
-                        :value="o.value"
+                        v-for="option in options('partnershipStatus')"
+                        :key="option.value"
+                        :value="option.value"
                     >
-                        {{ o.label }}
+                        {{ option.label }}
                     </option>
                 </select>
-                <span
-                    class="rounded-full bg-info-soft px-3 py-0.5 text-xs font-bold text-info"
+                <span class="text-sm text-muted-foreground"
                     >{{ programs.length }} program</span
                 >
             </div>
-            <p v-if="error" class="mb-3 text-sm text-destructive">
+            <p v-if="error" role="alert" class="text-sm text-destructive">
                 {{ error }}
             </p>
-            <DataTable
-                :columns="columns"
-                :data="programs"
-                empty-text="Belum ada program."
-            />
-            <p class="mt-3 text-xs text-muted-foreground">
-                Tombol 💵 memposting nilai kontrak ke pendapatan "Sponsorship /
-                Partnership" dan biaya program ke pengeluaran "Marketing". Promo
-                diskon cukup diisi biayanya.
+            <p
+                v-if="!programs.length"
+                class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground"
+            >
+                Belum ada program.
             </p>
+            <div v-else class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+                <article
+                    v-for="program in programs"
+                    :key="program.id"
+                    class="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4"
+                >
+                    <div class="flex items-start gap-3">
+                        <span
+                            class="grid size-10 shrink-0 place-items-center rounded-lg bg-info-soft text-info"
+                            ><component
+                                :is="icons[program.type]"
+                                class="size-5"
+                                aria-hidden="true"
+                        /></span>
+                        <div class="min-w-0">
+                            <h2 class="font-bold break-words">
+                                {{ program.name }}
+                            </h2>
+                            <p
+                                class="text-sm break-words text-muted-foreground"
+                            >
+                                {{ label('partnershipType', program.type)
+                                }}<template v-if="program.partner_name">
+                                    · {{ program.partner_name }}</template
+                                >
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <StatusBadge
+                            enum-key="partnershipStatus"
+                            :value="program.status"
+                        />
+                        <span
+                            v-if="can.finance && program.posted"
+                            class="inline-flex items-center gap-1 text-xs font-medium text-success-strong"
+                            ><BadgeCheck class="size-4" /> Tercatat di
+                            keuangan</span
+                        >
+                    </div>
+                    <div class="space-y-1 text-sm text-muted-foreground">
+                        <p>
+                            {{ formatDate(program.start_date) }} –
+                            {{
+                                program.end_date
+                                    ? formatDate(program.end_date)
+                                    : 'Tanpa tanggal akhir'
+                            }}
+                        </p>
+                        <template v-if="remaining(program)">
+                            <p class="text-xs">
+                                {{ remaining(program)?.days }} hari tersisa
+                            </p>
+                            <progress
+                                class="block h-2 w-full accent-info"
+                                :value="remaining(program)?.percent"
+                                max="100"
+                                aria-label="Sisa periode program"
+                            />
+                        </template>
+                    </div>
+                    <dl
+                        v-if="can.finance"
+                        class="grid grid-cols-3 gap-2 rounded-lg bg-muted/60 p-2 text-xs"
+                    >
+                        <div
+                            v-for="amount in amounts(program)"
+                            :key="amount.label"
+                            class="min-w-0"
+                        >
+                            <dt class="text-muted-foreground">
+                                {{ amount.label }}
+                            </dt>
+                            <dd
+                                class="font-semibold break-words"
+                                :class="amount.value < 0 && 'text-destructive'"
+                            >
+                                {{ formatRupiah(amount.value) }}
+                            </dd>
+                        </div>
+                    </dl>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        class="mt-auto self-start"
+                        :aria-label="`Rincian ${program.name}`"
+                        @click="selectedId = program.id"
+                        >Rincian</Button
+                    >
+                </article>
+            </div>
         </section>
+        <Dialog
+            :open="!!selected"
+            @update:open="!$event && (selectedId = null)"
+        >
+            <DialogContent
+                v-if="selected"
+                class="max-h-[90dvh] overflow-y-auto"
+            >
+                <DialogHeader>
+                    <DialogTitle>{{ selected.name }}</DialogTitle>
+                    <DialogDescription
+                        >{{ label('partnershipType', selected.type)
+                        }}<template v-if="selected.partner_name">
+                            · {{ selected.partner_name }}</template
+                        ></DialogDescription
+                    >
+                </DialogHeader>
+                <div class="space-y-3">
+                    <StatusBadge
+                        enum-key="partnershipStatus"
+                        :value="selected.status"
+                    />
+                    <p class="text-sm">
+                        {{ formatDate(selected.start_date) }} –
+                        {{
+                            selected.end_date
+                                ? formatDate(selected.end_date)
+                                : 'Tanpa tanggal akhir'
+                        }}
+                    </p>
+                    <p
+                        v-if="selected.description"
+                        class="text-sm whitespace-pre-wrap"
+                    >
+                        {{ selected.description }}
+                    </p>
+                    <dl
+                        v-if="can.finance"
+                        class="space-y-2 rounded-lg bg-muted/60 p-3 text-sm"
+                    >
+                        <div
+                            v-for="amount in amounts(selected)"
+                            :key="amount.label"
+                            class="flex flex-wrap justify-between gap-x-2"
+                        >
+                            <dt>{{ amount.label }}</dt>
+                            <dd
+                                class="font-semibold"
+                                :class="amount.value < 0 && 'text-destructive'"
+                            >
+                                {{ formatRupiah(amount.value) }}
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
+                <DialogFooter v-if="can.manage || can.post" class="flex-wrap">
+                    <Button
+                        v-if="can.manage"
+                        variant="outline"
+                        @click="
+                            openForm(selected);
+                            selectedId = null;
+                        "
+                        ><Pencil /> Ubah</Button
+                    >
+                    <Button
+                        v-if="can.post"
+                        variant="outline"
+                        @click="
+                            confirm = { type: 'post', row: selected };
+                            selectedId = null;
+                        "
+                        ><Banknote />
+                        {{
+                            selected.posted
+                                ? 'Posting ulang'
+                                : 'Posting ke keuangan'
+                        }}</Button
+                    >
+                    <Button
+                        v-if="can.manage"
+                        variant="outline"
+                        class="text-destructive"
+                        @click="
+                            confirm = { type: 'delete', row: selected };
+                            selectedId = null;
+                        "
+                        ><Trash2 /> Hapus</Button
+                    >
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
 
         <Dialog v-model:open="open">
             <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">

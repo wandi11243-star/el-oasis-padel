@@ -40,6 +40,7 @@ Centang `[x]` saat task selesai (kode + test + dokumen diperbarui). Setiap task 
 - [x] **F2-03** Role coach: akun terhubung, scope sesi sendiri, tandai selesai.
 - [x] **F2-04** Event & Turnamen + posting (M5, BR-33, BR-38).
 - [x] **F2-05** Promo & Partner + posting (M6, BR-34).
+  - [x] [Revisi T6](26-revisi-tampilan-lanjutan-plan.md#t6--promo--partner): ringkasan, kartu periode/status, dan panel rincian dengan izin keuangan.
 - [x] **F2-06** Member + membership_periods + perpanjang (M7, BR-35, BR-40..42).
 - [x] **F2-07** Karyawan + payroll anti dobel (M9, BR-36).
 - [x] **F2-08** Court blocks (blokir lapangan) di jadwal & okupansi.

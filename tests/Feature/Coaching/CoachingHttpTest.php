@@ -125,6 +125,27 @@ it('event: kasir melihat, manager posting; investor melihat partnership', functi
     $this->actingAs($investor)->post(route('partnerships.post-finance', $program))->assertForbidden();
 });
 
+it('read-only promo tanpa izin keuangan tidak menerima nominal', function () {
+    Partnership::factory()->create(['contract_value' => 1000000, 'cost' => 150000]);
+    $viewer = User::factory()->create();
+    $viewer->givePermissionTo('partnership.view');
+
+    $this->actingAs($viewer)->get(route('partnerships.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('can.finance', false)
+            ->where('programs.0.contract_value', null)
+            ->where('programs.0.cost', null)
+        );
+
+    $viewer->givePermissionTo('income.view', 'expense.view');
+    $this->get(route('partnerships.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('can.finance', true)
+            ->where('programs.0.contract_value', 1000000)
+            ->where('programs.0.cost', 150000)
+        );
+});
+
 it('hapus event ikut menghapus entri keuangannya (BR-38)', function () {
     $manager = User::factory()->withRole('manager')->create();
     $event = ClubEvent::factory()->create();

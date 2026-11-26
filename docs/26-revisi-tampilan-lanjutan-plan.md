@@ -112,6 +112,8 @@ Sekarang: form input selalu terbuka di atas, kategori berupa teks biru kecil, to
 
 ## T6 — Promo & Partner
 
+Status: selesai, siap review.
+
 - Ringkasan: program aktif, nilai masuk, biaya, net (sesuai izin keuangan).
 - Grid kartu: ikon per tipe (diskon, kolaborasi brand, sponsorship, endorse), partner, periode dengan bar sisa waktu, nilai masuk/biaya/net, status, tanda "sudah dicatat ke keuangan".
 - Klik kartu → panel rincian dengan aksi Ubah, Posting, Hapus sesuai izin. Ikon uang 💵 tanpa label diganti tombol berlabel.

@@ -26,6 +26,11 @@ class PartnershipController extends Controller
     {
         $filters = $request->validate(['status' => ['nullable', Rule::enum(PartnershipStatus::class)]]);
 
+        $user = $request->user();
+        $canManage = (bool) $user?->can('partnership.manage');
+        $canPost = (bool) $user?->can('partnership.post-finance');
+        $canSeeFinance = $canManage || $canPost || ($user?->can('income.view') && $user->can('expense.view'));
+
         $programs = Partnership::query()
             ->withExists('transactions as posted')
             ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
@@ -38,21 +43,21 @@ class PartnershipController extends Controller
                 'partner_name' => $p->partner_name,
                 'start_date' => $p->start_date->toDateString(),
                 'end_date' => $p->end_date?->toDateString(),
-                'contract_value' => $p->contract_value,
-                'cost' => $p->cost,
+                'contract_value' => $canSeeFinance ? $p->contract_value : null,
+                'cost' => $canSeeFinance ? $p->cost : null,
                 'description' => $p->description,
                 'status' => $p->status->value,
                 'posted' => (bool) $p->getAttribute('posted'),
             ]);
 
-        $user = $request->user();
-
         return Inertia::render('partnerships/Index', [
             'programs' => $programs,
             'filters' => $filters,
+            'today' => today()->toDateString(),
             'can' => [
-                'manage' => (bool) $user?->can('partnership.manage'),
-                'post' => (bool) $user?->can('partnership.post-finance'),
+                'manage' => $canManage,
+                'post' => $canPost,
+                'finance' => $canSeeFinance,
             ],
         ]);
     }
