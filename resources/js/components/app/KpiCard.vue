@@ -18,8 +18,10 @@ const props = withDefaults(
             | 'danger'
             | 'info';
         icon?: Component;
+        /** 0–100; menampilkan bar di bawah angka. Hanya hiasan: angkanya ada di teks. */
+        progress?: number | null;
     }>(),
-    { tone: 'default', sub: undefined, icon: undefined },
+    { tone: 'default', sub: undefined, icon: undefined, progress: null },
 );
 
 const look = computed(
@@ -46,12 +48,13 @@ const look = computed(
     >
         <span
             v-if="icon"
+            data-kpi-icon
             class="hidden size-10 shrink-0 place-items-center rounded-full min-[420px]:grid"
             :class="look.icon"
         >
             <component :is="icon" class="size-5" aria-hidden="true" />
         </span>
-        <div class="min-w-0">
+        <div class="min-w-0 flex-1">
             <div
                 class="text-[11px] font-bold tracking-wide text-muted-foreground uppercase"
             >
@@ -69,6 +72,19 @@ const look = computed(
             </div>
             <div v-if="sub" class="mt-0.5 text-[11px] text-muted-foreground">
                 {{ sub }}
+            </div>
+            <div
+                v-if="progress !== null"
+                class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
+                aria-hidden="true"
+                data-test="kpi-progress"
+            >
+                <div
+                    class="h-full rounded-full bg-primary"
+                    :style="{
+                        width: `${Math.min(100, Math.max(0, progress))}%`,
+                    }"
+                />
             </div>
         </div>
     </div>

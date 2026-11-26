@@ -10,6 +10,7 @@ use App\Models\Transaction;
 use App\Services\Dashboard\DashboardDetailsService;
 use App\Services\Dashboard\MetricsService;
 use App\Services\Dashboard\PeriodResolver;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -51,6 +52,9 @@ class DashboardController extends Controller
             ],
             'years' => $this->years(),
             'periodLabel' => $period->label,
+            // "Periode ini" must follow the server's date, not the device clock.
+            'today' => CarbonImmutable::today()->toDateString(),
+            'isCurrentPeriod' => CarbonImmutable::today()->betweenIncluded($period->start, $period->end),
             'reportUrl' => $request->user()?->can('report.export') ? route('reports.excel', ['from' => $period->start->toDateString(), 'to' => $period->end->toDateString()]) : null,
             'canFinancials' => $financial,
             'operations' => $metrics->operations($period),

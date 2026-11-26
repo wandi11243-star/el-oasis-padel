@@ -30,6 +30,8 @@ Footer sidebar: nama user, badge peran, tombol Keluar.
 
 ## M1 — Dashboard
 
+**Tampilan Dashboard (F6-32)** — pilihan jenis periode bersegmen, satu pemilih (tanggal, bulan, atau tahun), dan tombol "Periode ini" saat melihat periode lain. Ringkasan berikon dalam dua kelompok: Keuangan (Total omset dengan bar terhadap target, Pengeluaran, Profit dan margin; hanya `dashboard.view-financials`) dan Operasional (Booking lapangan, Okupansi dengan bar, Sesi coach, Member aktif). Grafik berjudul ikon dan menampilkan pesan kosong bila seluruh nilainya nol; donut memakai legenda berisi jumlah dan persen. Sumber booking dan pendapatan lain berupa daftar dengan bar proporsi. Event mendatang membuka rinciannya (`/events?event=id`) bagi `event.view`; tombol "Semua event" dan "Semua program" mengikuti izin. Angka dan aturan BR-50 sampai BR-61 tidak berubah; persen proporsi hanya tampilan.
+
 - **Route:** `GET /dashboard` → `DashboardController@index` → `pages/Dashboard.vue`
 - **Query:** `period`, `date`, `month`, `year` (BR-50, BR-51). Ganti filter = `router.get(..., {preserveState: true, preserveScroll: true})`.
 - **Props:** `filters`, `periodLabel`, `operations`, `financials`, `trend`, `revenueComposition`, `expenseByCategory`, `occupancy`, `bookingSources`, `otherIncomeByCategory`, `upcomingEvents`, `activePartnerships`, `breakEven`. Grafik/tabel memakai **Inertia deferred props**; detail keuangan di grup `financial-details`, aktivitas klub di `club-activity`, dan BEP di `break-even`.

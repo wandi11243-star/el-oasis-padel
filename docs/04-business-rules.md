@@ -76,7 +76,7 @@ Ketentuan Member yang disetujui (2026-11-11): penambahan satu bulan memakai tang
 **Periode (`PeriodResolver`)** dari query `?period=daily|weekly|monthly|yearly&date=YYYY-MM-DD&month=1-12&year=YYYY`:
 
 - **BR-50** daily = tanggal itu; weekly = Senin–Minggu yang memuat tanggal; monthly = tgl 1 – akhir bulan; yearly = 1 Jan – 31 Des.
-- **BR-51** Default: monthly, bulan & tahun dari tanggal transaksi/reservasi terakhir (perilaku prototype); jika belum ada data → hari ini.
+- **BR-51** Default: monthly, bulan & tahun dari tanggal transaksi/reservasi terakhir (perilaku prototype); jika belum ada data → hari ini. Karena bawaannya bisa bukan periode berjalan, server mengirim `today` dan `isCurrentPeriod`; tombol "Periode ini" memakai tanggal server itu, bukan jam perangkat.
 
 **KPI (dalam rentang [a, b])**
 
