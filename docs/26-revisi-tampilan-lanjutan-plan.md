@@ -43,7 +43,7 @@ Urutan menurut seberapa sering halaman dipakai sehari-hari. Bisa diubah pengguna
 | T1 | Dashboard | sedang |
 | T2 | Daftar Reservasi | kecil |
 | T3 | Pendapatan & Pengeluaran | sedang |
-| T4 | Coach & Sesi Coach | selesai, siap review |
+| T4 | Coach & Sesi Coach | sedang |
 | T5 | Karyawan & Payroll | kecil |
 | T6 | Promo & Partner | kecil |
 | T7 | Investasi | kecil |
@@ -90,6 +90,8 @@ Sekarang: form input selalu terbuka di atas, kategori berupa teks biru kecil, to
 - Kolom aksi diperbaiki agar tidak terpotong; HP memakai kartu.
 
 ## T4 — Coach & Sesi Coach
+
+Status: selesai, siap review.
 
 **Coach** sekarang kartu teks dengan label panjang yang patah baris.
 
