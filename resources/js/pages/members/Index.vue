@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, h, ref } from 'vue';
+import { Banknote, IdCard, Users } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
@@ -9,6 +10,7 @@ import MoneyInput from '@/components/app/MoneyInput.vue';
 import RecordLink from '@/components/app/RecordLink.vue';
 import CustomerMembershipTabs from '@/components/app/CustomerMembershipTabs.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
+import KpiCard from '@/components/app/KpiCard.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -282,11 +284,11 @@ const columns: ColumnDef<Row, unknown>[] = [
 </script>
 
 <template>
-    <Head title="Pelanggan & Member" />
-    <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+    <Head title="Member & Komunitas" />
+    <div class="space-y-4 p-4 sm:p-6">
         <PageHeader
-            title="Iuran personal"
-            description="Keanggotaan dan riwayat iuran bulanan."
+            title="Member & Komunitas"
+            description="Iuran personal: keanggotaan dan riwayat iuran bulanan."
         >
             <Button
                 v-if="can.manage"
@@ -318,16 +320,31 @@ const columns: ColumnDef<Row, unknown>[] = [
                 </li>
             </ul>
         </details>
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            <KpiCard
+                :icon="IdCard"
+                tone="success"
+                label="Member aktif"
+                :value="summary.active"
+                sub="iuran masih berlaku"
+            />
+            <KpiCard
+                :icon="Users"
+                label="Total data member"
+                :value="summary.total"
+                sub="termasuk yang berakhir"
+            />
+            <KpiCard
+                :icon="Banknote"
+                tone="info"
+                label="Potensi iuran"
+                :value="formatRupiah(summary.potential)"
+                sub="per bulan dari member aktif"
+                class="col-span-2 lg:col-span-1"
+            />
+        </div>
         <section class="rounded-xl bg-card p-4 shadow-sm">
             <div class="mb-4 flex flex-wrap gap-2 text-sm">
-                <span
-                    class="rounded-full bg-success-soft px-3 py-1 text-success-strong"
-                    >{{ summary.active }} aktif</span
-                >
-                <span class="rounded-full bg-muted px-3 py-1"
-                    >{{ summary.total }} total · potensi iuran
-                    {{ formatRupiah(summary.potential) }}/bln</span
-                >
                 <select
                     v-model="sort"
                     class="h-9 rounded-md border border-input bg-card px-3 text-sm sm:ml-auto"

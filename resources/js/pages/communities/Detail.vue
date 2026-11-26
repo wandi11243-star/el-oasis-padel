@@ -204,13 +204,13 @@ function remove(): void {
 <template>
     <Head :title="community?.name ?? 'Tambah komunitas'" />
     <div class="space-y-5 p-4 sm:p-6">
+        <PageHeader :title="community?.name ?? 'Tambah komunitas'" />
         <CustomerMembershipTabs active="communities" />
         <Button as-child variant="outline" size="sm"
             ><Link :href="backUrl ?? index().url"
                 >Kembali ke {{ backUrl ? 'Daftar member' : 'Komunitas' }}</Link
             ></Button
         >
-        <PageHeader :title="community?.name ?? 'Tambah komunitas'" />
 
         <Button v-if="community" as-child variant="outline">
             <Link :href="plays(community.id).url">Riwayat & catat main</Link>

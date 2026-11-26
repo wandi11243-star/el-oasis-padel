@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -32,6 +33,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int $actual_cost
  * @property string|null $sponsor
  * @property string|null $description
+ * @property string|null $poster_path
  * @property EventStatus $status
  * @property int|null $created_by
  * @property array<int,int>|null $court_ids
@@ -92,6 +94,25 @@ class ClubEvent extends Model implements PostsToLedger
         return $this->hasMany(EventFinanceEntry::class);
     }
 
+    /**
+     * Alamat poster. File upload hanya ada di folder publik Team, sedangkan
+     * Academy dan website memakai folder publik sendiri, jadi alamatnya selalu
+     * diarahkan ke host Team bila TEAM_URL diisi.
+     */
+    public function posterUrl(): ?string
+    {
+        if ($this->poster_path === null) {
+            return null;
+        }
+
+        $path = Storage::disk('public_uploads')->url($this->poster_path);
+        $team = config('academy.team_url');
+
+        return is_string($team) && $team !== '' && str_starts_with($path, '/')
+            ? rtrim($team, '/').$path
+            : $path;
+    }
+
     public function financialSourceLabel(): string
     {
         return 'Event '.$this->name;
@@ -100,7 +121,7 @@ class ClubEvent extends Model implements PostsToLedger
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('event')
-            ->logOnly(['name', 'start_date', 'end_date', 'registered_count', 'registration_fee', 'budget', 'actual_cost', 'status', 'court_ids', 'start_hour', 'end_hour', 'audience'])
+            ->logOnly(['name', 'start_date', 'end_date', 'registered_count', 'registration_fee', 'budget', 'actual_cost', 'status', 'court_ids', 'start_hour', 'end_hour', 'audience', 'poster_path'])
             ->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 }

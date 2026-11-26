@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
+import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
 import MoneyInput from '@/components/app/MoneyInput.vue';
@@ -65,7 +66,7 @@ function save(): void {
 </script>
 
 <template>
-    <Button v-if="kinds.length" @click="show">Tambah member</Button>
+    <Button v-if="kinds.length" @click="show"><Plus /> Tambah member</Button>
     <Dialog v-model:open="open">
         <DialogContent class="max-h-[90vh] overflow-y-auto">
             <DialogHeader>

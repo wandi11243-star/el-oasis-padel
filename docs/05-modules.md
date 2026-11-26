@@ -43,6 +43,8 @@ F3-02: panel BEP & ROI bergradien gelap menampilkan investasi, akumulasi/rata-ra
 
 ## M2 — Reservasi
 
+**Denah 3 Lapangan (F6-29, BR-18)** — tampilan bawaan Jadwal Lapangan; pilihan lain Lapangan dan Tabel. Gambar tampak atas mengikuti [denah acuan](assets/denah-3-lapangan.png): latar samar (parkir, taman, lounge, toilet) dengan tiga lapangan jelas; nama diambil dari Pengaturan dan diisi menurut urutan lapangan aktif. Bila lapangan aktif bukan 3, tampil ajakan memakai tampilan Lapangan. Pengatur jam: hari ini mengikuti waktu sekarang, tanggal lain mulai dari jam buka, dengan tombol Sekarang. Tiap lapangan menunjukkan Kosong (dan booking berikutnya), Dibooking, Sedang main/Segera selesai dengan hitung mundur, Segera mulai, atau Diblokir (arsir + alasan), serta keadaan bayar dan sisa tagihan (BR-114). Klik lapangan berisi booking membuka detail; lapangan kosong membuka form booking pada jam itu (izin reservation.create). Garis jadwal sehari per lapangan bisa diklik pada booking atau jam kosong; tombol WhatsApp muncul di sampingnya pada jendela 15 menit. Bila ruang sempit (HP, tablet, jendela kecil), denah menjadi gambar kecil diikuti satu kartu per lapangan.
+
 F6-05: form booking memiliki pilihan Tanpa/Dengan coaching, coach aktif bertarif per peserta/sesi, jumlah peserta, rincian biaya dan total gabungan dari quote server. DP/Lunas hanya lapangan/raket. Tipe coaching/coach ditampilkan di jadwal dan daftar; booking berulang membuat coaching pada setiap tanggal yang berhasil serta melewati bentrok coach. Coaching tambahan memakai reservasi yang sama, bukan booking kedua (BR-17).
 
 
@@ -80,6 +82,8 @@ F2-09: mode buat menyediakan "Ulangi tiap minggu" (Sekali saja / 2–12 minggu, 
 
 **Panel pembayaran (F6-25, BR-114)** — bagian paling atas dialog booking yang sudah ada: keadaan (Belum bayar / DP, belum lunas / Lunas / Dibatalkan), sisa tagihan sebagai angka terbesar, progres dibayar, tombol "Terima pembayaran" (hanya `reservation.update` dan masih ada sisa), cetak bil, riwayat pembayaran, dan catatan coaching ditagih terpisah. Sesudah pembayaran yang dimulai dari detail tersimpan, detail dibuka lagi dengan data terbaru. Tanda yang sama ada di kartu linimasa, kalender (termasuk legenda "Belum bayar"), tabel jadwal, dan daftar reservasi. Kartu linimasa yang jamnya selesai hanya dipudarkan bila sudah lunas.
 
+**Tampilan Member & Komunitas (F6-27, BR-115)** — Daftar member punya ringkasan berikon (Member personal, Komunitas aktif, Iuran aktif, Jatuh tempo ≤ 7 hari), filter kategori, dan pilihan tampilan Kartu/Tabel yang tersimpan di alamat halaman (`view=table`); 24 data per halaman. Daftar Komunitas berbentuk kartu (status, anggota, main 30 hari, ketua, PIC). Profil orang: kartu profil (kontak, WhatsApp, komunitas, keadaan iuran) lalu tab Riwayat main, Iuran (khusus `member.view`), dan Aktivitas. Komponen bersama: `KpiCard` (ikon opsional), `IconBadge`, `ViewToggle`, `AvatarInitials`, `SectionHeading`. Analisa komunitas memakai pola yang sama: judul lalu tab, empat ringkasan berikon, pilihan periode bersegmen (30/90/180 hari dan Sejak awal langsung diterapkan; Bulanan dan Rentang lewat Terapkan), judul bagian berikon, daftar "perlu dihubungi" dan "main terbaru" dengan inisial, serta Semua komunitas sebagai Kartu/Tabel.
+
 **Detail / Sheet pembayaran** — riwayat pembayaran (tanggal, jenis, metode, nominal, diterima oleh), sisa tagihan, form "Tambah Pembayaran" (nominal default = sisa, metode, catatan).
 
 ## M3 — Pelanggan
@@ -102,6 +106,8 @@ Tarif booking per peserta per sesi diatur pada profil Coach, boleh kosong jika b
 - Role coach: halaman yang sama ter-scope ke sesi miliknya, hanya aksi "Tandai Selesai".
 
 ## M5 — Event & Turnamen
+
+**Tampilan Event (F6-30, BR-117)** — empat ringkasan berikon; filter bersegmen status dan peserta; pilihan Grid, Kalender, Daftar. Grid berupa kartu poster 4:5 (tanpa poster: warna dan ikon jenis event) berisi status, tanggal, lapangan, peserta, biaya, dan tanda terhubung Academy. Kalender bulan memakai pita berwarna per jenis ("+n lainnya" pada hari ramai); di layar sempit berupa titik per tanggal dan daftar. Daftar adalah tabel, dengan kolom keuangan hanya bagi yang berizin. Klik event membuka panel rincian (poster utuh, jadwal, lapangan, peserta, catatan, keuangan sesuai izin) dengan tombol Ubah, Jadwal & keuangan, Kompetisi Academy, Salin tautan, dan Hapus. Form Buat/Ubah memuat unggah poster dengan pratinjau.
 
 `events.index|store|update|destroy`, `events.post-finance` (POST). Filter: Semua / Mendatang / Selesai. Kolom: Tanggal (s/d), Event + deskripsi, Jenis, Pendaftar (reg/target), Proyeksi Masuk, Biaya, Est. Profit, Sponsor, Status + ✅ jika sudah diposting, aksi 💵 Posting (Dialog konfirmasi menampilkan nominal, BR-33), Edit, Hapus (BR-38).
 
@@ -193,13 +199,15 @@ F6-06: GET reservations/{reservation}/bill (reservation.view) membuka bil cetak/
 
 ## M13 Inventaris dan M14 Academy
 
+**Tampilan Inventaris (F6-28, BR-116)** — empat ringkasan berikon yang sekaligus menyaring daftar (Jenis barang aktif, Perlu diisi, Habis, Ada barang rusak); panel "Perlu perhatian" dengan tombol Barang masuk; filter bersegmen (Semua, Perlu diisi, Habis, Ada rusak, Nonaktif) dan tampilan Kartu/Tabel (`view=table`), 24 barang per halaman. Kartu berisi ikon menurut nama/kategori, lokasi, status, jumlah tersedia, bar terhadap dua kali minimum, jumlah rusak, serta Catat stok, Ubah, Riwayat sesuai izin; klik area kosong kartu atau baris membuka riwayat barang. Riwayat berbentuk linimasa dengan jumlah bertanda, saldo, catatan, dan pencatat. Dialog catat stok memakai tombol jenis pergerakan berikon beserta penjelasan efeknya.
+
 M13: /inventory, POST /inventory, PUT /inventory/{item}, POST /inventory/{item}/movements. Permission inventory.view/manage/move. Daftar/filter stok, master umum, mutasi dan riwayat paginasi server.
 
 M14: /academy memakai layout/sidebar/tema Team, /academy/start halaman calon publik, POST /academy/apply pengajuan dengan throttle. POST /academy/{resource}, PUT /academy/{resource}/{record} memerlukan academy.manage. POST /academy/actions/{operation} memerlukan academy.access dan izin spesifik/kepemilikan dalam Action. Resource whitelist: programs/packages/students/classes/tournaments/settings. Operasi paket, sesi, makeup, evaluasi, pembayaran, permintaan, promosi, pembatalan kelas, pendaftaran turnamen, ronde dan skor. Root pada host Academy memilih halaman calon atau workspace sesuai login; Team tetap landing sesuai permission. Fitur lengkap di [18](18-inventory-academy.md), hosting di [19](19-academy-hosting.md).
 
 ### Revisi operasional F6-22
 
-Team Event menyediakan filter audience, alokasi lapangan dan pencatatan penerimaan/biaya aktual; endpoint POST events/{event}/finance-entries dan events/{event}/reconcile-finance memerlukan event.post-finance. Penjadwalan tetap melalui event.manage. Academy memiliki menu Permintaan masuk dengan request_status/request_q/page; daftar 20 baris mencakup riwayat, dashboard hanya pending. Navigasi Pelanggan & Member memakai tab profil pelanggan dan membership/iuran dengan izin masing-masing. Sesi coach baru diarahkan ke booking coaching; kelas Academy tetap enrollment paket. Ekspor Excel dibuat saat diminta tanpa antrean operasional terjadwal.
+Team Event menyediakan filter audience, alokasi lapangan dan pencatatan penerimaan/biaya aktual; endpoint POST events/{event}/finance-entries dan events/{event}/reconcile-finance memerlukan event.post-finance. Penjadwalan tetap melalui event.manage. Academy memiliki menu Permintaan masuk dengan request_status/request_q/page; daftar 20 baris mencakup riwayat, dashboard hanya pending. Navigasi Member & Komunitas memakai tab profil pelanggan dan membership/iuran dengan izin masing-masing. Sesi coach baru diarahkan ke booking coaching; kelas Academy tetap enrollment paket. Ekspor Excel dibuat saat diminta tanpa antrean operasional terjadwal.
 
 ## M16 — Investasi dan aktivitas pelanggan (24 November 2026)
 
@@ -209,7 +217,7 @@ Team Event menyediakan filter audience, alokasi lapangan dan pencatatan penerima
 
 ## M17 — Komunitas
 
-Tab Komunitas di Pelanggan & Member membuka /communities dengan pencarian nama/kota dan filter status. Detail komunitas menampilkan Profil, Pengurus, Anggota, serta Catatan & follow-up sesuai izin. Anggota dipilih dari profil pelanggan yang sudah ada.
+Tab Komunitas di Member & Komunitas membuka /communities dengan pencarian nama/kota dan filter status. Detail komunitas menampilkan Profil, Pengurus, Anggota, serta Catatan & follow-up sesuai izin. Anggota dipilih dari profil pelanggan yang sudah ada.
 
 
 ### Riwayat & pola main komunitas
@@ -222,4 +230,4 @@ Tab Komunitas di Pelanggan & Member membuka /communities dengan pencarian nama/k
 /customer-directory menampilkan profil personal dan komunitas dalam satu daftar berpaginasi. Pencarian memakai nama atau kota komunitas; filter jenis hanya tersedia sesuai izin pengguna. Tombol Tambah member membuka satu formulir dengan kategori Personal dan Komunitas sesuai izin. Personal memakai alur pendaftaran membership dengan iuran standar dan masa berlaku satu bulan jika tidak diatur. Komunitas hanya membutuhkan nama dan dimulai sebagai prospek. Setelah simpan daftar memakai filter kategori yang baru dibuat. Pengelolaan khusus tetap tersedia di Pengelolaan lanjutan. Analisa komunitas membuka dengan ringkasan perubahan jumlah main, komunitas yang paling sering datang, dan yang perlu dihubungi, lalu menampilkan grafik tren dan hari ramai untuk periode pilihan, grafik lima komunitas teratas, dan matriks hari × waktu dengan intensitas warna berdasarkan jumlah main.
 
 
-Menu Pelanggan & Member membuka Analisa komunitas bagi pengguna dengan community.analytics. Periode analisa dapat dipilih berdasarkan bulan kalender WIB, rentang tanggal inklusif, atau preset. Untuk periode terbatas, total, peringkat, dan grafik mengikuti tanggal pilihan. Daftar tindak lanjut tetap menunjukkan kondisi terbaru dari seluruh riwayat.
+Menu Member & Komunitas membuka Analisa komunitas bagi pengguna dengan community.analytics. Periode analisa dapat dipilih berdasarkan bulan kalender WIB, rentang tanggal inklusif, atau preset. Untuk periode terbatas, total, peringkat, dan grafik mengikuti tanggal pilihan. Daftar tindak lanjut tetap menunjukkan kondisi terbaru dari seluruh riwayat.

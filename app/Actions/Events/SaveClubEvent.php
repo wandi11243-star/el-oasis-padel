@@ -11,9 +11,13 @@ use App\Models\ClubEvent;
 use App\Models\User;
 use App\Services\Events\EventCourtSchedule;
 use App\Services\Events\SharedEventService;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 final class SaveClubEvent
 {
@@ -33,31 +37,67 @@ final class SaveClubEvent
             'registration_fee' => ['present', 'nullable', 'integer', 'between:0,1000000000000'],
             'budget' => ['required', 'integer', 'between:0,1000000000000'], 'actual_cost' => ['required', 'integer', 'between:0,1000000000000'],
             'sponsor' => ['nullable', 'string', 'max:150'], 'description' => ['nullable', 'string', 'max:2000'], 'status' => ['required', Rule::enum(EventStatus::class)],
-        ])->validate();
+            // Absent poster fields keep the current poster (other forms save events too).
+            'poster' => ['sometimes', 'nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_poster' => ['sometimes', 'boolean'],
+        ], [], ['poster' => 'poster'])->validate();
         $d['end_date'] ??= $d['start_date'];
+        $upload = $d['poster'] ?? null;
+        $remove = (bool) ($d['remove_poster'] ?? false);
+        unset($d['poster'], $d['remove_poster']);
 
-        return DB::transaction(function () use ($d, $by, $event): ClubEvent {
-            $record = $event ? ClubEvent::query()->lockForUpdate()->findOrFail($event->id) : new ClubEvent;
-            $tournament = $record->exists ? AcademyTournament::query()->where('club_event_id', $record->id)->lockForUpdate()->first() : null;
-            if ($tournament) {
-                $this->shared->validateTeamChanges($record, $tournament, $d);
-                $d['registered_count'] = count($tournament->registrations);
+        // The new file is stored first; the old one goes only after the save held.
+        $stored = null;
+        if ($upload instanceof UploadedFile) {
+            $stored = $upload->store('events', 'public_uploads');
+            if ($stored === false) {
+                throw ValidationException::withMessages(['poster' => 'Poster gagal disimpan. Coba unggah lagi.']);
             }
-            $record->fill($d);
-            if (! $record->exists) {
-                $record->created_by = $by->id;
-            }
-            $record->save();
-            if ($tournament) {
-                $this->shared->fromTeam($record, $tournament);
+        }
+        $previous = null;
+
+        try {
+            $saved = DB::transaction(function () use ($d, $by, $event, $stored, $remove, &$previous): ClubEvent {
+                $record = $event ? ClubEvent::query()->lockForUpdate()->findOrFail($event->id) : new ClubEvent;
+                $tournament = $record->exists ? AcademyTournament::query()->where('club_event_id', $record->id)->lockForUpdate()->first() : null;
+                if ($tournament) {
+                    $this->shared->validateTeamChanges($record, $tournament, $d);
+                    $d['registered_count'] = count($tournament->registrations);
+                }
+                $record->fill($d);
+                $previous = $record->poster_path;
+                if ($stored !== null) {
+                    $record->poster_path = $stored;
+                } elseif ($remove) {
+                    $record->poster_path = null;
+                }
+                if (! $record->exists) {
+                    $record->created_by = $by->id;
+                }
+                $record->save();
+                if ($tournament) {
+                    $this->shared->fromTeam($record, $tournament);
+                }
+
+                if ($tournament && $record->audience !== 'academy') {
+                    $record->update(['audience' => 'academy']);
+                }
+                app(EventCourtSchedule::class)->sync($record, $by);
+
+                return $record;
+            });
+        } catch (Throwable $error) {
+            if ($stored !== null) {
+                Storage::disk('public_uploads')->delete($stored);
             }
 
-            if ($tournament && $record->audience !== 'academy') {
-                $record->update(['audience' => 'academy']);
-            }
-            app(EventCourtSchedule::class)->sync($record, $by);
+            throw $error;
+        }
 
-            return $record;
-        });
+        if ($previous !== null && $previous !== $saved->poster_path) {
+            Storage::disk('public_uploads')->delete($previous);
+        }
+
+        return $saved;
     }
 }

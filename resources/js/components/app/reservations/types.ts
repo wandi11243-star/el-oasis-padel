@@ -16,7 +16,7 @@ export type BookingCoaching = {
 };
 
 export type SchedulePeriod = 'daily' | 'weekly' | 'monthly';
-export type ScheduleView = 'grid' | 'table';
+export type ScheduleView = 'map' | 'grid' | 'table';
 export type ScheduleDay = {
     date: string;
     label: string;

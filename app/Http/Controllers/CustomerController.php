@@ -9,6 +9,7 @@ use App\Models\Member;
 use App\Models\Reservation;
 use App\Services\Customers\CustomerActivityService;
 use App\Services\Customers\CustomerMetricsService;
+use App\Services\Customers\MemberDirectoryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -71,7 +72,7 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function show(Request $request, Customer $customer, CustomerMetricsService $metrics, CustomerActivityService $activity): Response
+    public function show(Request $request, Customer $customer, CustomerMetricsService $metrics, CustomerActivityService $activity, MemberDirectoryService $directory): Response
     {
         $row = $metrics->withActivity(null)->whereKey($customer->id)->firstOrFail();
         $summary = $activity->summaryRow($row->getAttributes());
@@ -93,6 +94,11 @@ class CustomerController extends Controller
                 'no_show_count' => (int) $row->getAttribute('no_show_count'),
                 'total_spent' => (int) $row->getAttribute('total_spent'),
             ],
+            // BR-115: dues amounts and community names follow their own permissions.
+            'dues' => $request->user()?->can('member.view') ? $directory->dues($customer) : null,
+            'communities' => $request->user()?->can('community.view')
+                ? ($directory->communitiesOf([$customer->id])[$customer->id] ?? [])
+                : null,
             'habits' => $activity->habits($customer->id),
             'coaches' => array_slice($activity->coaches([$customer->id])[$customer->id] ?? [], 0, 5),
             'monthly' => $activity->monthly($customer->id),
