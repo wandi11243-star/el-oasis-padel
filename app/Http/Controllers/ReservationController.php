@@ -26,6 +26,7 @@ use App\Services\AvailabilityService;
 use App\Services\Coaching\BookingCoachingService;
 use App\Services\PricingService;
 use App\Services\Reservations\ReservationBillService;
+use App\Services\Reservations\ReservationListService;
 use App\Services\Reservations\ScheduleService;
 use App\Settings\ClubSettings;
 use Carbon\CarbonImmutable;
@@ -85,7 +86,7 @@ class ReservationController extends Controller
     }
 
     /** Daftar booking (per tanggal / per bulan / semua). */
-    public function index(Request $request): Response
+    public function index(Request $request, ReservationListService $list): Response
     {
         $filters = $request->validate([
             'mode' => ['nullable', Rule::in(['date', 'month', 'all'])],
@@ -93,8 +94,11 @@ class ReservationController extends Controller
             'month' => ['nullable', 'date_format:Y-m'],
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::enum(ReservationStatus::class)],
+            'payment' => ['nullable', Rule::in(ReservationListService::PAYMENT_FILTERS)],
         ]);
 
+        $filters['payment'] ??= $list->fromStatus($filters['status'] ?? null);
+        unset($filters['status']);
         $filters['mode'] ??= 'date';
         $filters['date'] ??= today()->toDateString();
         $filters['month'] ??= today()->format('Y-m');
@@ -106,8 +110,11 @@ class ReservationController extends Controller
                 ->whereMonth('date', (int) substr($filters['month'], 5, 2)))
             ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w
                 ->where('customer_name', 'like', "%{$term}%")
-                ->orWhere('code', 'like', "%{$term}%")))
-            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status));
+                ->orWhere('code', 'like', "%{$term}%")));
+
+        // The overview describes the period and search, before the payment filter.
+        $overview = $list->overview($query);
+        $list->filterPayment($query, $filters['payment']);
 
         $summary = (clone $query)->toBase()
             ->selectRaw('COUNT(*) as count')
@@ -123,6 +130,7 @@ class ReservationController extends Controller
             'reservations' => $reservations,
             'filters' => $filters,
             'summary' => ['count' => (int) ($summary->count ?? 0), 'revenue' => (int) ($summary->revenue ?? 0)],
+            'overview' => $overview,
             'courts' => Court::query()->active()->ordered()->get(['id', 'name']),
             'can' => $this->abilities($request),
             'communityOptions' => Community::query()->orderBy('name')->get(['id', 'name']),
