@@ -6,6 +6,7 @@ use App\Http\Controllers\AcademyController;
 use App\Http\Controllers\AcademyPublicController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Attendance\AttendanceAdminController;
+use App\Http\Controllers\Attendance\AttendanceShiftController;
 use App\Http\Controllers\Coaching\CoachController;
 use App\Http\Controllers\Coaching\CoachSessionController;
 use App\Http\Controllers\CommunityController;
@@ -208,6 +209,11 @@ Route::middleware(['auth'])->group(function () {
         Route::post('employees/{employee}/account', [AttendanceAdminController::class, 'createAccount'])->name('accounts.create');
         Route::delete('employees/{employee}/account', [AttendanceAdminController::class, 'unlink'])->name('accounts.unlink');
         Route::put('settings', [AttendanceAdminController::class, 'updateSettings'])->name('settings.update');
+        Route::post('shifts', [AttendanceShiftController::class, 'store'])->name('shifts.store');
+        Route::put('shifts/{shift}', [AttendanceShiftController::class, 'update'])->name('shifts.update');
+        Route::delete('shifts/{shift}', [AttendanceShiftController::class, 'destroy'])->name('shifts.destroy');
+        Route::put('schedule', [AttendanceShiftController::class, 'saveWeek'])->name('schedule.save');
+        Route::post('schedule/copy-previous', [AttendanceShiftController::class, 'copyWeek'])->name('schedule.copy');
     });
 
     // M11 — Pengaturan klub

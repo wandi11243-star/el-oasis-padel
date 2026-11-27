@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -33,6 +34,12 @@ class Employee extends Model
     protected function casts(): array
     {
         return ['monthly_salary' => 'integer', 'start_date' => 'immutable_date', 'is_active' => 'boolean'];
+    }
+
+    /** @return HasMany<ShiftAssignment, $this> */
+    public function shiftAssignments(): HasMany
+    {
+        return $this->hasMany(ShiftAssignment::class);
     }
 
     /** @return BelongsTo<User, $this> */

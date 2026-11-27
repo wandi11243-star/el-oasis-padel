@@ -8,8 +8,11 @@ use App\Actions\Attendance\CreateEmployeeAccount;
 use App\Actions\Attendance\LinkEmployeeAccount;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
+use App\Models\Shift;
+use App\Models\ShiftAssignment;
 use App\Models\User;
 use App\Settings\AttendanceSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -30,6 +33,11 @@ class AttendanceAdminController extends Controller
         abort_unless($user->canAny(['attendance.view', 'attendance.manage']), 403);
         $canManage = $user->can('attendance.manage');
         $linked = Employee::query()->whereNotNull('user_id')->pluck('user_id')->all();
+        $filters = $request->validate([
+            'tab' => ['nullable', 'in:accounts,schedule,shifts,settings'],
+            'week' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $week = CarbonImmutable::parse($filters['week'] ?? today()->toDateString())->startOfWeek(CarbonImmutable::MONDAY)->startOfDay();
 
         return Inertia::render('attendance/Index', [
             'employees' => Employee::query()->with('user.roles')->orderByDesc('is_active')->orderBy('name')->get()
@@ -53,7 +61,40 @@ class AttendanceAdminController extends Controller
                 'face_threshold' => $settings->face_threshold,
             ],
             'canManage' => $canManage,
+            'tab' => $filters['tab'] ?? 'accounts',
+            'shifts' => Shift::query()->withCount('assignments')->orderByDesc('is_active')->orderBy('start_time')->get()
+                ->map(fn (Shift $s): array => [
+                    'id' => $s->id, 'name' => $s->name, 'start_time' => substr($s->start_time, 0, 5), 'end_time' => substr($s->end_time, 0, 5),
+                    'color' => $s->color, 'is_active' => $s->is_active, 'overnight' => $s->crossesMidnight(),
+                    'duration_minutes' => $s->durationMinutes(), 'in_use' => $s->assignments_count > 0,
+                ]),
+            'schedule' => $this->schedule($week),
         ]);
+    }
+
+    /**
+     * Grid jadwal Senin–Minggu: karyawan aktif + karyawan nonaktif yang masih punya jadwal minggu ini.
+     *
+     * @return array{week: string, prev: string, next: string, days: list<string>, employees: list<array{id: int, name: string, position: string, is_active: bool}>, cells: array<string, string>}
+     */
+    private function schedule(CarbonImmutable $week): array
+    {
+        $end = $week->addDays(6);
+        $rows = ShiftAssignment::query()->whereBetween('date', [$week->toDateString(), $end->toDateString()])->get();
+        $ids = $rows->pluck('employee_id')->unique()->all();
+        $employees = Employee::query()->where(fn ($q) => $q->where('is_active', true)->orWhereIn('id', $ids))
+            ->orderByDesc('is_active')->orderBy('name')->get();
+        $cells = [];
+        foreach ($rows as $row) {
+            $cells[$row->employee_id.'|'.$row->date->toDateString()] = $row->is_day_off ? 'off' : (string) $row->shift_id;
+        }
+
+        return [
+            'week' => $week->toDateString(), 'prev' => $week->subWeek()->toDateString(), 'next' => $week->addWeek()->toDateString(),
+            'days' => array_map(fn (int $i): string => $week->addDays($i)->toDateString(), range(0, 6)),
+            'employees' => array_values($employees->map(fn (Employee $e): array => ['id' => $e->id, 'name' => $e->name, 'position' => $e->position, 'is_active' => $e->is_active])->all()),
+            'cells' => $cells,
+        ];
     }
 
     public function link(Request $request, Employee $employee, LinkEmployeeAccount $action): RedirectResponse
