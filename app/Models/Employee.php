@@ -9,6 +9,7 @@ use Database\Factories\EmployeeFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -19,6 +20,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int $monthly_salary
  * @property CarbonImmutable $start_date
  * @property bool $is_active
+ * @property int|null $user_id akun login absen (HRIS), unik
+ * @property-read User|null $user
  */
 class Employee extends Model
 {
@@ -30,6 +33,12 @@ class Employee extends Model
     protected function casts(): array
     {
         return ['monthly_salary' => 'integer', 'start_date' => 'immutable_date', 'is_active' => 'boolean'];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     /**

@@ -1,5 +1,6 @@
 <?php
 
+use App\Settings\AttendanceSettings;
 use App\Settings\ClubSettings;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelSettings\SettingsCasts\DataCast;
@@ -16,6 +17,7 @@ return [
      */
     'settings' => [
         ClubSettings::class,
+        AttendanceSettings::class,
     ],
 
     /*

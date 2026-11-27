@@ -15,6 +15,9 @@ namespace App\Authorization;
  */
 final class Permissions
 {
+    /** Peran sistem Karyawan (HRIS H1, docs/25 §8). */
+    public const string STAFF_ROLE = 'staff';
+
     /**
      * Grup (modul) → label tampil, sesuai urutan checklist di halaman Peran & Izin.
      *
@@ -34,6 +37,7 @@ final class Permissions
         'member' => 'Member',
         'finance' => 'Keuangan',
         'employee' => 'Karyawan',
+        'attendance' => 'Absensi',
         'report' => 'Laporan',
         'settings' => 'Pengaturan',
         'system' => 'Sistem',
@@ -107,6 +111,10 @@ final class Permissions
         'employee.manage' => ['employee', 'Kelola karyawan'],
         'payroll.run' => ['employee', 'Catat gaji ke pengeluaran'],
 
+        'attendance.self' => ['attendance', 'Daftar wajah, absen, dan riwayat absen sendiri (HRIS)'],
+        'attendance.view' => ['attendance', 'Lihat rekap dan foto absensi karyawan'],
+        'attendance.manage' => ['attendance', 'Kelola absensi: akun karyawan, persetujuan, shift, pengaturan'],
+
         'report.view' => ['report', 'Lihat laporan'],
         'report.export' => ['report', 'Unduh laporan Excel/PDF'],
 
@@ -131,6 +139,7 @@ final class Permissions
         'investor' => ['Investor', 'Pemegang saham — lihat dashboard & laporan (read-only)'],
         'student' => ['Murid Academy', 'Murid - portal Academy milik sendiri'],
         'coach' => ['Coach', 'Pelatih — jadwal & sesi milik sendiri'],
+        self::STAFF_ROLE => ['Karyawan', 'Karyawan — absen lewat HRIS, tanpa akses Team'],
     ];
 
     /**
@@ -154,6 +163,7 @@ final class Permissions
                 'role.manage',
             ])),
             'student' => ['academy.access', 'academy.portal'],
+            self::STAFF_ROLE => ['attendance.self'],
             'cashier' => [
                 'academy.access',
                 'academy.view',
@@ -180,6 +190,7 @@ final class Permissions
                 'member.manage',
                 'member.renew',
                 'income.create-basic',
+                'attendance.self',
             ],
             'investor' => [
                 'academy.access',

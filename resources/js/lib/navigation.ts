@@ -1,5 +1,6 @@
 import {
     CalendarDays,
+    Fingerprint,
     Package,
     Clock,
     FileSpreadsheet,
@@ -22,6 +23,7 @@ import {
 import { index as inventoryIndex } from '@/routes/inventory';
 import { dashboard } from '@/routes';
 import { index as activityLogIndex } from '@/routes/activity-log';
+import { index as attendanceIndex } from '@/routes/attendance';
 import { show as clubSettingsShow } from '@/routes/club-settings';
 import { index as coachSessionsIndex } from '@/routes/coach-sessions';
 import { index as coachesIndex } from '@/routes/coaches';
@@ -165,6 +167,12 @@ export const navigation: NavGroup[] = [
                 href: employeesIndex(),
                 icon: UserCog,
                 permissions: ['employee.view'],
+            },
+            {
+                title: 'Absensi',
+                href: attendanceIndex(),
+                icon: Fingerprint,
+                permissions: ['attendance.view', 'attendance.manage'],
             },
             {
                 title: 'Laporan',

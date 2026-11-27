@@ -1,6 +1,6 @@
 # 25 — Plan: Absensi karyawan di hris.eloasispadel.com
 
-Status: **rencana, belum ada kode** (26 November 2026). Bagian dari [24](24-revisi-tampilan-plan.md) fase R5.
+Status: **H0 lulus, H1 dikerjakan** (27 November 2026). H2–H7 belum ada kode. Bagian dari [24](24-revisi-tampilan-plan.md) fase R5.
 Keputusan pengguna dan yang masih menunggu ada di §11.
 
 ## 1. Permintaan dan keputusan pengguna
@@ -187,7 +187,29 @@ Aturan yang wajib dites: waktu selalu dari server (WIB); jarak, pencocokan, tela
 
 Karena belum ada karyawan, H0–H6 diuji dengan karyawan demo di database lokal. Seeder demo tidak dijalankan di produksi. Jangan menaruh foto wajah orang asli di repository.
 
-H0 membutuhkan HP yang bisa membuka server uji lewat HTTPS; cara aksesnya disepakati dengan pengguna lebih dulu.
+H0 diuji lewat `https://hris.eloasispadel.com` (keputusan 7). Urutannya:
+
+1. Pengguna membuat subdomain dan menunggu SSL terbit (§12).
+2. Halaman uji H0 berupa satu halaman statis (`h0-test.html` + model + `onnxruntime-web`), tanpa Laravel, database, akun, atau penyimpanan foto. Semua hitungan berjalan di HP; tidak ada data yang dikirim ke server.
+3. Halaman diunggah ke document root subdomain hanya atas perintah pengguna, diuji di satu Android dan satu iPhone asli, lalu langsung dihapus setelah uji. Hasilnya (skor, waktu muat model, waktu proses per HP) dicatat di plan ini.
+4. Deploy otomatis tidak menyentuh subdomain ini sebelum H7.
+
+### Hasil H0 (27 November 2026, halaman `h0-2026-11-27`, ort 1.30.0, `sface-2021dec-int8`)
+
+Diunggah ke `public_html/hris.eloasispadel.com` (salinan `.htaccess` asli: `.htaccess.before-h0`). Uji lokal dengan foto fixture HRIS: orang sama 0,205, orang beda 0,739.
+
+| Perangkat | Muat model | Deteksi | Sidik | Orang sama (jarak) | Orang lain (jarak) |
+| --- | --- | --- | --- | --- | --- |
+| iPhone, iOS 18.7, Safari, 4 CPU | 1,1 s (unduhan dari cache) | 16–31 ms | 77–84 ms | 0,033 (daftar lurus); 0,29–0,34 (daftar toleh kanan, uji lurus) | 0,912 → ditolak |
+| Android 10, Chrome 144, RAM 2 GB, 8 CPU (HP kelas bawah) | 10,8 s (unduhan pertama) | ±100 ms (pertama 241 ms) | ±1,3 s | 0,29–0,35 | 0,936 → ditolak |
+
+**H0 lulus.** Kedua HP memisahkan wajah sama (≤ 0,35) dan wajah lain (≥ 0,91) jauh dari ambang 0,637. Daftar dari pose toleh tetap cocok dengan uji lurus, mendukung pendaftaran 3 pose (§5.1).
+
+Bawaan untuk H3/H4:
+- HP kelas bawah butuh ±1,4 s per foto dan ±11 s untuk unduhan model pertama. Tampilkan indikator proses, kunci tombol selama memproses, dan cache model (Cache API) agar unduhan hanya sekali.
+- Android memblokir izin kamera bila ada aplikasi lain yang tampil mengambang ("Situs ini tidak dapat meminta izin Anda"). Halaman absen menampilkan petunjuk menutup balon/overlay aplikasi lain saat izin kamera gagal.
+
+Halaman uji dihapus dari hosting setelah uji; `.htaccess` dikembalikan dari `.htaccess.before-h0`.
 
 ## 11. Keputusan pengguna
 
@@ -199,6 +221,7 @@ H0 membutuhkan HP yang bisa membuka server uji lewat HTTPS; cara aksesnya disepa
 | 4 | Toleh acak saat absen | **Tidak dipasang.** HRIS Laksamana hanya memeriksa arah kepala saat daftar wajah, tidak saat absen; El Oasis mengikuti |
 | 5 | Lama simpan foto absen | **6 bulan.** Foto pendaftaran disimpan selama karyawan aktif, dihapus saat akun dinonaktifkan. Catatan jam/lokasi/status tetap disimpan (dasar gaji) |
 | 6 | Pakai ulang logika `laksamana-api` | **Boleh**, repo milik pengguna |
+| 7 | Akses HTTPS untuk uji H0 | **Subdomain `hris.eloasispadel.com` di hosting**; dibuat pengguna lewat cPanel (§12) sebelum H0 |
 
 Penghapusan foto lama: scheduler kosong (ADR-065), jadi dibuat tombol admin **"Hapus foto absen lebih lama dari N bulan"** dengan pratinjau jumlah dan konfirmasi, dicatat di activity log. Cron hosting bisa menyusul bila pengguna mengaktifkannya.
 

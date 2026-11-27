@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Attendance;
+
+use App\Actions\Attendance\CreateEmployeeAccount;
+use App\Actions\Attendance\LinkEmployeeAccount;
+use App\Http\Controllers\Controller;
+use App\Models\Employee;
+use App\Models\User;
+use App\Settings\AttendanceSettings;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * HRIS H1 — halaman Absensi di Team (docs/25 §9). Lihat: attendance.view
+ * atau attendance.manage. Mengubah: attendance.manage.
+ */
+class AttendanceAdminController extends Controller
+{
+    public function index(Request $request, AttendanceSettings $settings): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($user->canAny(['attendance.view', 'attendance.manage']), 403);
+        $canManage = $user->can('attendance.manage');
+        $linked = Employee::query()->whereNotNull('user_id')->pluck('user_id')->all();
+
+        return Inertia::render('attendance/Index', [
+            'employees' => Employee::query()->with('user.roles')->orderByDesc('is_active')->orderBy('name')->get()
+                ->map(fn (Employee $e): array => [
+                    'id' => $e->id, 'name' => $e->name, 'position' => $e->position, 'is_active' => $e->is_active,
+                    'account' => $e->user ? [
+                        'id' => $e->user->id, 'name' => $e->user->name, 'email' => $e->user->email,
+                        'is_active' => $e->user->is_active, 'role' => $e->user->primaryRole()?->displayName(),
+                        'can_attend' => $e->user->can('attendance.self'),
+                    ] : null,
+                ]),
+            // Pilihan akun: hanya untuk pengelola, tanpa akun yang sudah tertaut.
+            'accounts' => $canManage ? User::query()->with('roles')->whereNotIn('id', $linked)->orderBy('name')->get()
+                ->map(fn (User $u): array => ['id' => $u->id, 'label' => "{$u->name} · {$u->email}".($u->is_active ? '' : ' (nonaktif)')]) : [],
+            'settings' => [
+                'venue_lat' => $settings->venue_lat, 'venue_lng' => $settings->venue_lng,
+                'radius_m' => $settings->radius_m, 'max_accuracy_m' => $settings->max_accuracy_m,
+                'early_window_minutes' => $settings->early_window_minutes,
+                'late_tolerance_minutes' => $settings->late_tolerance_minutes,
+                'late_clock_out_minutes' => $settings->late_clock_out_minutes,
+                'face_threshold' => $settings->face_threshold,
+            ],
+            'canManage' => $canManage,
+        ]);
+    }
+
+    public function link(Request $request, Employee $employee, LinkEmployeeAccount $action): RedirectResponse
+    {
+        $data = $request->validate(['user_id' => ['required', 'integer', Rule::exists('users', 'id')]], [], ['user_id' => 'akun']);
+        /** @var User $by */
+        $by = $request->user();
+        $action->handle($employee, User::query()->findOrFail((int) $data['user_id']), $by);
+
+        return $this->toast(__('Akun ditautkan ke :name.', ['name' => $employee->name]));
+    }
+
+    public function unlink(Request $request, Employee $employee, LinkEmployeeAccount $action): RedirectResponse
+    {
+        /** @var User $by */
+        $by = $request->user();
+        $action->handle($employee, null, $by);
+
+        return $this->toast(__('Akun dilepas dari :name. Akunnya tetap ada di Kelola User.', ['name' => $employee->name]), 'info');
+    }
+
+    public function createAccount(Request $request, Employee $employee, CreateEmployeeAccount $action): RedirectResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'password' => ['required', 'string', Password::defaults()],
+        ], [], ['phone' => 'no. HP']);
+        /** @var User $by */
+        $by = $request->user();
+        $action->handle($employee, [
+            'email' => mb_strtolower((string) $data['email']),
+            'phone' => $data['phone'] ?? null,
+            'password' => (string) $data['password'],
+        ], $by);
+
+        return $this->toast(__('Akun absen untuk :name dibuat.', ['name' => $employee->name]));
+    }
+
+    public function updateSettings(Request $request, AttendanceSettings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            'venue_lat' => ['nullable', 'required_with:venue_lng', 'numeric', 'between:-90,90'],
+            'venue_lng' => ['nullable', 'required_with:venue_lat', 'numeric', 'between:-180,180'],
+            'radius_m' => ['required', 'integer', 'between:30,2000'],
+            'max_accuracy_m' => ['required', 'integer', 'between:10,500'],
+            'early_window_minutes' => ['required', 'integer', 'between:0,720'],
+            'late_tolerance_minutes' => ['required', 'integer', 'between:0,120'],
+            'late_clock_out_minutes' => ['required', 'integer', 'between:0,720'],
+            'face_threshold' => ['required', 'numeric', 'between:0.3,0.9'],
+        ], [], [
+            'venue_lat' => 'garis lintang', 'venue_lng' => 'garis bujur', 'radius_m' => 'radius',
+            'max_accuracy_m' => 'batas akurasi', 'early_window_minutes' => 'batas absen awal',
+            'late_tolerance_minutes' => 'toleransi terlambat', 'late_clock_out_minutes' => 'batas pulang terlambat',
+            'face_threshold' => 'ambang wajah',
+        ]);
+
+        $before = $settings->toArray();
+        $settings->venue_lat = isset($data['venue_lat']) ? round((float) $data['venue_lat'], 7) : null;
+        $settings->venue_lng = isset($data['venue_lng']) ? round((float) $data['venue_lng'], 7) : null;
+        $settings->radius_m = (int) $data['radius_m'];
+        $settings->max_accuracy_m = (int) $data['max_accuracy_m'];
+        $settings->early_window_minutes = (int) $data['early_window_minutes'];
+        $settings->late_tolerance_minutes = (int) $data['late_tolerance_minutes'];
+        $settings->late_clock_out_minutes = (int) $data['late_clock_out_minutes'];
+        $settings->face_threshold = round((float) $data['face_threshold'], 3);
+        $settings->save();
+
+        activity('settings')->causedBy($request->user())->event('attendance')
+            ->withProperties(['old' => $before, 'attributes' => $settings->toArray()])
+            ->log('Mengubah pengaturan absensi');
+
+        return $this->toast(__('Pengaturan absensi tersimpan.'));
+    }
+
+    private function toast(string $message, string $type = 'success'): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => $type, 'message' => $message]);
+
+        return back();
+    }
+}
