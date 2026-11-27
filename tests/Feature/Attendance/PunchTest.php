@@ -59,7 +59,7 @@ function punchAt(string $at, string $direction = 'in', array $override = [])
 {
     test()->travelTo(Carbon::parse($at, 'Asia/Jakarta'));
 
-    return test()->actingAs(test()->user)->post("/hris/punch/{$direction}", array_merge([
+    return test()->actingAs(test()->user)->post("http://hris.eloasispadel.com/hris/punch/{$direction}", array_merge([
         'lat' => VENUE[0] + 0.0001, 'lng' => VENUE[1], 'accuracy' => 12,
         'descriptor' => json_encode(punchVector(1, 4)),
         'photo' => UploadedFile::fake()->image('a.jpg', 320, 427),
@@ -195,14 +195,14 @@ it('penanda curiga hanya mencatat, tidak mengubah status', function () {
 it('beranda menampilkan shift hari ini, status, tombol berikutnya, dan riwayat', function () {
     assign($this->employee, '2026-11-27', $this->pagi);
     $this->travelTo(Carbon::parse('2026-11-27 06:30:00', 'Asia/Jakarta'));
-    $this->actingAs($this->user)->get('/hris')->assertInertia(fn (Assert $page) => $page
+    $this->actingAs($this->user)->get('http://hris.eloasispadel.com/hris')->assertInertia(fn (Assert $page) => $page
         ->where('today.shift', ['name' => 'Pagi', 'start' => '07:00', 'end' => '15:00'])->where('today.next', 'in')->where('history', []));
     punchAt('2026-11-27 07:12:00');
-    $this->actingAs($this->user)->get('/hris')->assertInertia(fn (Assert $page) => $page
+    $this->actingAs($this->user)->get('http://hris.eloasispadel.com/hris')->assertInertia(fn (Assert $page) => $page
         ->where('today.in.time', '07:12')->where('today.in.late_minutes', 7)->where('today.next', 'out')->has('history', 1)
         ->missing('history.0.lat')->missing('history.0.photo_path'));
-    $this->actingAs($this->user)->get('/hris/punch/out')->assertInertia(fn (Assert $page) => $page->component('hris/Punch')->where('venueSet', true));
-    $this->actingAs($this->user)->get('/hris/punch/lain')->assertNotFound();
+    $this->actingAs($this->user)->get('http://hris.eloasispadel.com/hris/punch/out')->assertInertia(fn (Assert $page) => $page->component('hris/Punch')->where('venueSet', true));
+    $this->actingAs($this->user)->get('http://hris.eloasispadel.com/hris/punch/lain')->assertNotFound();
 });
 
 it('percobaan absen dibatasi 10 per 5 menit', function () {
