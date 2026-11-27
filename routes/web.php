@@ -21,6 +21,7 @@ use App\Http\Controllers\Events\ClubEventController;
 use App\Http\Controllers\Events\PartnershipController;
 use App\Http\Controllers\Finance\TransactionController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Hris\HrisController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InvestmentController;
 use App\Http\Controllers\Members\MemberController;
@@ -34,6 +35,7 @@ use App\Http\Controllers\Settings\ClubSettingsController;
 use App\Http\Controllers\Settings\CourtBlockController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\EnsureAcademyHost;
+use App\Http\Middleware\EnsureHrisHost;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -53,6 +55,13 @@ Route::middleware([EnsureAcademyHost::class, 'auth', 'can:academy.access'])->pre
     Route::post('actions/{operation}', [AcademyController::class, 'action'])->middleware('throttle:60,1')->name('action');
     Route::post('{resource}', [AcademyController::class, 'store'])->middleware('can:academy.manage')->name('store');
     Route::put('{resource}/{record}', [AcademyController::class, 'update'])->whereNumber('record')->middleware('can:academy.manage')->name('update');
+});
+
+// HRIS (docs/25 §4): hanya host hris.eloasispadel.com; loopback untuk lokal/testing/demo.
+Route::middleware([EnsureHrisHost::class, 'auth', 'can:attendance.self'])->prefix('hris')->name('hris.')->group(function () {
+    Route::get('/', [HrisController::class, 'home'])->name('home');
+    Route::get('face', [HrisController::class, 'showEnrol'])->name('face.create');
+    Route::post('face', [HrisController::class, 'enrol'])->name('face.store');
 });
 
 Route::middleware(['auth'])->group(function () {
@@ -204,11 +213,13 @@ Route::middleware(['auth'])->group(function () {
 
     // HRIS H1 — Absensi (docs/25). Lihat: attendance.view | attendance.manage (dicek controller).
     Route::get('attendance', [AttendanceAdminController::class, 'index'])->name('attendance.index');
+    Route::get('attendance/employees/{employee}/face-photo', [AttendanceAdminController::class, 'facePhoto'])->name('attendance.faces.photo');
     Route::middleware('can:attendance.manage')->prefix('attendance')->name('attendance.')->group(function () {
         Route::put('employees/{employee}/account', [AttendanceAdminController::class, 'link'])->name('accounts.link');
         Route::post('employees/{employee}/account', [AttendanceAdminController::class, 'createAccount'])->name('accounts.create');
         Route::delete('employees/{employee}/account', [AttendanceAdminController::class, 'unlink'])->name('accounts.unlink');
         Route::put('settings', [AttendanceAdminController::class, 'updateSettings'])->name('settings.update');
+        Route::delete('employees/{employee}/face', [AttendanceAdminController::class, 'resetFace'])->name('faces.reset');
         Route::post('shifts', [AttendanceShiftController::class, 'store'])->name('shifts.store');
         Route::put('shifts/{shift}', [AttendanceShiftController::class, 'update'])->name('shifts.update');
         Route::delete('shifts/{shift}', [AttendanceShiftController::class, 'destroy'])->name('shifts.destroy');

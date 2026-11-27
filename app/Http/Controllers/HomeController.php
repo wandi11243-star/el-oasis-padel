@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Academy\AcademyPortal;
 use App\Services\Academy\PublicAcademyCatalogue;
+use App\Services\Hris\HrisPortal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,7 @@ class HomeController extends Controller
         'inventory.view' => 'inventory.index',
         'academy.access' => 'academy.index',
         'activity-log.view' => 'activity-log.index',
+        'attendance.self' => 'hris.home',
     ];
 
     public function __invoke(Request $request): RedirectResponse|Response
@@ -40,6 +42,11 @@ class HomeController extends Controller
         }
 
         $user = $request->user();
+        $hris = app(HrisPortal::class);
+        if ($hris->isHrisHost($request)) {
+            return $user ? ($user->can('attendance.self') ? redirect()->route('hris.home') : redirect()->route('profile.edit'))
+                : redirect()->route('login', ['portal' => 'hris']);
+        }
         if (! $user) {
             if (config('website.enabled') && $request->getHost() === config('academy.host')) {
                 return redirect()->route('login', ['portal' => 'academy']);
@@ -53,6 +60,9 @@ class HomeController extends Controller
 
         foreach (self::LANDING as $permission => $route) {
             if ($user->can($permission) && Route::has($route)) {
+                if ($route === 'hris.home') {
+                    return redirect()->away($hris->url($request));
+                }
                 if ($route === 'academy.index') {
                     return redirect()->away(app(AcademyPortal::class)->url($request));
                 }

@@ -371,3 +371,7 @@ community_plays memakai pasangan unik community_id dan played_on; community_play
 
 - `shifts`: name (unik, ≤ 50), start_time/end_time (TIME; selesai ≤ mulai = lewat tengah malam), color (#rrggbb), is_active. Morph activity: `shift`.
 - `shift_assignments`: employee_id (FK cascade), date, shift_id (FK nullable, **restrictOnDelete**), is_day_off, created_by; **UNIQUE(employee_id, date)**, index date. Sel kosong = tidak ada baris.
+
+## HRIS H3 — wajah karyawan
+
+- `employee_faces`: employee_id (FK cascade), model (`sface-2021dec-int8`), descriptors (TEXT, cast `encrypted:array` dengan APP_KEY, 3 × 128 angka, **hidden**), photo_path (disk `local` privat, `hris/faces/{employee}/{uuid}.jpg`), consent_at, status (`active`/`reset`), created_by, reset_at, reset_by; index (employee_id, status). Satu wajah aktif per karyawan dijaga Action dengan lock. Reset mengosongkan descriptors, menghapus foto, dan menyimpan barisnya sebagai jejak.

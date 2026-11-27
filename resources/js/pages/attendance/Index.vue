@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { LocateFixed, MapPin, UserPlus } from '@lucide/vue';
+import { LocateFixed, MapPin, ScanFace, UserPlus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import ScheduleTab from '@/components/app/attendance/ScheduleTab.vue';
@@ -24,6 +24,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index } from '@/routes/attendance';
 import * as accountRoutes from '@/routes/attendance/accounts';
+import {
+    photo as facePhoto,
+    reset as resetFace,
+} from '@/routes/attendance/faces';
+import { formatDateTime } from '@/lib/format';
 import { update as updateSettings } from '@/routes/attendance/settings';
 
 type Account = {
@@ -40,6 +45,7 @@ type EmployeeRow = {
     position: string;
     is_active: boolean;
     account: Account | null;
+    face: { enrolled_at: string | null; has_photo: boolean } | null;
 };
 type Settings = {
     venue_lat: number | null;
@@ -117,6 +123,22 @@ function submitDialog(): void {
 }
 
 const unlinking = ref<EmployeeRow | null>(null);
+const resetting = ref<EmployeeRow | null>(null);
+
+function confirmResetFace(): void {
+    if (!resetting.value) {
+        return;
+    }
+
+    busy.value = true;
+    router.delete(resetFace(resetting.value.id).url, {
+        preserveScroll: true,
+        onFinish: () => {
+            busy.value = false;
+            resetting.value = null;
+        },
+    });
+}
 const busy = ref(false);
 
 function confirmUnlink(): void {
@@ -287,6 +309,32 @@ const numberFields = [
                         <p v-else class="mt-1 text-sm text-muted-foreground">
                             Belum punya akun absen
                         </p>
+                        <p
+                            v-if="e.account"
+                            class="mt-1 flex items-center gap-1.5 text-sm"
+                            :class="
+                                e.face
+                                    ? 'text-success-strong'
+                                    : 'text-muted-foreground'
+                            "
+                        >
+                            <ScanFace class="size-4" />
+                            <template v-if="e.face"
+                                >Wajah terdaftar
+                                {{ formatDateTime(e.face.enrolled_at) }}
+                                <a
+                                    v-if="e.face.has_photo"
+                                    :href="facePhoto(e.id).url"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="ml-1 text-primary hover:underline"
+                                    >Lihat foto</a
+                                ></template
+                            >
+                            <template v-else
+                                >Belum mendaftarkan wajah di HRIS</template
+                            >
+                        </p>
                     </div>
                     <div
                         v-if="canManage"
@@ -298,6 +346,13 @@ const numberFields = [
                                 size="sm"
                                 @click="unlinking = e"
                                 >Lepas akun</Button
+                            >
+                            <Button
+                                v-if="e.face"
+                                variant="outline"
+                                size="sm"
+                                @click="resetting = e"
+                                >Reset wajah</Button
                             >
                         </template>
                         <template v-else>
@@ -592,6 +647,17 @@ const numberFields = [
                 </DialogFooter>
             </DialogContent>
         </Dialog>
+
+        <ConfirmDialog
+            :open="resetting !== null"
+            :title="`Reset wajah ${resetting?.name}?`"
+            description="Sidik dan foto wajahnya dihapus. Ia harus mendaftar ulang di HRIS sebelum bisa absen."
+            confirm-text="Reset wajah"
+            destructive
+            :processing="busy"
+            @update:open="(v) => !v && !busy && (resetting = null)"
+            @confirm="confirmResetFace"
+        />
 
         <ConfirmDialog
             :open="unlinking !== null"

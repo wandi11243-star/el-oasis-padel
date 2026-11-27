@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Attendance;
 
 use App\Actions\Attendance\CreateEmployeeAccount;
 use App\Actions\Attendance\LinkEmployeeAccount;
+use App\Actions\Attendance\ResetEmployeeFace;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
+use App\Models\EmployeeFace;
 use App\Models\Shift;
 use App\Models\ShiftAssignment;
 use App\Models\User;
@@ -15,10 +17,12 @@ use App\Settings\AttendanceSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * HRIS H1 — halaman Absensi di Team (docs/25 §9). Lihat: attendance.view
@@ -40,7 +44,7 @@ class AttendanceAdminController extends Controller
         $week = CarbonImmutable::parse($filters['week'] ?? today()->toDateString())->startOfWeek(CarbonImmutable::MONDAY)->startOfDay();
 
         return Inertia::render('attendance/Index', [
-            'employees' => Employee::query()->with('user.roles')->orderByDesc('is_active')->orderBy('name')->get()
+            'employees' => Employee::query()->with(['user.roles', 'activeFace'])->orderByDesc('is_active')->orderBy('name')->get()
                 ->map(fn (Employee $e): array => [
                     'id' => $e->id, 'name' => $e->name, 'position' => $e->position, 'is_active' => $e->is_active,
                     'account' => $e->user ? [
@@ -48,6 +52,7 @@ class AttendanceAdminController extends Controller
                         'is_active' => $e->user->is_active, 'role' => $e->user->primaryRole()?->displayName(),
                         'can_attend' => $e->user->can('attendance.self'),
                     ] : null,
+                    'face' => $e->activeFace ? ['enrolled_at' => $e->activeFace->created_at?->toIso8601String(), 'has_photo' => $e->activeFace->photo_path !== null] : null,
                 ]),
             // Pilihan akun: hanya untuk pengelola, tanpa akun yang sudah tertaut.
             'accounts' => $canManage ? User::query()->with('roles')->whereNotIn('id', $linked)->orderBy('name')->get()
@@ -105,6 +110,25 @@ class AttendanceAdminController extends Controller
         $action->handle($employee, User::query()->findOrFail((int) $data['user_id']), $by);
 
         return $this->toast(__('Akun ditautkan ke :name.', ['name' => $employee->name]));
+    }
+
+    public function resetFace(Request $request, Employee $employee, ResetEmployeeFace $action): RedirectResponse
+    {
+        /** @var User $by */
+        $by = $request->user();
+        $action->handle($employee, $by);
+
+        return $this->toast(__('Wajah :name direset. Ia bisa mendaftar ulang di HRIS.', ['name' => $employee->name]), 'info');
+    }
+
+    /** Foto pendaftaran wajah: hanya pemilik attendance.view / attendance.manage, tanpa cache. */
+    public function facePhoto(Request $request, Employee $employee): StreamedResponse
+    {
+        abort_unless($request->user()?->canAny(['attendance.view', 'attendance.manage']), 403);
+        $face = EmployeeFace::query()->where('employee_id', $employee->id)->where('status', EmployeeFace::ACTIVE)->latest('id')->first();
+        abort_unless($face?->photo_path && Storage::disk('local')->exists($face->photo_path), 404);
+
+        return Storage::disk('local')->response($face->photo_path, null, ['Cache-Control' => 'private, no-store']);
     }
 
     public function unlink(Request $request, Employee $employee, LinkEmployeeAccount $action): RedirectResponse
