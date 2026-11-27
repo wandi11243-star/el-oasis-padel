@@ -19,6 +19,7 @@ function deploymentFixture(): string
         'public/.htaccess' => 'RewriteEngine On',
         'public/uploads/photo.jpg' => 'persistent upload',
         'public/hot' => 'http://localhost:5173',
+        'public/hris-assets/models/face.onnx' => 'model',
         'bootstrap/cache/config.php' => 'secret cache',
         'storage/logs/laravel.log' => 'private log',
         '.env' => 'APP_KEY=secret',
@@ -44,7 +45,7 @@ it('packages only production files and preserves the source data', function (): 
 
     $files = (new FtpsReleaseUploader)->validate($output);
     expect($files)->toContain('public/.htaccess', 'private/database/migrations/example.php', 'private/database/data/academy-defaults.json')
-        ->not->toContain('public/hot', 'public/uploads/photo.jpg', 'private/database/backup.sql', 'private/database/data/customer-backup.json', 'private/.env', 'private/bootstrap/cache/config.php');
+        ->not->toContain('public/hot', 'public/hris-assets/models/face.onnx', 'public/uploads/photo.jpg', 'private/database/backup.sql', 'private/database/data/customer-backup.json', 'private/.env', 'private/bootstrap/cache/config.php');
     expect(file_get_contents($output.'/public/index.php'))->toContain("dirname(__DIR__, 2).'/eloasis-team'");
     expect(is_dir($output.'/private/storage/framework/views'))->toBeTrue();
     expect(file_get_contents($project.'/.env'))->toBe('APP_KEY=secret');
