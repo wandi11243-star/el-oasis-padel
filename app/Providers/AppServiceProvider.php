@@ -37,6 +37,7 @@ use App\Models\PriceSlot;
 use App\Models\ReportExport;
 use App\Models\Reservation;
 use App\Models\Role;
+use App\Models\Shift;
 use App\Models\Transaction;
 use App\Models\TransactionCategory;
 use App\Models\User;
@@ -118,6 +119,7 @@ class AppServiceProvider extends ServiceProvider
             'member' => Member::class,
             'membership_period' => MembershipPeriod::class,
             'employee' => Employee::class,
+            'shift' => Shift::class,
             'payroll_run' => PayrollRun::class,
             'report_export' => ReportExport::class,
             'legacy_import_run' => LegacyImportRun::class,

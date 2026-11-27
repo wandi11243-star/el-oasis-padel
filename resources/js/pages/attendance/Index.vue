@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { LocateFixed, MapPin, UserPlus } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
+import ScheduleTab from '@/components/app/attendance/ScheduleTab.vue';
+import ShiftsTab from '@/components/app/attendance/ShiftsTab.vue';
+import type { ScheduleData, ShiftRow } from '@/components/app/attendance/types';
 import SettingsCard from '@/components/app/club-settings/SettingsCard.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
@@ -54,15 +57,25 @@ const props = defineProps<{
     accounts: { id: number; label: string }[];
     settings: Settings;
     canManage: boolean;
+    tab: 'accounts' | 'schedule' | 'shifts' | 'settings';
+    shifts: ShiftRow[];
+    schedule: ScheduleData;
 }>();
 
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Absensi', href: index() }] },
 });
 
-const tab = ref<'accounts' | 'settings'>('accounts');
+const tab = ref(props.tab);
+watch(tab, (value) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', value);
+    window.history.replaceState(window.history.state, '', url);
+});
 const tabs = [
     { value: 'accounts', label: 'Akun karyawan' },
+    { value: 'schedule', label: 'Jadwal shift' },
+    { value: 'shifts', label: 'Master shift' },
     { value: 'settings', label: 'Pengaturan' },
 ] as const;
 const linkedCount = computed(
@@ -306,6 +319,20 @@ const numberFields = [
                 </li>
             </ul>
         </section>
+
+        <ScheduleTab
+            v-else-if="tab === 'schedule'"
+            :schedule="schedule"
+            :shifts="shifts"
+            :can-manage="canManage"
+            @manage-shifts="tab = 'shifts'"
+        />
+
+        <ShiftsTab
+            v-else-if="tab === 'shifts'"
+            :shifts="shifts"
+            :can-manage="canManage"
+        />
 
         <!-- Pengaturan -->
         <form

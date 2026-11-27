@@ -366,3 +366,8 @@ community_plays memakai pasangan unik community_id dan played_on; community_play
 - `employees.user_id`: FK `users` nullable, **UNIQUE**, `nullOnDelete`. Satu akun login per karyawan; menghapus user melepas tautan tanpa menghapus karyawan.
 - `AttendanceSettings` (spatie/laravel-settings, grup `attendance`): `venue_lat`/`venue_lng` float nullable (null = lokasi belum diatur, radius dilewati), `radius_m` 30, `max_accuracy_m` 100, `early_window_minutes` 180, `late_tolerance_minutes` 5, `late_clock_out_minutes` 180, `face_threshold` 0,637.
 - Tabel shift, wajah, dan absen menyusul di H2–H4 ([25](25-hris-absensi-plan.md) §8).
+
+## HRIS H2 — shift
+
+- `shifts`: name (unik, ≤ 50), start_time/end_time (TIME; selesai ≤ mulai = lewat tengah malam), color (#rrggbb), is_active. Morph activity: `shift`.
+- `shift_assignments`: employee_id (FK cascade), date, shift_id (FK nullable, **restrictOnDelete**), is_day_off, created_by; **UNIQUE(employee_id, date)**, index date. Sel kosong = tidak ada baris.

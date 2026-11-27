@@ -156,3 +156,4 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 
 - [x] **HRIS H0 uji kelayakan wajah ([25](25-hris-absensi-plan.md) §10):** halaman statis sementara di hris.eloasispadel.com, lulus di iPhone (iOS 18, ±0,1 s/foto) dan Android 10 RAM 2 GB (±1,4 s/foto); wajah sama ≤ 0,35, wajah lain ≥ 0,91. Halaman uji dihapus setelah uji.
 - [x] **HRIS H1 akun karyawan dan pengaturan absensi (lokal):** `employees.user_id`, peran Karyawan (`staff`), izin `attendance.*`, halaman Absensi (akun karyawan, pengaturan lokasi/aturan), `AttendanceSettings` (BR-120, ADR-080).
+- [x] **HRIS H2 shift dan jadwal mingguan (lokal):** tabel `shifts` dan `shift_assignments`, tab Jadwal shift dan Master shift, salin minggu lalu, shift lewat tengah malam (BR-121).
