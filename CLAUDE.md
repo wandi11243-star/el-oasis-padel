@@ -50,4 +50,5 @@ vendor/bin/phpstan analyse             # analisis statis (level 7)
 npm run check:fix && npm run types:check   # format + lint + type check frontend
 php artisan typescript:transform        # setelah mengubah enum/DTO PHP
 php artisan wayfinder:generate --with-form  # setelah menambah route (otomatis saat `vp dev`)
+npm run hris:assets                     # model wajah + WASM ke public/hris-assets (HRIS, tidak masuk git)
 ```

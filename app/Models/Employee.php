@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -40,6 +41,16 @@ class Employee extends Model
     public function shiftAssignments(): HasMany
     {
         return $this->hasMany(ShiftAssignment::class);
+    }
+
+    /**
+     * Wajah aktif terbaru (BR-122).
+     *
+     * @return HasOne<EmployeeFace, $this>
+     */
+    public function activeFace(): HasOne
+    {
+        return $this->hasOne(EmployeeFace::class)->where('status', EmployeeFace::ACTIVE)->latestOfMany();
     }
 
     /** @return BelongsTo<User, $this> */

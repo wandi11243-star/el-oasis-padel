@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import inertia from '@inertiajs/vite';
 import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
@@ -31,6 +32,20 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
+    resolve: {
+        // HRIS: WASM onnxruntime disajikan dari /hris-assets/ort (docs/25 §3), bukan dibundel ke tiap rilis.
+        alias: [
+            {
+                find: /^onnxruntime-web\/wasm$/,
+                replacement: fileURLToPath(
+                    new URL(
+                        './node_modules/onnxruntime-web/dist/ort.wasm.min.mjs',
+                        import.meta.url,
+                    ),
+                ),
+            },
+        ],
+    },
     server: {
         watch: {
             ignored: [
