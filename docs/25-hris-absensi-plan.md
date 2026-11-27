@@ -1,6 +1,6 @@
 # 25 — Plan: Absensi karyawan di hris.eloasispadel.com
 
-Status: **H0 lulus, H1–H3 dikerjakan** (27 November 2026). H4–H7 belum ada kode. Bagian dari [24](24-revisi-tampilan-plan.md) fase R5.
+Status: **H0 lulus, H1–H4 dikerjakan** (27 November 2026). H5–H7 belum ada kode. Bagian dari [24](24-revisi-tampilan-plan.md) fase R5.
 Keputusan pengguna dan yang masih menunggu ada di §11.
 
 ## 1. Permintaan dan keputusan pengguna

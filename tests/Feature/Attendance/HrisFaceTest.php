@@ -179,3 +179,14 @@ it('admin melihat status dan foto wajah lalu mereset; karyawan bisa mendaftar ul
     $this->actingAs($user)->post('/hris/face', enrolPayload(1))->assertSessionHasNoErrors();
     expect(EmployeeFace::query()->where('status', 'active')->count())->toBe(1);
 });
+
+it('pengguna login yang membuka halaman login diarahkan sesuai izin, bukan ke dashboard', function () {
+    [$user] = staffWithEmployee();
+    $this->actingAs($user)->get('/login')->assertRedirect('/');
+    $this->actingAs(User::factory()->withRole('coach')->create())->get('/login')->assertRedirect('/');
+});
+
+it('tamu yang membuka /hris di host Team mendapat 404, bukan diarahkan ke login', function () {
+    $this->get('http://team.eloasispadel.com/hris')->assertNotFound();
+    $this->get('http://hris.eloasispadel.com/hris')->assertRedirect(route('login'));
+});

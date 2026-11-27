@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAcademyHost;
+use App\Http\Middleware\EnsureHrisHost;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -24,6 +25,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureAcademyHost::class);
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureHrisHost::class);
+        // Pengguna login yang membuka halaman tamu (mis. /login) diarahkan sesuai izinnya, bukan ke /dashboard.
+        $middleware->redirectUsersTo('/');
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [
