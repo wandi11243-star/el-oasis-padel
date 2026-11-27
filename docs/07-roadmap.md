@@ -160,3 +160,5 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 - [x] **HRIS H3 host HRIS dan daftar wajah (lokal):** host/middleware HRIS, layout HP, beranda karyawan, daftar wajah 3 pose dengan persetujuan, `employee_faces` terenkripsi, tolak wajah karyawan lain, batas percobaan, reset dan foto di admin (BR-122, ADR-081).
 - [x] **HRIS H4 absen masuk dan pulang (lokal):** `attendance_punches`, aturan shift (shift malam, jendela, telat, pulang awal, pasangan 18 jam), radius/akurasi, wajah, urutan alasan menunggu + alasan wajib, penanda curiga, halaman absen dan beranda HP; perbaikan redirect pengguna login di halaman tamu (BR-123).
 - [x] **HRIS H5 persetujuan dan rekap (lokal):** tab Hari ini, Persetujuan, Rekap bulanan; catat manual/koreksi dengan jejak nilai lama; foto absen berizin; hapus foto absen lama (BR-124).
+- [x] **HRIS H6 siap deploy (lokal):** rilis tanpa `public/hris-assets`, salin ke subdomain HRIS di balik marker `hris-enabled`, skrip pemasang aset dengan sha256, langkah aktivasi dan rollback (docs/25 §13, ADR-082).
+- [ ] **HRIS H7 aktivasi produksi** (menunggu perintah pengguna).

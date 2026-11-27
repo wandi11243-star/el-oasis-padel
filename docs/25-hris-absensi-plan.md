@@ -1,6 +1,6 @@
 # 25 — Plan: Absensi karyawan di hris.eloasispadel.com
 
-Status: **H0 lulus, H1–H5 dikerjakan** (27 November 2026). H6–H7 belum ada kode. Bagian dari [24](24-revisi-tampilan-plan.md) fase R5.
+Status: **H0 lulus, H1–H6 dikerjakan** (27 November 2026). H7 (aktivasi produksi, §13) menunggu perintah pengguna. Bagian dari [24](24-revisi-tampilan-plan.md) fase R5.
 Keputusan pengguna dan yang masih menunggu ada di §11.
 
 ## 1. Permintaan dan keputusan pengguna
@@ -237,3 +237,15 @@ Boleh disiapkan lebih dulu karena DNS dan SSL butuh waktu. Di cPanel Rumahweb:
 4. Jalankan **AutoSSL**, tunggu sertifikat terbit. Kamera dan lokasi hanya jalan lewat HTTPS.
 
 Sebelum H7 subdomain hanya menampilkan folder kosong/halaman bawaan hosting. Marker `hris-enabled`, `.env` (`HRIS_HOST`, `HRIS_URL`), dan deploy dikerjakan pada H7. Jangan membuat instalasi Laravel, database, atau APP_KEY baru.
+
+## 13. Aktivasi produksi (H6 disiapkan, H7 dijalankan atas perintah pengguna)
+
+Selama marker `storage/app/hris-enabled` belum ada, deploy tidak menyentuh `public_html/hris.eloasispadel.com` (placeholder tetap tampil). Langkah H7, berurutan:
+
+1. Merge PR H1–H6 ke `main` lalu jalankan workflow deploy seperti biasa (migrasi tabel absensi dan seeder izin `staff`/`attendance.*` ikut berjalan; belum ada data karyawan yang berubah).
+2. Lokal: `npm run hris:assets` lalu `bash scripts/install-hris-assets-ssh.sh`. Hasil yang diharapkan: "Aset HRIS terpasang dan sha256 cocok."
+3. `.env` produksi (salin dulu ke `storage/app/hris-env-before-<timestamp>`, izin 0600): `HRIS_HOST=hris.eloasispadel.com`, `HRIS_URL=https://hris.eloasispadel.com`. APP_KEY dan database tidak diubah. `SESSION_DOMAIN` dibiarkan; sesi per host.
+4. `touch storage/app/hris-enabled`, lalu jalankan deploy sekali lagi. Aktivasi gagal sebelum maintenance bila salah satu dari empat aset hilang.
+5. Uji: `https://hris.eloasispadel.com/login` 200; akun Owner diarahkan ke Team; `/hris-assets/models/*.onnx` 200; atur lokasi klub di Team → Absensi → Pengaturan; buat satu akun karyawan uji, daftar wajah dan absen di lokasi (radius 30 m) dengan Android dan iPhone.
+
+**Rollback:** hapus marker `hris-enabled`, kembalikan `index.html` dan `.htaccess` dari `storage/app/hris-original-*` ke document root HRIS, dan hapus file Laravel yang tersalin di sana. Data absensi di database tetap ada dan Team tidak terpengaruh.

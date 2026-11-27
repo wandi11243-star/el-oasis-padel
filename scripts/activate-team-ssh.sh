@@ -19,6 +19,17 @@ if test -f "$oasis_app/storage/app/public-website-enabled"; then
     test -d "$oasis_website_public" && test -w "$oasis_website_public"
     oasis_website_enabled=true
 fi
+oasis_hris_public=/home/howy8856/public_html/hris.eloasispadel.com
+oasis_hris_enabled=false
+if test -f "$oasis_app/storage/app/hris-enabled"; then
+    [[ "$(realpath "$oasis_hris_public")" == "$oasis_hris_public" ]]
+    test -d "$oasis_hris_public" && test -w "$oasis_hris_public"
+    # Face models and ORT WASM are installed once by install-hris-assets-ssh.sh, never by a release.
+    for oasis_hris_asset in models/face_detection_yunet_2026may.onnx models/face_recognition_sface_2021dec_int8.onnx ort/ort-wasm-simd-threaded.wasm ort/ort-wasm-simd-threaded.mjs; do
+        test -s "$oasis_hris_public/hris-assets/$oasis_hris_asset"
+    done
+    oasis_hris_enabled=true
+fi
 exec 9> "$oasis_app/releases/deploy.lock"
 flock -n 9
 
@@ -51,6 +62,15 @@ if "$oasis_website_enabled"; then
         cp -p "$oasis_website_public/index.html" "$oasis_app/storage/app/public-website-original-index.html"
     fi
     cp -R "$oasis_stage/public/." "$oasis_website_public/"
+fi
+if "$oasis_hris_enabled"; then
+    # Keep the cPanel placeholder and .htaccess once, before the first replacement.
+    for oasis_hris_file in index.html .htaccess; do
+        if test -f "$oasis_hris_public/$oasis_hris_file" && ! test -f "$oasis_app/storage/app/hris-original-$oasis_hris_file"; then
+            cp -p "$oasis_hris_public/$oasis_hris_file" "$oasis_app/storage/app/hris-original-$oasis_hris_file"
+        fi
+    done
+    cp -R "$oasis_stage/public/." "$oasis_hris_public/"
 fi
 php artisan migrate --force
 php artisan db:seed --class=RolesAndPermissionsSeeder --force

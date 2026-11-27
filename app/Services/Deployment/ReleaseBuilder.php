@@ -89,7 +89,7 @@ PHP;
             }
             $name = $entry->getFilename();
             $path = $relative.'/'.$name;
-            if (str_starts_with($name, '.env') || in_array($name, ['.git', 'node_modules'], true) || str_starts_with($path, 'bootstrap/cache/') || in_array($path, ['public/uploads', 'public/storage', 'public/hot', 'vendor/bin'], true)) {
+            if (str_starts_with($name, '.env') || in_array($name, ['.git', 'node_modules'], true) || str_starts_with($path, 'bootstrap/cache/') || in_array($path, ['public/uploads', 'public/storage', 'public/hot', 'public/hris-assets', 'vendor/bin'], true)) {
                 continue;
             }
             if ($entry->isLink()) {
