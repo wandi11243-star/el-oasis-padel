@@ -120,9 +120,11 @@ async function create(
     ]);
     const yunet: Session = await ort.InferenceSession.create(y, {
         executionProviders: ['wasm'],
+        logSeverityLevel: 3,
     });
     const sface: Session = await ort.InferenceSession.create(s, {
         executionProviders: ['wasm'],
+        logSeverityLevel: 3,
     });
     onProgress(1);
 

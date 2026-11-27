@@ -375,3 +375,7 @@ community_plays memakai pasangan unik community_id dan played_on; community_play
 ## HRIS H3 — wajah karyawan
 
 - `employee_faces`: employee_id (FK cascade), model (`sface-2021dec-int8`), descriptors (TEXT, cast `encrypted:array` dengan APP_KEY, 3 × 128 angka, **hidden**), photo_path (disk `local` privat, `hris/faces/{employee}/{uuid}.jpg`), consent_at, status (`active`/`reset`), created_by, reset_at, reset_by; index (employee_id, status). Satu wajah aktif per karyawan dijaga Action dengan lock. Reset mengosongkan descriptors, menghapus foto, dan menyimpan barisnya sebagai jejak.
+
+## HRIS H4 — absen
+
+- `attendance_punches`: employee_id (FK cascade), work_date, direction (`in`/`out`), punched_at (waktu server WIB), status (`valid`/`pending`/`rejected`), reason_code, employee_note, decided_by/decided_at/decision_note (H5), snapshot shift (shift_id nullOnDelete, shift_name, shift_start, shift_end sebagai datetime), late_minutes, early_leave_minutes, lat/lng (decimal 10,7), accuracy_m, distance_m, photo_path (disk privat `hris/punches/{employee}/{Y-m}/`), face_distance, face_matched, face_source (`client`), flags JSON, source (`self`/`manual`), created_by; **UNIQUE(employee_id, work_date, direction)**, index (status, work_date), (work_date, punched_at).

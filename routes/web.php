@@ -62,6 +62,8 @@ Route::middleware([EnsureHrisHost::class, 'auth', 'can:attendance.self'])->prefi
     Route::get('/', [HrisController::class, 'home'])->name('home');
     Route::get('face', [HrisController::class, 'showEnrol'])->name('face.create');
     Route::post('face', [HrisController::class, 'enrol'])->name('face.store');
+    Route::get('punch/{direction}', [HrisController::class, 'showPunch'])->whereIn('direction', ['in', 'out'])->name('punch.create');
+    Route::post('punch/{direction}', [HrisController::class, 'punch'])->whereIn('direction', ['in', 'out'])->name('punch.store');
 });
 
 Route::middleware(['auth'])->group(function () {
