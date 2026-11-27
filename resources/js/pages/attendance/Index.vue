@@ -3,9 +3,19 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { LocateFixed, MapPin, ScanFace, UserPlus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
+import ApprovalsTab from '@/components/app/attendance/ApprovalsTab.vue';
+import PhotoRetentionCard from '@/components/app/attendance/PhotoRetentionCard.vue';
+import RecapTab from '@/components/app/attendance/RecapTab.vue';
 import ScheduleTab from '@/components/app/attendance/ScheduleTab.vue';
+import TodayTab from '@/components/app/attendance/TodayTab.vue';
 import ShiftsTab from '@/components/app/attendance/ShiftsTab.vue';
-import type { ScheduleData, ShiftRow } from '@/components/app/attendance/types';
+import type {
+    ApprovalRow,
+    RecapData,
+    ScheduleData,
+    ShiftRow,
+    TodayData,
+} from '@/components/app/attendance/types';
 import SettingsCard from '@/components/app/club-settings/SettingsCard.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
@@ -63,7 +73,19 @@ const props = defineProps<{
     accounts: { id: number; label: string }[];
     settings: Settings;
     canManage: boolean;
-    tab: 'accounts' | 'schedule' | 'shifts' | 'settings';
+    tab:
+        | 'today'
+        | 'approvals'
+        | 'recap'
+        | 'accounts'
+        | 'schedule'
+        | 'shifts'
+        | 'settings';
+    pendingCount: number;
+    today?: TodayData;
+    approvals?: ApprovalRow[];
+    recap?: RecapData;
+    photoRetention?: Record<string, number>;
     shifts: ShiftRow[];
     schedule: ScheduleData;
 }>();
@@ -76,9 +98,27 @@ const tab = ref(props.tab);
 watch(tab, (value) => {
     const url = new URL(window.location.href);
     url.searchParams.set('tab', value);
+    const lazyProp = (
+        {
+            today: 'today',
+            approvals: 'approvals',
+            recap: 'recap',
+            settings: 'photoRetention',
+        } as Record<string, string>
+    )[value];
+
+    if (
+        lazyProp &&
+        (props as Record<string, unknown>)[lazyProp] === undefined
+    ) {
+        router.reload({ only: [lazyProp], data: { tab: value } });
+    }
     window.history.replaceState(window.history.state, '', url);
 });
 const tabs = [
+    { value: 'today', label: 'Hari ini' },
+    { value: 'approvals', label: 'Persetujuan' },
+    { value: 'recap', label: 'Rekap bulanan' },
     { value: 'accounts', label: 'Akun karyawan' },
     { value: 'schedule', label: 'Jadwal shift' },
     { value: 'shifts', label: 'Master shift' },
@@ -234,7 +274,7 @@ const numberFields = [
         />
 
         <div
-            class="flex w-fit rounded-full bg-card p-1 shadow-sm"
+            class="flex w-fit max-w-full overflow-x-auto rounded-full bg-card p-1 shadow-sm"
             role="tablist"
             aria-label="Bagian absensi"
         >
@@ -244,7 +284,7 @@ const numberFields = [
                 type="button"
                 role="tab"
                 :aria-selected="tab === t.value"
-                class="rounded-full px-4 py-1.5 text-sm font-semibold transition"
+                class="flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold whitespace-nowrap transition"
                 :class="
                     tab === t.value
                         ? 'bg-brand-gradient text-white'
@@ -253,6 +293,11 @@ const numberFields = [
                 @click="tab = t.value"
             >
                 {{ t.label }}
+                <span
+                    v-if="t.value === 'approvals' && pendingCount"
+                    class="rounded-full bg-warning px-1.5 text-xs text-white"
+                    >{{ pendingCount }}</span
+                >
             </button>
         </div>
 
@@ -374,6 +419,21 @@ const numberFields = [
                 </li>
             </ul>
         </section>
+
+        <TodayTab
+            v-else-if="tab === 'today'"
+            :data="today"
+            :employees="employees"
+            :can-manage="canManage"
+        />
+
+        <ApprovalsTab
+            v-else-if="tab === 'approvals'"
+            :rows="approvals"
+            :can-manage="canManage"
+        />
+
+        <RecapTab v-else-if="tab === 'recap'" :data="recap" />
 
         <ScheduleTab
             v-else-if="tab === 'schedule'"
@@ -551,6 +611,11 @@ const numberFields = [
                 >
             </div>
         </form>
+
+        <PhotoRetentionCard
+            v-if="tab === 'settings' && canManage"
+            :counts="photoRetention"
+        />
 
         <Dialog
             :open="dialog !== null"
