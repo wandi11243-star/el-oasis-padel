@@ -2,7 +2,13 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" style="color-scheme: light">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        @if (app(\App\Services\Hris\HrisPortal::class)->isHrisHost(request()))
+            <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+            <link rel="manifest" href="/hris.webmanifest">
+            <meta name="apple-mobile-web-app-capable" content="yes">
+        @else
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+        @endif
 
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>

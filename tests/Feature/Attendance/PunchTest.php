@@ -132,7 +132,6 @@ it('alasan menunggu persetujuan dan wajib tulis alasan', function (Closure $setu
     'di luar radius' => [fn ($e) => assign($e, '2026-11-27', test()->pagi), '2026-11-27 07:00:00', 'in', ['lat' => VENUE[0] + 0.001], 'outside_area'],
     'akurasi buruk' => [fn ($e) => assign($e, '2026-11-27', test()->pagi), '2026-11-27 07:00:00', 'in', ['accuracy' => 150], 'outside_area'],
     'tanpa lokasi' => [fn ($e) => assign($e, '2026-11-27', test()->pagi), '2026-11-27 07:00:00', 'in', ['lat' => null, 'lng' => null, 'accuracy' => null], 'outside_area'],
-    'wajah tidak cocok' => [fn ($e) => assign($e, '2026-11-27', test()->pagi), '2026-11-27 07:00:00', 'in', ['descriptor' => json_encode(punchVector(2))], 'face_mismatch'],
     'pulang tanpa masuk' => [fn ($e) => assign($e, '2026-11-27', test()->pagi), '2026-11-27 15:00:00', 'out', [], 'no_clock_in'],
     'tidak ada jadwal' => [fn ($e) => null, '2026-11-27 07:00:00', 'in', [], 'no_shift'],
     'jadwal libur' => [fn ($e) => assign($e, '2026-11-27', null, true), '2026-11-27 07:00:00', 'in', [], 'day_off'],
@@ -140,10 +139,15 @@ it('alasan menunggu persetujuan dan wajib tulis alasan', function (Closure $setu
     'setelah shift selesai' => [fn ($e) => assign($e, '2026-11-27', test()->pagi), '2026-11-27 15:01:00', 'in', [], 'outside_shift'],
 ]);
 
-it('urutan prioritas: di luar area mengalahkan wajah tidak cocok dan tidak ada jadwal', function () {
-    punchAt('2026-11-27 07:00:00', 'in', ['lat' => VENUE[0] + 0.01, 'descriptor' => json_encode(punchVector(2)), 'note' => 'x'])->assertSessionHasNoErrors();
-    expect(lastPunch()->reason_code)->toBe('outside_area')->and(lastPunch()->face_matched)->toBeFalse();
-});
+it('menolak wajah tidak cocok tanpa catatan absen atau foto, sekalipun ada alasan', function (string $direction) {
+    punchAt('2026-11-27 07:00:00', $direction, [
+        'lat' => VENUE[0] + 0.01,
+        'descriptor' => json_encode(punchVector(2)),
+        'note' => 'Di luar area',
+    ])->assertSessionHasErrors('punch');
+    expect(AttendancePunch::query()->count())->toBe(0);
+    expect(Storage::disk('local')->allFiles('hris/punches'))->toBe([]);
+})->with(['in', 'out']);
 
 it('pulang lewat batas setelah shift menunggu persetujuan', function () {
     assign($this->employee, '2026-11-27', $this->pagi);

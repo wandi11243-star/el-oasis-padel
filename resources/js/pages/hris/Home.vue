@@ -226,9 +226,10 @@ const shiftText = computed(() => {
                 >
                 <p
                     v-else
-                    class="flex items-center justify-center gap-2 text-sm font-semibold text-success-strong"
+                    class="flex items-center justify-center gap-2 text-sm font-semibold"
+                    :class="today.in?.status === 'pending' || today.out?.status === 'pending' ? 'text-warning-strong' : 'text-success-strong'"
                 >
-                    <CircleCheck class="size-5" /> Absen hari ini lengkap
+                    <CircleCheck class="size-5" /> {{ today.in?.status === 'pending' || today.out?.status === 'pending' ? 'Absen menunggu persetujuan' : 'Absen hari ini lengkap' }}
                 </p>
                 <p class="text-xs text-muted-foreground">
                     Wajah terdaftar {{ formatDateTime(face.enrolled_at) }}.

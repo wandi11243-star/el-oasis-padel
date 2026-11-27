@@ -81,8 +81,8 @@ async function openCamera(): Promise<void> {
         stream = await navigator.mediaDevices.getUserMedia({
             video: {
                 facingMode: 'user',
-                width: { ideal: 1280 },
-                height: { ideal: 720 },
+                width: { ideal: 720 },
+                height: { ideal: 1280 },
             },
             audio: false,
         });
@@ -91,6 +91,8 @@ async function openCamera(): Promise<void> {
         video.value!.srcObject = stream;
         await video.value!.play();
     } catch (e) {
+        stream?.getTracks().forEach((track) => track.stop());
+        stream = null;
         const name = (e as Error).name;
         error.value =
             name === 'NotAllowedError'
@@ -302,15 +304,17 @@ onBeforeUnmount(() => {
                 </p>
                 <p class="text-sm text-muted-foreground">{{ current?.hint }}</p>
             </div>
-            <div class="relative overflow-hidden rounded-2xl bg-black">
+            <div
+                class="relative mx-auto w-fit max-w-full overflow-hidden rounded-2xl bg-black"
+            >
                 <video
                     ref="video"
                     playsinline
                     muted
-                    class="aspect-[3/4] w-full -scale-x-100 object-cover"
+                    class="block max-h-[clamp(9rem,calc(100svh_-_19rem),30rem)] max-w-full -scale-x-100 object-contain"
                 />
                 <div
-                    class="pointer-events-none absolute inset-[12%_18%] rounded-[50%] border-4 border-white/70"
+                    class="pointer-events-none absolute top-1/2 left-1/2 aspect-[3/4] h-[76%] max-w-[72%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2 border-white/90 shadow-[0_0_0_100vmax_#0005]"
                 />
             </div>
             <p v-if="error" role="alert" class="text-sm text-destructive">
@@ -343,7 +347,7 @@ onBeforeUnmount(() => {
                     <img
                         :src="c.preview"
                         :alt="`Foto ${POSES[i]?.title}`"
-                        class="aspect-square w-full -scale-x-100 rounded-lg object-cover"
+                        class="aspect-[3/4] w-full -scale-x-100 rounded-lg bg-muted object-contain"
                     />
                     <figcaption class="text-xs text-muted-foreground">
                         {{ POSES[i]?.pose }}

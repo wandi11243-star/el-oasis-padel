@@ -21,9 +21,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * HRIS H4: catat absen masuk/pulang (docs/25 §5.2, §6–7, BR-123).
- * Absen tidak ditolak karena aturan; pelanggaran menjadi "menunggu" dan
+ * Pelanggaran lokasi dan jadwal menjadi "menunggu" dan
  * karyawan wajib menulis alasan. Yang ditolak: belum daftar wajah, absen
- * ganda, data tidak valid.
+ * ganda, data tidak valid, atau wajah tidak cocok.
  */
 final readonly class RecordPunch
 {
@@ -54,7 +54,9 @@ final readonly class RecordPunch
 
             $now = CarbonImmutable::now(config('app.timezone'))->startOfSecond();
             $faceDistance = $this->matcher->best($descriptor, $face->descriptors);
-            $faceMatched = $faceDistance <= $this->matcher->threshold();
+            if ($faceDistance > $this->matcher->threshold()) {
+                throw ValidationException::withMessages(['punch' => __('Absen ditolak karena wajah tidak cocok. Arahkan wajah ke kamera lalu coba lagi.')]);
+            }
             [$distance, $outside] = $this->area($data);
 
             $values = ['employee_id' => $record->id, 'direction' => $direction, 'punched_at' => $now, 'source' => 'self', 'created_by' => $user->id];
@@ -82,7 +84,7 @@ final readonly class RecordPunch
             }
 
             $reason = PunchRules::firstReason(...array_filter([
-                $outside ? 'outside_area' : null, $faceMatched ? null : 'face_mismatch', $scheduleReason,
+                $outside ? 'outside_area' : null, $scheduleReason,
             ]));
             $note = trim((string) ($data['note'] ?? ''));
             if ($reason !== null && $note === '') {
@@ -101,7 +103,7 @@ final readonly class RecordPunch
                     'lat' => $data['lat'], 'lng' => $data['lng'],
                     'accuracy_m' => $data['accuracy'] === null ? null : (int) round($data['accuracy']),
                     'distance_m' => $distance === null ? null : (int) round($distance),
-                    'photo_path' => $path, 'face_distance' => round($faceDistance, 4), 'face_matched' => $faceMatched, 'face_source' => 'client',
+                    'photo_path' => $path, 'face_distance' => round($faceDistance, 4), 'face_matched' => true, 'face_source' => 'client',
                     'flags' => $this->flags($record->id, $data, $now) ?: null,
                 ]);
             } catch (UniqueConstraintViolationException) {

@@ -15,7 +15,7 @@ const userName = computed(() => page.props.auth?.user?.name ?? '');
 <template>
     <div class="min-h-svh bg-background text-foreground">
         <header
-            class="sticky top-0 z-20 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80"
+            class="border-b bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur sm:sticky sm:top-0 sm:z-20"
         >
             <div class="mx-auto flex h-14 max-w-xl items-center gap-3 px-4">
                 <Link :href="home().url" class="flex items-center gap-2">
@@ -42,7 +42,9 @@ const userName = computed(() => page.props.auth?.user?.name ?? '');
                 /></Link>
             </div>
         </header>
-        <main class="mx-auto max-w-xl px-4 py-5">
+        <main
+            class="mx-auto max-w-xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pt-5"
+        >
             <slot />
         </main>
         <Toaster position="top-center" />

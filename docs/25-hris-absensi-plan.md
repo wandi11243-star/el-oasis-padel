@@ -132,15 +132,16 @@ Absen selalu dicatat. Bila ada pelanggaran, status **Menunggu**, karyawan wajib 
 | Urutan | Kode | Arti |
 | --- | --- | --- |
 | 1 | `outside_area` | Di luar radius atau akurasi buruk |
-| 2 | `face_mismatch` | Wajah terdaftar tetapi tidak cocok |
-| 3 | `no_clock_in` | Pulang tanpa masuk ≤ 18 jam |
-| 4 | `no_shift` | Tidak ada jadwal hari itu |
-| 5 | `day_off` | Jadwalnya libur |
-| 6 | `outside_shift` | Di luar jendela jam shift |
+| 2 | `no_clock_in` | Pulang tanpa masuk ≤ 18 jam |
+| 3 | `no_shift` | Tidak ada jadwal hari itu |
+| 4 | `day_off` | Jadwalnya libur |
+| 5 | `outside_shift` | Di luar jendela jam shift |
 
 Bila lokasi klub belum diatur, pemeriksaan radius dilewati (agar hari pertama tidak antre semua) dan Team menampilkan peringatan.
 
 **Penanda curiga** hanya terlihat admin dan tidak mengubah status: koordinat sama persis dengan absen sebelumnya, tepat di titik pusat, akurasi janggal (≤ 1 atau kelipatan 100), atau koordinat kembar antar karyawan dalam ±5 menit.
+
+Wajah terdaftar yang tidak cocok ditolak langsung. Server tidak menyimpan foto atau catatan absen dari percobaan itu.
 
 ## 8. Data dan izin
 
