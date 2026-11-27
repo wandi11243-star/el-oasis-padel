@@ -360,3 +360,9 @@ communities menyimpan profil dan status hubungan, dengan nama+kota unik dan soft
 ### Riwayat main komunitas
 
 community_plays memakai pasangan unik community_id dan played_on; community_play_attendees menyimpan profil pelanggan yang hadir dengan pasangan play_id dan customer_id unik. Waktu main dan tanggal mengikuti Asia/Jakarta.
+
+## HRIS H1 — akun karyawan dan pengaturan absensi
+
+- `employees.user_id`: FK `users` nullable, **UNIQUE**, `nullOnDelete`. Satu akun login per karyawan; menghapus user melepas tautan tanpa menghapus karyawan.
+- `AttendanceSettings` (spatie/laravel-settings, grup `attendance`): `venue_lat`/`venue_lng` float nullable (null = lokasi belum diatur, radius dilewati), `radius_m` 30, `max_accuracy_m` 100, `early_window_minutes` 180, `late_tolerance_minutes` 5, `late_clock_out_minutes` 180, `face_threshold` 0,637.
+- Tabel shift, wajah, dan absen menyusul di H2–H4 ([25](25-hris-absensi-plan.md) §8).

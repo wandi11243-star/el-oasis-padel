@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\AcademyController;
 use App\Http\Controllers\AcademyPublicController;
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\Attendance\AttendanceAdminController;
 use App\Http\Controllers\Coaching\CoachController;
 use App\Http\Controllers\Coaching\CoachSessionController;
 use App\Http\Controllers\CommunityController;
@@ -199,6 +200,15 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
     });
     Route::post('payroll', [PayrollController::class, 'store'])->middleware('can:payroll.run')->name('payroll.store');
+
+    // HRIS H1 — Absensi (docs/25). Lihat: attendance.view | attendance.manage (dicek controller).
+    Route::get('attendance', [AttendanceAdminController::class, 'index'])->name('attendance.index');
+    Route::middleware('can:attendance.manage')->prefix('attendance')->name('attendance.')->group(function () {
+        Route::put('employees/{employee}/account', [AttendanceAdminController::class, 'link'])->name('accounts.link');
+        Route::post('employees/{employee}/account', [AttendanceAdminController::class, 'createAccount'])->name('accounts.create');
+        Route::delete('employees/{employee}/account', [AttendanceAdminController::class, 'unlink'])->name('accounts.unlink');
+        Route::put('settings', [AttendanceAdminController::class, 'updateSettings'])->name('settings.update');
+    });
 
     // M11 — Pengaturan klub
     Route::get('club-settings', [ClubSettingsController::class, 'show'])->name('club-settings.show');

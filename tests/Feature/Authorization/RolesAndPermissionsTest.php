@@ -29,6 +29,7 @@ it('membuat 6 peran sistem dengan label Indonesia', function () {
         'investor' => 'Investor',
         'coach' => 'Coach',
         'student' => 'Murid Academy',
+        'staff' => 'Karyawan',
     ]);
 });
 
@@ -65,7 +66,7 @@ it('seeder idempoten dan tidak menimpa kustomisasi Owner', function () {
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 
     expect(Permission::query()->count())->toBe(count(Permissions::CATALOG))
-        ->and(Role::query()->where('is_system', true)->count())->toBe(6)
+        ->and(Role::query()->where('is_system', true)->count())->toBe(7)
         ->and($cashier->fresh()?->hasPermissionTo('member.renew'))->toBeFalse();
 });
 

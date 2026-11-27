@@ -108,3 +108,9 @@ Katalog baru: inventory.view, inventory.manage, inventory.move, academy.access, 
 ## M17 — Komunitas
 
 Owner, Manager, dan Kasir mendapat izin community.view, community.manage, community.contact, community.play, dan community.analytics. Izin community.delete hanya untuk Owner dan Manager. Izin main dan analisa disiapkan untuk tahap berikutnya. Nomor WhatsApp pengurus membutuhkan community.manage atau community.contact.
+
+## Absensi HRIS (H1, 27 November 2026)
+
+Grup izin baru **Absensi**: `attendance.self` (daftar wajah, absen, riwayat sendiri), `attendance.view` (rekap dan foto), `attendance.manage` (akun karyawan, persetujuan, shift, pengaturan). Peran sistem ketujuh **Karyawan** (slug `staff`) hanya mendapat `attendance.self` dan tidak bisa membuka halaman Team. Bawaan: Owner semua, Manager semua (termasuk `attendance.self`), Kasir `attendance.self`; Investor, Coach, Murid tanpa izin absensi. Peran custom diatur Owner.
+
+`attendance.manage` boleh membuat akun baru **hanya** berperan Karyawan (bukan peran lain) dan menautkan akun yang sudah ada tanpa mengubah perannya. Membuat akun berperan lain tetap lewat Kelola User (`user.manage`). Rincian: [25](25-hris-absensi-plan.md) §8, BR-120.

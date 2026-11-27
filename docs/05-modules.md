@@ -235,3 +235,7 @@ Tab Komunitas di Member & Komunitas membuka /communities dengan pencarian nama/k
 
 
 Menu Member & Komunitas membuka Analisa komunitas bagi pengguna dengan community.analytics. Periode analisa dapat dipilih berdasarkan bulan kalender WIB, rentang tanggal inklusif, atau preset. Untuk periode terbatas, total, peringkat, dan grafik mengikuti tanggal pilihan. Daftar tindak lanjut tetap menunjukkan kondisi terbaru dari seluruh riwayat.
+
+## Absensi (HRIS H1)
+
+`GET /attendance` (`attendance.index`, `attendance.view` atau `attendance.manage`, dicek controller) → `pages/attendance/Index.vue`. Menu **Absensi** (ikon `Fingerprint`) di grup Keuangan setelah Karyawan. Tab **Akun karyawan**: daftar karyawan dengan akun tertaut, tombol Buat akun / Pakai akun yang ada / Lepas akun. Tab **Pengaturan**: lokasi klub (input lintang/bujur, tombol "Pakai lokasi saya sekarang", tautan peta) dan aturan absen. Mutasi memakai `attendance.manage`: `attendance.accounts.create|link|unlink` (POST/PUT/DELETE `attendance/employees/{employee}/account`) dan `attendance.settings.update`. Halaman Absensi dipisah dari halaman Karyawan agar tidak bentrok dengan revisi tampilan Karyawan (PR #32); tab persetujuan, jadwal shift, dan rekap ditambahkan di H2–H5.

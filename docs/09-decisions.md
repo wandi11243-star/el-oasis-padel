@@ -117,3 +117,5 @@ Keanggotaan komunitas adalah relasi banyak-ke-banyak ke profil pelanggan. Direkt
 ### ADR-070 — Periode analisa komunitas
 
 Peringkat, tren, dan pola aktual pada matriks memakai periode yang dipilih. Keterlambatan, main terakhir dan pertama memakai seluruh riwayat supaya komunitas yang berhenti datang tetap terlihat saat menyaring periode. Lihat BR-113.
+
+| ADR-080 | HRIS H1: halaman **Absensi** terpisah dari halaman Karyawan; peran sistem baru Karyawan (`staff`) hanya `attendance.self`; `attendance.manage` boleh membuat akun baru tetapi hanya berperan Karyawan; menautkan akun yang ada tidak mengubah perannya. | Menghindari bentrok dengan PR revisi Karyawan (#32) dan menjaga Kelola User tetap satu-satunya jalur memberi peran berizin luas. Plan [25](25-hris-absensi-plan.md) §9 menyebut tab di Karyawan; tab persetujuan/shift/rekap tetap di halaman Absensi. | H1, BR-120. |
