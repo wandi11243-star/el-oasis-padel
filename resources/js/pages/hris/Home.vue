@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import {
+    CalendarDays,
     CircleCheck,
+    Clock3,
+    House,
+    ListChecks,
     Hourglass,
     LogIn,
     LogOut,
@@ -45,6 +49,7 @@ const props = defineProps<{
 const offset = new Date(props.now).getTime() - Date.now();
 const clock = ref('');
 const date = ref('');
+const greeting = ref('Selamat datang');
 let tick = 0;
 const update = (): void => {
     const d = new Date(Date.now() + offset);
@@ -53,10 +58,26 @@ const update = (): void => {
         minute: '2-digit',
         timeZone: 'Asia/Jakarta',
     }).format(d);
+    const hour = Number(
+        new Intl.DateTimeFormat('en-GB', {
+            hour: '2-digit',
+            hourCycle: 'h23',
+            timeZone: 'Asia/Jakarta',
+        }).format(d),
+    );
+    greeting.value =
+        hour < 11
+            ? 'Selamat pagi'
+            : hour < 15
+              ? 'Selamat siang'
+              : hour < 19
+                ? 'Selamat sore'
+                : 'Selamat malam';
     date.value = new Intl.DateTimeFormat('id-ID', {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
+        year: 'numeric',
         timeZone: 'Asia/Jakarta',
     }).format(d);
 };
@@ -65,6 +86,13 @@ onMounted(() => {
     tick = window.setInterval(update, 1000);
 });
 onBeforeUnmount(() => clearInterval(tick));
+
+const sections = [
+    { id: 'beranda', label: 'Beranda', icon: House },
+    { id: 'absen', label: 'Absen', icon: Clock3 },
+    { id: 'riwayat', label: 'Riwayat', icon: ListChecks },
+] as const;
+const activeSection = ref<(typeof sections)[number]['id']>('beranda');
 
 const STATUS = {
     valid: { label: 'Tercatat', color: 'success' },
@@ -108,7 +136,7 @@ const shiftText = computed(() => {
 <template>
     <Head title="Absensi" />
 
-    <div class="grid gap-4">
+    <div id="beranda" class="grid gap-4 pb-20">
         <section
             v-if="!employee || !employee.is_active"
             class="rounded-2xl bg-card p-5 text-center shadow-sm"
@@ -129,26 +157,23 @@ const shiftText = computed(() => {
         </section>
 
         <template v-else>
-            <div class="flex items-end justify-between gap-3">
+            <div class="flex items-center gap-3 py-2">
+                <span
+                    class="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-dark-gradient text-lg font-bold text-white"
+                    aria-hidden="true"
+                    >{{ employee.name.trim().slice(0, 1).toUpperCase() }}</span
+                >
                 <div class="min-w-0">
-                    <p class="text-sm text-muted-foreground">Halo,</p>
-                    <h1 class="truncate text-2xl font-extrabold">
+                    <p class="text-sm text-muted-foreground">{{ greeting }},</p>
+                    <h1 class="text-xl font-extrabold break-words">
                         {{ employee.name }}
                     </h1>
-                </div>
-                <div class="text-right">
-                    <p
-                        class="text-3xl font-extrabold tabular-nums"
-                        aria-label="Jam server"
-                    >
-                        {{ clock }}
-                    </p>
-                    <p class="text-xs text-muted-foreground">{{ date }}</p>
                 </div>
             </div>
 
             <section
                 v-if="!face"
+                id="absen"
                 class="rounded-2xl bg-card p-5 shadow-sm"
                 data-test="face-missing"
             >
@@ -167,76 +192,170 @@ const shiftText = computed(() => {
 
             <section
                 v-else-if="today"
-                class="grid gap-4 rounded-2xl bg-card p-5 shadow-sm"
+                id="absen"
+                class="overflow-hidden rounded-3xl border bg-card shadow-sm"
                 data-test="today"
             >
-                <div>
-                    <p
-                        class="text-xs font-bold tracking-wide text-muted-foreground uppercase"
+                <header
+                    class="flex items-center gap-3 bg-brand-dark-gradient px-4 py-4 text-white"
+                >
+                    <CalendarDays class="size-6 shrink-0" aria-hidden="true" />
+                    <div class="min-w-0 grow">
+                        <p class="text-xs font-medium text-white/90">
+                            Shift hari ini
+                        </p>
+                        <p class="text-sm font-bold">{{ date }}</p>
+                    </div>
+                    <span
+                        class="text-sm font-bold tabular-nums"
+                        aria-label="Jam server"
+                        >{{ clock }}</span
                     >
-                        Shift hari ini
-                    </p>
-                    <p class="text-lg font-bold">{{ shiftText }}</p>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div
-                        v-for="d in ['in', 'out'] as const"
-                        :key="d"
-                        class="rounded-xl bg-muted/50 p-3"
-                    >
+                </header>
+                <div class="grid gap-4 p-4">
+                    <div class="text-center">
+                        <h2 class="text-lg font-bold">{{ shiftText }}</h2>
                         <p
-                            class="flex items-center gap-1.5 text-xs text-muted-foreground"
+                            v-if="!today.shift"
+                            class="mt-1 text-sm text-muted-foreground"
                         >
-                            <component
-                                :is="d === 'in' ? LogIn : LogOut"
-                                class="size-3.5"
-                            />
-                            {{ d === 'in' ? 'Masuk' : 'Pulang' }}
-                        </p>
-                        <p class="text-xl font-extrabold tabular-nums">
-                            {{ today[d]?.time ?? '—' }}
-                        </p>
-                        <p
-                            v-if="today[d] && today[d]!.status !== 'valid'"
-                            class="text-xs text-warning-strong"
-                        >
-                            {{ STATUS[today[d]!.status].label }}
-                        </p>
-                        <p
-                            v-else-if="today[d] && detail(today[d]!)"
-                            class="text-xs text-muted-foreground"
-                        >
-                            {{ detail(today[d]!) }}
+                            Absen di luar jadwal perlu alasan dan persetujuan
+                            admin.
                         </p>
                     </div>
-                </div>
-                <Button
-                    v-if="today.next !== 'done'"
-                    as-child
-                    class="h-14 w-full bg-brand-gradient text-lg"
-                    data-test="punch-button"
-                    ><Link :href="punchCreate(today.next).url"
-                        ><component
-                            :is="today.next === 'in' ? LogIn : LogOut"
-                        />
+                    <div class="grid grid-cols-2 gap-3">
+                        <div
+                            v-for="d in ['in', 'out'] as const"
+                            :key="d"
+                            class="rounded-xl bg-muted/50 p-3"
+                        >
+                            <p
+                                class="flex items-center gap-1.5 text-xs text-muted-foreground"
+                            >
+                                <component
+                                    :is="d === 'in' ? LogIn : LogOut"
+                                    class="size-3.5"
+                                />
+                                {{ d === 'in' ? 'Masuk' : 'Pulang' }}
+                            </p>
+                            <p class="text-xl font-extrabold tabular-nums">
+                                {{ today[d]?.time ?? '—' }}
+                            </p>
+                            <p
+                                v-if="today[d] && today[d]!.status !== 'valid'"
+                                class="text-xs text-warning-strong"
+                            >
+                                {{ STATUS[today[d]!.status].label }}
+                            </p>
+                            <p
+                                v-else-if="today[d] && detail(today[d]!)"
+                                class="text-xs text-muted-foreground"
+                            >
+                                {{ detail(today[d]!) }}
+                            </p>
+                        </div>
+                    </div>
+                    <div
+                        v-if="today.next !== 'done'"
+                        class="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1"
+                    >
+                        <template
+                            v-for="direction in ['in', 'out'] as const"
+                            :key="direction"
+                        >
+                            <Button
+                                v-if="today.next === direction"
+                                as-child
+                                class="h-11 w-full bg-brand-gradient text-xs sm:text-sm"
+                                data-test="punch-button"
+                            >
+                                <Link :href="punchCreate(direction).url">
+                                    <component
+                                        :is="
+                                            direction === 'in' ? LogIn : LogOut
+                                        "
+                                    />
+                                    {{
+                                        direction === 'in'
+                                            ? 'Absen masuk'
+                                            : 'Absen pulang'
+                                    }}
+                                </Link>
+                            </Button>
+                            <Button
+                                v-else
+                                disabled
+                                variant="ghost"
+                                class="h-11 w-full text-xs sm:text-sm"
+                            >
+                                <component
+                                    :is="direction === 'in' ? LogIn : LogOut"
+                                />
+                                {{
+                                    direction === 'in'
+                                        ? 'Absen masuk'
+                                        : 'Absen pulang'
+                                }}
+                            </Button>
+                        </template>
+                    </div>
+                    <p
+                        v-else
+                        class="flex items-center justify-center gap-2 text-sm font-semibold"
+                        :class="
+                            today.in?.status === 'pending' ||
+                            today.out?.status === 'pending'
+                                ? 'text-warning-strong'
+                                : 'text-success-strong'
+                        "
+                    >
+                        <CircleCheck class="size-5" />
                         {{
-                            today.next === 'in' ? 'Absen masuk' : 'Absen pulang'
-                        }}</Link
-                    ></Button
-                >
-                <p
-                    v-else
-                    class="flex items-center justify-center gap-2 text-sm font-semibold text-success-strong"
-                >
-                    <CircleCheck class="size-5" /> Absen hari ini lengkap
-                </p>
-                <p class="text-xs text-muted-foreground">
-                    Wajah terdaftar {{ formatDateTime(face.enrolled_at) }}.
-                    Minta admin mereset bila ingin mendaftar ulang.
-                </p>
+                            today.in?.status === 'pending' ||
+                            today.out?.status === 'pending'
+                                ? 'Absen menunggu persetujuan'
+                                : 'Absen hari ini lengkap'
+                        }}
+                    </p>
+                    <p class="text-xs text-muted-foreground">
+                        Wajah terdaftar {{ formatDateTime(face.enrolled_at) }}.
+                        Minta admin mereset bila ingin mendaftar ulang.
+                    </p>
+                </div>
             </section>
 
-            <section v-if="face" class="rounded-2xl bg-card p-5 shadow-sm">
+            <nav
+                aria-label="Pintasan HRIS"
+                class="grid grid-cols-2 gap-2 rounded-2xl border bg-card p-3 shadow-sm"
+            >
+                <a
+                    href="#absen"
+                    class="flex items-center gap-2 rounded-lg p-2 text-sm font-medium hover:bg-muted"
+                    @click="activeSection = 'absen'"
+                >
+                    <span
+                        class="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
+                        ><Clock3 class="size-5"
+                    /></span>
+                    {{ face ? 'Absensi' : 'Daftar wajah' }}
+                </a>
+                <a
+                    href="#riwayat"
+                    class="flex items-center gap-2 rounded-lg p-2 text-sm font-medium hover:bg-muted"
+                    @click="activeSection = 'riwayat'"
+                >
+                    <span
+                        class="grid size-9 shrink-0 place-items-center rounded-xl bg-success/10 text-success-strong"
+                        ><ListChecks class="size-5"
+                    /></span>
+                    Riwayat
+                </a>
+            </nav>
+
+            <section
+                id="riwayat"
+                class="rounded-2xl border bg-card p-4 shadow-sm"
+            >
                 <h2
                     class="mb-3 text-sm font-bold tracking-wide text-muted-foreground uppercase"
                 >
@@ -280,6 +399,35 @@ const shiftText = computed(() => {
                     </li>
                 </ul>
             </section>
+            <nav
+                aria-label="Navigasi HRIS"
+                class="fixed inset-x-0 bottom-0 z-20 border-t bg-card px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-sm"
+            >
+                <div class="mx-auto grid max-w-xl grid-cols-3 gap-2">
+                    <a
+                        v-for="item in sections"
+                        :key="item.id"
+                        :href="'#' + item.id"
+                        :aria-current="
+                            activeSection === item.id ? 'location' : undefined
+                        "
+                        class="flex min-h-12 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold sm:text-sm"
+                        :class="
+                            activeSection === item.id
+                                ? 'bg-primary/10 text-primary'
+                                : 'text-muted-foreground'
+                        "
+                        @click="activeSection = item.id"
+                    >
+                        <component
+                            :is="item.icon"
+                            class="size-4"
+                            aria-hidden="true"
+                        />
+                        {{ item.label }}
+                    </a>
+                </div>
+            </nav>
         </template>
     </div>
 </template>

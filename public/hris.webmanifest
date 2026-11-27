@@ -1,0 +1,22 @@
+{
+    "id": "/hris",
+    "name": "Absensi El Oasis",
+    "short_name": "El Oasis HRIS",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "theme_color": "#0B2540",
+    "background_color": "#F2F7F6",
+    "icons": [
+        {
+            "src": "/images/brand/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/images/brand/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

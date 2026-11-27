@@ -66,6 +66,14 @@ it('host HRIS mengarahkan tamu ke login portal HRIS dan karyawan ke beranda', fu
     $this->actingAs($user)->get('http://hris.eloasispadel.com/')->assertRedirect(route('hris.home'));
 });
 
+it('menawarkan mode layar utama hanya di halaman HRIS', function () {
+    $this->get('https://hris.eloasispadel.com/login')->assertOk()
+        ->assertSee('href="/hris.webmanifest"', false)
+        ->assertSee('name="apple-mobile-web-app-capable"', false);
+    $this->get('https://team.eloasispadel.com/login')->assertOk()
+        ->assertDontSee('href="/hris.webmanifest"', false);
+});
+
 it('karyawan yang masuk lewat Team diarahkan ke HRIS, pengelola tetap ke dashboard', function () {
     [$user] = staffWithEmployee();
     $this->actingAs($user)->get('http://team.eloasispadel.com/')->assertRedirect('https://hris.eloasispadel.com/hris');

@@ -34,6 +34,7 @@ const step = ref<Step>('locating');
 const fix = ref<Fix | null>(null);
 const locError = ref('');
 const progress = ref(0);
+const cameraReady = ref(false);
 const error = ref('');
 const overlayHint = ref(false);
 const video = ref<HTMLVideoElement | null>(null);
@@ -72,6 +73,9 @@ async function locate(): Promise<void> {
 }
 
 async function prepareCamera(): Promise<void> {
+    stream?.getTracks().forEach((track) => track.stop());
+    stream = null;
+    cameraReady.value = false;
     step.value = 'loading';
     error.value = '';
 
@@ -81,8 +85,8 @@ async function prepareCamera(): Promise<void> {
         stream = await navigator.mediaDevices.getUserMedia({
             video: {
                 facingMode: 'user',
-                width: { ideal: 1280 },
-                height: { ideal: 720 },
+                width: { ideal: 720 },
+                height: { ideal: 1280 },
             },
             audio: false,
         });
@@ -90,7 +94,10 @@ async function prepareCamera(): Promise<void> {
         await new Promise((r) => requestAnimationFrame(r));
         video.value!.srcObject = stream;
         await video.value!.play();
+        cameraReady.value = true;
     } catch (e) {
+        stream?.getTracks().forEach((track) => track.stop());
+        stream = null;
         const name = (e as Error).name;
         error.value =
             name === 'NotAllowedError'
@@ -109,6 +116,8 @@ async function capture(): Promise<void> {
 
     step.value = 'sending';
     error.value = '';
+    errors.value = {};
+    note.value = '';
 
     try {
         const { descriptor } = await engine.embed(video.value);
@@ -144,6 +153,7 @@ function send(): void {
             onError: (e) => {
                 errors.value = e;
                 // Butuh alasan: foto dan lokasi dipakai ulang, karyawan cukup menulis alasan.
+                if (!e.note) pending = null;
                 step.value = e.note ? 'reason' : 'camera';
             },
         },
@@ -234,16 +244,22 @@ const accuracyText = computed(() =>
             </div>
         </section>
 
-        <template v-if="step === 'camera' || step === 'sending'">
-            <div class="relative overflow-hidden rounded-2xl bg-black">
+        <div
+            v-if="step === 'camera' || step === 'sending' || step === 'reason'"
+            v-show="step !== 'reason'"
+            class="grid gap-3"
+        >
+            <div
+                class="relative mx-auto w-fit max-w-full overflow-hidden rounded-2xl bg-black"
+            >
                 <video
                     ref="video"
                     playsinline
                     muted
-                    class="aspect-[3/4] w-full -scale-x-100 object-cover"
+                    class="block max-h-[clamp(9rem,calc(100svh_-_19rem),30rem)] max-w-full -scale-x-100 object-contain"
                 />
                 <div
-                    class="pointer-events-none absolute inset-[12%_18%] rounded-[50%] border-4 border-white/70"
+                    class="pointer-events-none absolute top-1/2 left-1/2 aspect-[3/4] h-[76%] max-w-[72%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2 border-white/90 shadow-[0_0_0_100vmax_#0005]"
                 />
             </div>
             <p
@@ -263,16 +279,22 @@ const accuracyText = computed(() =>
             </p>
             <Button
                 class="h-14 bg-brand-gradient text-lg"
-                :disabled="step === 'sending' || !engine"
-                @click="capture"
+                :disabled="step === 'sending'"
+                @click="cameraReady ? capture() : prepareCamera()"
             >
                 <LoaderCircle
                     v-if="step === 'sending'"
                     class="animate-spin"
                 /><Camera v-else />
-                {{ step === 'sending' ? 'Mengirim…' : title }}
+                {{
+                    step === 'sending'
+                        ? 'Mengirim…'
+                        : cameraReady
+                          ? title
+                          : 'Buka kamera lagi'
+                }}
             </Button>
-        </template>
+        </div>
 
         <section
             v-if="step === 'reason'"
