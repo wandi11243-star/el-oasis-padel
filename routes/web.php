@@ -6,6 +6,7 @@ use App\Http\Controllers\AcademyController;
 use App\Http\Controllers\AcademyPublicController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Attendance\AttendanceAdminController;
+use App\Http\Controllers\Attendance\AttendanceReviewController;
 use App\Http\Controllers\Attendance\AttendanceShiftController;
 use App\Http\Controllers\Coaching\CoachController;
 use App\Http\Controllers\Coaching\CoachSessionController;
@@ -216,12 +217,16 @@ Route::middleware(['auth'])->group(function () {
     // HRIS H1 — Absensi (docs/25). Lihat: attendance.view | attendance.manage (dicek controller).
     Route::get('attendance', [AttendanceAdminController::class, 'index'])->name('attendance.index');
     Route::get('attendance/employees/{employee}/face-photo', [AttendanceAdminController::class, 'facePhoto'])->name('attendance.faces.photo');
+    Route::get('attendance/punches/{punch}/photo', [AttendanceReviewController::class, 'photo'])->name('attendance.punches.photo');
     Route::middleware('can:attendance.manage')->prefix('attendance')->name('attendance.')->group(function () {
         Route::put('employees/{employee}/account', [AttendanceAdminController::class, 'link'])->name('accounts.link');
         Route::post('employees/{employee}/account', [AttendanceAdminController::class, 'createAccount'])->name('accounts.create');
         Route::delete('employees/{employee}/account', [AttendanceAdminController::class, 'unlink'])->name('accounts.unlink');
         Route::put('settings', [AttendanceAdminController::class, 'updateSettings'])->name('settings.update');
         Route::delete('employees/{employee}/face', [AttendanceAdminController::class, 'resetFace'])->name('faces.reset');
+        Route::post('punches/{punch}/decision', [AttendanceReviewController::class, 'decide'])->name('punches.decide');
+        Route::post('punches/manual', [AttendanceReviewController::class, 'manual'])->name('punches.manual');
+        Route::post('photos/purge', [AttendanceReviewController::class, 'purge'])->name('photos.purge');
         Route::post('shifts', [AttendanceShiftController::class, 'store'])->name('shifts.store');
         Route::put('shifts/{shift}', [AttendanceShiftController::class, 'update'])->name('shifts.update');
         Route::delete('shifts/{shift}', [AttendanceShiftController::class, 'destroy'])->name('shifts.destroy');

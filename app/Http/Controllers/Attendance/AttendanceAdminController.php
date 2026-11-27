@@ -6,13 +6,16 @@ namespace App\Http\Controllers\Attendance;
 
 use App\Actions\Attendance\CreateEmployeeAccount;
 use App\Actions\Attendance\LinkEmployeeAccount;
+use App\Actions\Attendance\PurgePunchPhotos;
 use App\Actions\Attendance\ResetEmployeeFace;
 use App\Http\Controllers\Controller;
+use App\Models\AttendancePunch;
 use App\Models\Employee;
 use App\Models\EmployeeFace;
 use App\Models\Shift;
 use App\Models\ShiftAssignment;
 use App\Models\User;
+use App\Services\Hris\AttendanceReport;
 use App\Settings\AttendanceSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -30,7 +33,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class AttendanceAdminController extends Controller
 {
-    public function index(Request $request, AttendanceSettings $settings): Response
+    public function index(Request $request, AttendanceSettings $settings, AttendanceReport $report, PurgePunchPhotos $purge): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -38,9 +41,14 @@ class AttendanceAdminController extends Controller
         $canManage = $user->can('attendance.manage');
         $linked = Employee::query()->whereNotNull('user_id')->pluck('user_id')->all();
         $filters = $request->validate([
-            'tab' => ['nullable', 'in:accounts,schedule,shifts,settings'],
+            'tab' => ['nullable', 'in:today,approvals,recap,accounts,schedule,shifts,settings'],
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'month' => ['nullable', 'date_format:Y-m'],
             'week' => ['nullable', 'date_format:Y-m-d'],
         ]);
+        $tab = $filters['tab'] ?? 'today';
+        $date = CarbonImmutable::parse($filters['date'] ?? today()->toDateString())->startOfDay();
+        $month = CarbonImmutable::parse(($filters['month'] ?? today()->format('Y-m')).'-01')->startOfMonth();
         $week = CarbonImmutable::parse($filters['week'] ?? today()->toDateString())->startOfWeek(CarbonImmutable::MONDAY)->startOfDay();
 
         return Inertia::render('attendance/Index', [
@@ -66,7 +74,13 @@ class AttendanceAdminController extends Controller
                 'face_threshold' => $settings->face_threshold,
             ],
             'canManage' => $canManage,
-            'tab' => $filters['tab'] ?? 'accounts',
+            'tab' => $tab,
+            'pendingCount' => AttendancePunch::query()->where('status', AttendancePunch::PENDING)->count(),
+            // Data tab dimuat hanya bila tab dibuka (langsung, atau lewat partial reload).
+            'today' => $this->lazy($tab === 'today', fn () => $report->today($date, CarbonImmutable::now())),
+            'approvals' => $this->lazy($tab === 'approvals', fn () => $report->approvals()),
+            'recap' => $this->lazy($tab === 'recap', fn () => ['month' => $month->format('Y-m'), 'rows' => $report->recap($month, CarbonImmutable::now())]),
+            'photoRetention' => $this->lazy($tab === 'settings' && $canManage, fn () => $purge->preview()),
             'shifts' => Shift::query()->withCount('assignments')->orderByDesc('is_active')->orderBy('start_time')->get()
                 ->map(fn (Shift $s): array => [
                     'id' => $s->id, 'name' => $s->name, 'start_time' => substr($s->start_time, 0, 5), 'end_time' => substr($s->end_time, 0, 5),
@@ -100,6 +114,14 @@ class AttendanceAdminController extends Controller
             'employees' => array_values($employees->map(fn (Employee $e): array => ['id' => $e->id, 'name' => $e->name, 'position' => $e->position, 'is_active' => $e->is_active])->all()),
             'cells' => $cells,
         ];
+    }
+
+    /**
+     * @param  callable(): mixed  $callback
+     */
+    private function lazy(bool $now, callable $callback): mixed
+    {
+        return $now ? $callback() : Inertia::optional($callback);
     }
 
     public function link(Request $request, Employee $employee, LinkEmployeeAccount $action): RedirectResponse
