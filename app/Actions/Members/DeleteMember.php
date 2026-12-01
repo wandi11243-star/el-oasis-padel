@@ -21,7 +21,7 @@ final class DeleteMember
                 $this->poster->clear($period);
             }
             activity('member')->performedOn($locked)->causedBy($by)->event('deleted')
-                ->log("Menghapus member #{$locked->id} beserta riwayat dan posting iuran");
+                ->log("Menghapus member #{$locked->id} beserta riwayat dan posting membership");
             $locked->delete();
         });
     }

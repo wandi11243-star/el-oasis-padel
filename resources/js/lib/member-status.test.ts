@@ -4,9 +4,9 @@ import { formatPhone } from './format';
 import { communityLook, duesText, habitLook } from './member-status';
 
 describe('duesText', () => {
-    it('menyebut tanggal untuk iuran aktif dan jatuh tempo', () => {
+    it('menyebut tanggal untuk membership aktif dan jatuh tempo', () => {
         expect(duesText({ state: 'active', end_date: '2026-12-31' })).toBe(
-            'Iuran aktif s/d 31 Des 2026',
+            'Membership aktif s/d 31 Des 2026',
         );
         expect(duesText({ state: 'due_soon', end_date: '2026-11-30' })).toBe(
             'Jatuh tempo 30 Nov 2026',
@@ -15,7 +15,7 @@ describe('duesText', () => {
 
     it('tanpa tanggal untuk yang berakhir atau bukan member', () => {
         expect(duesText({ state: 'expired', end_date: '2026-10-01' })).toBe(
-            'Iuran berakhir',
+            'Membership berakhir',
         );
         expect(duesText({ state: 'none', end_date: null })).toBe(
             'Bukan member',

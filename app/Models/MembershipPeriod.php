@@ -42,6 +42,6 @@ class MembershipPeriod extends Model implements PostsToLedger
 
     public function financialSourceLabel(): string
     {
-        return "Iuran member #{$this->member_id} · {$this->period_start->toDateString()}";
+        return "Membership #{$this->member_id} · {$this->period_start->toDateString()}";
     }
 }

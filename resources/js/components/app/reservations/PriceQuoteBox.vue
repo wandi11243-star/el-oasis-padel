@@ -24,7 +24,11 @@ defineProps<{
             <span v-else-if="quote">
                 {{ quote.is_weekend ? 'Weekend' : 'Weekday' }} · slot
                 {{ quote.slot_name }} → Sewa lapangan
-                <b>{{ formatRupiah(quote.court_amount) }}</b>
+                <b>{{
+                    quote.court_amount === 0 && quote.hours.length
+                        ? 'gratis (membership)'
+                        : formatRupiah(quote.court_amount)
+                }}</b>
                 <template v-if="quote.racket_amount">
                     + raket <b>{{ formatRupiah(quote.racket_amount) }}</b>
                 </template>

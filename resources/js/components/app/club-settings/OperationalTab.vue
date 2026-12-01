@@ -27,6 +27,7 @@ const form = useForm({
     close_hour: props.settings.close_hour,
     racket_price: props.settings.racket_price as number | null,
     default_member_fee: props.settings.default_member_fee as number | null,
+    member_free_plays: props.settings.member_free_plays,
     revenue_recognition: props.settings.revenue_recognition,
 });
 
@@ -112,13 +113,31 @@ const selectClass =
                 </div>
                 <div class="grid gap-1.5">
                     <Label for="default_member_fee"
-                        >Iuran member default / bulan</Label
+                        >Biaya membership default / bulan</Label
                     >
                     <MoneyInput
                         id="default_member_fee"
                         v-model="form.default_member_fee"
                     />
                     <InputError :message="form.errors.default_member_fee" />
+                </div>
+                <div class="grid gap-1.5">
+                    <Label for="member_free_plays"
+                        >Main gratis member / bulan</Label
+                    >
+                    <Input
+                        id="member_free_plays"
+                        v-model.number="form.member_free_plays"
+                        type="number"
+                        min="0"
+                        max="100"
+                        required
+                    />
+                    <p class="text-xs text-muted-foreground">
+                        Jumlah booking dengan sewa lapangan gratis per bulan
+                        membership. Isi 0 bila tidak ada.
+                    </p>
+                    <InputError :message="form.errors.member_free_plays" />
                 </div>
             </div>
         </SettingsCard>

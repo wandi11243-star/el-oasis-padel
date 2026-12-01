@@ -37,6 +37,7 @@ class ReservationRequest extends FormRequest
             'racket_qty' => ['required', 'integer', 'between:0,12'],
             'discount_amount' => ['required', 'integer', 'min:0'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'member_free_play' => ['nullable', 'boolean'],
             'coaching_enabled' => ['nullable', 'boolean'],
             'coach_id' => ['required_if:coaching_enabled,1,true', 'nullable', 'integer', Rule::exists('coaches', 'id')],
             'participant_count' => ['required_if:coaching_enabled,1,true', 'nullable', 'integer', 'between:1,65535'],
@@ -50,7 +51,7 @@ class ReservationRequest extends FormRequest
      *     date: string, court_id: int, start_hour: int, duration_hours: int,
      *     community_id?: int|null,
      *     customer_id: int|null, customer_name: string|null, customer_phone: string|null,
-     *     source: string, racket_qty: int, discount_amount: int, notes: string|null,
+     *     source: string, racket_qty: int, discount_amount: int, notes: string|null, member_free_play: bool,
      *     coaching_enabled: bool|null, coach_id: int|null, participant_count: int|null,
      * }
      */
@@ -71,6 +72,7 @@ class ReservationRequest extends FormRequest
             'racket_qty' => $this->integer('racket_qty'),
             'discount_amount' => $this->integer('discount_amount'),
             'notes' => $this->filled('notes') ? $this->string('notes')->toString() : null,
+            'member_free_play' => $this->boolean('member_free_play'),
             'coaching_enabled' => $this->has('coaching_enabled') && $this->input('coaching_enabled') !== null ? $this->boolean('coaching_enabled') : null,
             'coach_id' => $this->filled('coach_id') ? $this->integer('coach_id') : null,
             'participant_count' => $this->filled('participant_count') ? $this->integer('participant_count') : null,
@@ -92,6 +94,7 @@ class ReservationRequest extends FormRequest
             'source' => 'sumber booking',
             'racket_qty' => 'jumlah raket',
             'discount_amount' => 'diskon',
+            'member_free_play' => 'main gratis membership',
         ];
     }
 }

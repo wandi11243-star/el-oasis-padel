@@ -96,7 +96,7 @@ const tab = ref<Tab>('history');
 const tabs = computed(() => [
     { value: 'history' as const, label: 'Riwayat main', icon: History },
     ...(props.dues
-        ? [{ value: 'dues' as const, label: 'Iuran', icon: Wallet }]
+        ? [{ value: 'dues' as const, label: 'Membership', icon: Wallet }]
         : []),
     { value: 'activity' as const, label: 'Aktivitas', icon: Activity },
 ]);

@@ -23,7 +23,7 @@ const props = defineProps<{
     phone: string | null;
     email: string | null;
     notes: string | null;
-    /** null: pengguna tidak boleh melihat iuran. */
+    /** null: pengguna tidak boleh melihat membership. */
     dues: { state: DuesState; end_date: string | null } | null;
     /** null: pengguna tidak boleh melihat komunitas. */
     communities: { id: number; name: string }[] | null;

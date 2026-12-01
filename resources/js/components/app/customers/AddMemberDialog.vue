@@ -136,11 +136,11 @@ function save(): void {
                         class="rounded-md border p-3 text-sm"
                     >
                         <summary class="disclosure-button font-medium">
-                            Atur iuran dan masa berlaku
+                            Atur biaya membership dan masa berlaku
                         </summary>
                         <div class="mt-3 grid gap-3">
                             <label class="grid gap-1.5"
-                                >Iuran bulanan<MoneyInput
+                                >Biaya membership per bulan<MoneyInput
                                     v-model="personal.monthly_fee"
                             /></label>
                             <label class="grid gap-1.5"
@@ -159,7 +159,7 @@ function save(): void {
                                     type="checkbox"
                                     class="mt-0.5"
                                 />
-                                Catat pembayaran iuran pertama</label
+                                Catat pembayaran membership pertama</label
                             >
                         </div>
                     </details>

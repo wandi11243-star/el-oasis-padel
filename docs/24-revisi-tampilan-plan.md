@@ -110,7 +110,7 @@ Letak: `resources/js/components/app/`.
 | `CustomerMembershipTabs.vue` `aria-label` | Pelanggan dan member | Member dan komunitas |
 | Dokumen 05, 07, 23 | sebut nama menu | perbarui |
 
-Nama tab di dalamnya (**Daftar member, Iuran personal, Analisa komunitas**) tetap. Route, permission, dan nama tabel **tidak** diubah.
+Nama tab di dalamnya (**Daftar member, Iuran personal, Analisa komunitas**) tetap. *Sejak 2026-12-01 "Iuran personal" bernama **Membership** (docs/07). Route, permission, dan nama tabel **tidak** diubah.
 
 ### Tampilan
 

@@ -27,7 +27,7 @@ final class MemberInput
             'start_date' => ['nullable', 'date_format:Y-m-d'],
             'end_date' => ['nullable', 'date_format:Y-m-d'],
             'record_first_payment' => ['sometimes', 'boolean'],
-        ], [], ['customer_name' => 'nama pelanggan', 'monthly_fee' => 'iuran bulanan', 'start_date' => 'tanggal mulai', 'end_date' => 'aktif sampai'])->validate();
+        ], [], ['customer_name' => 'nama pelanggan', 'monthly_fee' => 'biaya membership per bulan', 'start_date' => 'tanggal mulai', 'end_date' => 'aktif sampai'])->validate();
 
         $start = CarbonImmutable::parse($validated['start_date'] ?? today()->toDateString());
         $end = CarbonImmutable::parse($validated['end_date'] ?? $start->addMonthNoOverflow()->toDateString());
