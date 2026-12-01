@@ -41,6 +41,7 @@ class ClubSettingsController extends Controller
                 'close_hour' => $settings->close_hour,
                 'racket_price' => $settings->racket_price,
                 'default_member_fee' => $settings->default_member_fee,
+                'member_free_plays' => $settings->member_free_plays,
                 'revenue_recognition' => $settings->revenue_recognition->value,
                 ...($user->can('settings.investment') ? [
                     'investment_amount' => $settings->investment_amount,
@@ -81,6 +82,7 @@ class ClubSettingsController extends Controller
             'close_hour' => ['required', 'integer', 'between:1,24', 'gt:open_hour'],
             'racket_price' => ['required', 'integer', 'min:0'],
             'default_member_fee' => ['required', 'integer', 'min:0'],
+            'member_free_plays' => ['sometimes', 'integer', 'between:0,100'],
             'revenue_recognition' => ['sometimes', Rule::enum(RevenueRecognition::class)],
         ], [
             'close_hour.gt' => __('Jam tutup harus setelah jam buka.'),

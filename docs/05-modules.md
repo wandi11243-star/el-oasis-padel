@@ -123,6 +123,8 @@ Tarif booking per peserta per sesi diatur pada profil Coach, boleh kosong jika b
 
 `members.index|store|update|destroy`, `members.renew` (POST). Badge "N aktif", "N total · potensi iuran Rp X/bln" (BR-42). Form: pelanggan (combobox/baru), HP, iuran/bulan, mulai, aktif sampai, centang "catat iuran bulan pertama ke pendapatan". Kolom: Nama, HP, Iuran/Bulan, Mulai, Aktif Sampai, Status (Aktif/Expired), aksi 🔄 Perpanjang (konfirmasi nominal, BR-41, BR-35), Edit, Hapus. Detail: riwayat periode.
 
+Jatah main gratis (BR-125): form booking menampilkan kotak "Pakai jatah main gratis membership" bila pelanggan yang dipilih adalah member aktif pada tanggal main, berisi sisa jatah dan rentang bulan membership; bila habis, kotaknya terkunci dengan tanggal jatah berlaku lagi. Ringkasan harga menulis "Sewa lapangan gratis (membership)". Jumlah jatah diatur di Pengaturan → Operasional ("Main gratis member / bulan").
+
 Pencarian pelanggan form member: `members.customer-search` (GET, `member.manage`), memakai controller pencarian bersama. Peran custom pengelola member tidak memerlukan `customer.view` untuk memilih pelanggan. Edit tidak mengubah periode/posting lama (ADR-026).
 
 ## M8 — Keuangan (Pendapatan & Pengeluaran)

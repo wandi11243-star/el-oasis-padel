@@ -37,6 +37,7 @@ final class ReservationPresenter
             'customer_id' => $r->customer_id,
             'customer_name' => $r->customer_name,
             'community_id' => $r->community_id,
+            'member_free_play' => $r->member_id !== null,
             'customer_phone' => $r->customer?->phone,
             'source' => $r->source->value,
             'racket_qty' => $r->racket_qty,
