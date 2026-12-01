@@ -14,6 +14,7 @@ use App\Models\Court;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Services\AvailabilityService;
+use App\Services\Members\MemberFreePlayService;
 use App\Services\PricingService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -29,13 +30,14 @@ final class CreateReservation
     public function __construct(
         private readonly PricingService $pricing,
         private readonly AvailabilityService $availability,
+        private readonly MemberFreePlayService $freePlay,
     ) {}
 
     /**
      * @param  array{
      *     date: string, court_id: int, start_hour: int, duration_hours: int,
      *     community_id?: int|null, customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null,
-     *     source: string, racket_qty?: int, discount_amount?: int, notes?: string|null,
+     *     source: string, racket_qty?: int, discount_amount?: int, notes?: string|null, member_free_play?: bool,
      *     payment_mode: 'full'|'dp', payment_amount?: int|null, payment_method?: string|null,
      *     recurring_group?: string|null,
      * }  $data
@@ -51,6 +53,16 @@ final class CreateReservation
 
         $quote = $this->pricing->quote($date, $start, $duration, (int) ($data['racket_qty'] ?? 0), (int) ($data['discount_amount'] ?? 0));
 
+        // BR-125: jatah main gratis membership membuat sewa lapangan Rp 0.
+        $freePlay = (bool) ($data['member_free_play'] ?? false);
+        if ($freePlay) {
+            $status = $this->freePlay->status($data['customer_id'] ?? null, $date, null);
+            if ($status['reason'] !== null) {
+                throw ValidationException::withMessages(['member_free_play' => $status['reason']]);
+            }
+            $quote = $this->freePlay->free($quote);
+        }
+
         $initialPayment = $data['payment_mode'] === 'full'
             ? $quote->total_amount
             : (int) ($data['payment_amount'] ?? 0);
@@ -61,8 +73,9 @@ final class CreateReservation
             ]);
         }
 
-        return DB::transaction(function () use ($data, $by, $date, $start, $duration, $quote, $initialPayment): Reservation {
+        return DB::transaction(function () use ($data, $by, $date, $start, $duration, $quote, $initialPayment, $freePlay): Reservation {
             Court::query()->whereKey((int) $data['court_id'])->lockForUpdate()->firstOrFail();
+            $memberId = $freePlay ? $this->freePlay->claim($data['customer_id'] ?? null, $date) : null;
             $community = $data['community_id'] ?? null;
             $sync = app(SyncCommunityPlay::class);
             $sync->lock(null, $community);
@@ -74,6 +87,7 @@ final class CreateReservation
                 'start_hour' => $start,
                 'duration_hours' => $duration,
                 'community_id' => $community,
+                'member_id' => $memberId,
                 'customer_id' => $customerId,
                 'customer_name' => $customerName,
                 'source' => BookingSource::from($data['source']),

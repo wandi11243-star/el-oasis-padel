@@ -47,6 +47,8 @@ export type ReservationRow = {
     start_hour: number;
     duration_hours: number;
     community_id?: number | null;
+    /** Memakai jatah main gratis membership (BR-125). */
+    member_free_play?: boolean;
     customer_id: number | null;
     customer_name: string;
     customer_phone: string | null;

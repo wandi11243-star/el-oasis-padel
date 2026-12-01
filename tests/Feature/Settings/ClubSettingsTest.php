@@ -23,6 +23,7 @@ function operationalPayload(array $overrides = []): array
         'close_hour' => 23,
         'racket_price' => 40000,
         'default_member_fee' => 1500000,
+        'member_free_plays' => 4,
     ], $overrides);
 }
 

@@ -21,11 +21,13 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useEnums } from '@/composables/useEnums';
 import { usePriceQuote } from '@/composables/usePriceQuote';
+import type { MembershipQuota } from '@/composables/usePriceQuote';
 import { formatHour, formatRupiah } from '@/lib/format';
 import { store, update } from '@/routes/reservations';
 import { store as storeRecurring } from '@/routes/reservations/recurring';
 import RecurringReservationResultDialog from './RecurringReservationResultDialog.vue';
 import AttendanceControl from './AttendanceControl.vue';
+import MemberFreePlayField from './MemberFreePlayField.vue';
 import PaymentSummaryPanel from './PaymentSummaryPanel.vue';
 import PriceQuoteBox from './PriceQuoteBox.vue';
 import type {
@@ -108,6 +110,7 @@ function blank() {
         racket_qty: 0,
         discount_amount: 0 as number | null,
         notes: '',
+        member_free_play: false,
         coaching_enabled: props.preset?.coaching_enabled ?? false,
         coach_id: null as number | null,
         participant_count: 1,
@@ -144,6 +147,7 @@ watch(open, (isOpen) => {
                   racket_qty: r.racket_qty,
                   discount_amount: r.discount_amount,
                   notes: r.notes ?? '',
+                  member_free_play: !!r.member_free_play,
                   coaching_enabled: !!r.coaching,
                   coach_id: r.coaching?.coach_id ?? null,
                   participant_count: r.coaching?.participant_count ?? 1,
@@ -187,6 +191,8 @@ const { quote, error, loading } = usePriceQuote(() => ({
     racket_qty: form.racket_qty,
     discount_amount: form.discount_amount ?? 0,
     except_id: props.reservation?.id ?? null,
+    customer_id: form.customer_id,
+    member_free_play: form.member_free_play && form.weeks <= 1,
     coaching_enabled: canConfigureCoaching.value
         ? form.coaching_enabled
         : undefined,
@@ -220,6 +226,7 @@ function submit(): void {
                 ? d.participant_count
                 : null,
         discount_amount: d.discount_amount ?? 0,
+        member_free_play: d.weeks > 1 ? false : d.member_free_play,
         payment_amount:
             d.payment_mode === 'dp' ? (d.payment_amount ?? 0) : null,
     }));
@@ -232,6 +239,13 @@ function submit(): void {
         payload.post(store().url, options);
     }
 }
+
+// Tetap tampil saat harga dihitung ulang, agar kotaknya tidak berkedip.
+const membership = ref<MembershipQuota | null>(null);
+watch(quote, (value) => {
+    if (value) membership.value = value.membership;
+});
+watch(open, () => (membership.value = null));
 
 const selectClass =
     'h-9 w-full rounded-md border border-input bg-background px-3 text-sm disabled:opacity-60';
@@ -438,6 +452,18 @@ const selectClass =
                         />
                         <InputError :message="form.errors.discount_amount" />
                     </div>
+                    <MemberFreePlayField
+                        v-if="
+                            membership &&
+                            (membership.member_id || form.member_free_play)
+                        "
+                        v-model="form.member_free_play"
+                        class="sm:col-span-2"
+                        :membership="membership"
+                        :recurring="form.weeks > 1"
+                        :disabled="readOnly"
+                        :error="form.errors.member_free_play"
+                    />
                     <div class="grid gap-1.5 sm:col-span-2">
                         <Label for="notes">Catatan</Label>
                         <Textarea id="notes" v-model="form.notes" rows="2" />

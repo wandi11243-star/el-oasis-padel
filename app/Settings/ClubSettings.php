@@ -25,6 +25,9 @@ class ClubSettings extends Settings
 
     public int $default_member_fee;
 
+    /** BR-125: main gratis per bulan membership; 0 = tidak ada. */
+    public int $member_free_plays;
+
     public int $investment_amount;
 
     /** Y-m-d */

@@ -24,6 +24,7 @@ use App\Models\Reservation;
 use App\Models\User;
 use App\Services\AvailabilityService;
 use App\Services\Coaching\BookingCoachingService;
+use App\Services\Members\MemberFreePlayService;
 use App\Services\PricingService;
 use App\Services\Reservations\ReservationBillService;
 use App\Services\Reservations\ReservationListService;
@@ -139,7 +140,7 @@ class ReservationController extends Controller
     }
 
     /** BR-07: preview harga + cek bentrok (JSON, dipanggil saat form diisi). */
-    public function quote(Request $request, PricingService $pricing, AvailabilityService $availability, BookingCoachingService $coaching): JsonResponse
+    public function quote(Request $request, PricingService $pricing, AvailabilityService $availability, BookingCoachingService $coaching, MemberFreePlayService $freePlay): JsonResponse
     {
         $request->validate([
             'date' => ['required', 'date_format:Y-m-d'],
@@ -152,6 +153,8 @@ class ReservationController extends Controller
             'coaching_enabled' => ['nullable', 'boolean'],
             'coach_id' => ['required_if:coaching_enabled,1,true', 'nullable', 'integer', 'exists:coaches,id'],
             'participant_count' => ['required_if:coaching_enabled,1,true', 'nullable', 'integer', 'between:1,65535'],
+            'customer_id' => ['nullable', 'integer'],
+            'member_free_play' => ['nullable', 'boolean'],
         ]);
 
         // Query string selalu string → konversi eksplisit (strict_types).
@@ -163,8 +166,17 @@ class ReservationController extends Controller
 
         $quote = $pricing->quote($date, $start, $duration, $request->integer('racket_qty'), $request->integer('discount_amount'));
 
+        // BR-125: keadaan jatah main gratis hanya untuk member.view.
+        $membership = $request->user()?->can('member.view')
+            ? $freePlay->status($request->filled('customer_id') ? $request->integer('customer_id') : null, $date, $request->filled('except_id') ? $request->integer('except_id') : null)
+            : null;
+        if ($membership !== null && $request->boolean('member_free_play') && $membership['reason'] === null) {
+            $quote = $freePlay->free($quote);
+        }
+
         return response()->json([
             ...$quote->toArray(),
+            'membership' => $membership,
             ...$coaching->quote(
                 $request->user(), $date, $start, $duration, $quote->total_amount,
                 $request->has('coaching_enabled') && $request->input('coaching_enabled') !== null ? $request->boolean('coaching_enabled') : null,

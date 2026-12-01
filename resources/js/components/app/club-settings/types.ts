@@ -4,6 +4,7 @@ export type ClubSettingsForm = {
     close_hour: number;
     racket_price: number;
     default_member_fee: number;
+    member_free_plays: number;
     revenue_recognition: App.Enums.RevenueRecognition;
     investment_amount?: number;
     operation_start_date?: string;
