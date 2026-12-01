@@ -40,7 +40,7 @@ Enam tabel baru, satu kolom di tabel lama. Semua perubahan bersifat menambah.
 
 | Tabel | Isi utama |
 | --- | --- |
-| `communities` | name, city, area, status (prospek/aktif/jarang/nonaktif), type, level, play_style, member_estimate, active_since, instagram, tiktok, wa_group_url, other_url, routine_days JSON, routine_time, routine_minutes, usual_venues JSON, booking_channel, needs JSON, character_notes, pic_user_id, created_by, soft delete |
+| `communities` | name, city, phone (sejak 2026-12-01; hanya dikirim untuk `community.manage`/`community.contact`), area, status (prospek/aktif/jarang/nonaktif), type, level, play_style, member_estimate, active_since, instagram, tiktok, wa_group_url, other_url, routine_days JSON, routine_time, routine_minutes, usual_venues JSON, booking_channel, needs JSON, character_notes, pic_user_id, created_by, soft delete |
 | `community_officers` | community_id, name, role, phone, instagram, is_leader, leader_of (unik), customer_id nullable, sort_order |
 | `community_members` | community_id, customer_id, joined_on nullable, notes; **UNIQUE(community_id, customer_id)**. Satu orang boleh ikut beberapa komunitas |
 | `community_plays` | community_id, played_on, origin (`reservation`/`manual`), start_hour nullable, play_minutes (jam berbeda yang terpakai), court_minutes (total semua lapangan), courts_count, player_count, booker_name, booker_phone, booker_customer_id, booking_channel, has_promo, partnership_id, promo_label, amount nullable, notes; **UNIQUE(community_id, played_on)** |

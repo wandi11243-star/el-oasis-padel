@@ -38,6 +38,9 @@ const personal = useForm({
 const community = useForm({
     name: '',
     city: '',
+    phone: '',
+    instagram: '',
+    tiktok: '',
     status: 'prospek',
     return_to_list: true,
 });
@@ -178,6 +181,28 @@ function save(): void {
                             required
                             maxlength="100"
                     /></label>
+                    <label class="grid gap-1.5 text-sm"
+                        >Nomor telepon / WhatsApp (opsional)<Input
+                            v-model="community.phone"
+                            type="tel"
+                            inputmode="tel"
+                            maxlength="30"
+                            placeholder="08xx"
+                    /></label>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <label class="grid gap-1.5 text-sm"
+                            >Instagram (opsional)<Input
+                                v-model="community.instagram"
+                                maxlength="100"
+                                placeholder="@namaakun atau tautan"
+                        /></label>
+                        <label class="grid gap-1.5 text-sm"
+                            >TikTok (opsional)<Input
+                                v-model="community.tiktok"
+                                maxlength="100"
+                                placeholder="@namaakun atau tautan"
+                        /></label>
+                    </div>
                     <p class="text-xs text-muted-foreground">
                         Pengurus dan anggota bisa ditambahkan setelah komunitas
                         dibuat.
