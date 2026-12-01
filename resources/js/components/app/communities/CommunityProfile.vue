@@ -5,13 +5,15 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { communitySocial } from '@/lib/community-links';
+import { communitySocial, communityWhatsApp } from '@/lib/community-links';
 import { store, update } from '@/routes/communities';
 
 type Profile = {
     id: number;
     name: string;
     city: string;
+    /** Hanya dikirim untuk community.manage atau community.contact. */
+    phone?: string | null;
     status: string;
     area: string | null;
     type: string | null;
@@ -45,6 +47,7 @@ const record = props.community;
 const form = useForm({
     name: record?.name ?? '',
     city: record?.city ?? '',
+    phone: record?.phone ?? '',
     status: record?.status ?? 'prospek',
     area: record?.area ?? '',
     type: record?.type ?? '',
@@ -69,20 +72,24 @@ const form = useForm({
 const fields = [
     ['name', 'Nama komunitas', 'text'],
     ['city', 'Kota', 'text'],
+    ['phone', 'Nomor telepon / WhatsApp', 'tel'],
     ['area', 'Area', 'text'],
     ['type', 'Tipe', 'text'],
     ['level', 'Level', 'text'],
     ['play_style', 'Gaya main', 'text'],
     ['member_estimate', 'Perkiraan jumlah anggota', 'number'],
     ['active_since', 'Aktif sejak', 'date'],
-    ['instagram', 'Instagram', 'text'],
-    ['tiktok', 'TikTok', 'text'],
+    ['instagram', 'Instagram (@akun atau tautan)', 'text'],
+    ['tiktok', 'TikTok (@akun atau tautan)', 'text'],
     ['wa_group_url', 'URL grup WhatsApp', 'url'],
     ['other_url', 'URL lain', 'url'],
     ['routine_time', 'Jam rutin', 'time'],
     ['routine_minutes', 'Durasi rutin (menit)', 'number'],
     ['booking_channel', 'Channel booking', 'text'],
 ] as const;
+// Akun tanpa izin kontak tidak menerima nomor telepon: kolomnya tidak ditampilkan dan tidak dikirim.
+const phoneHidden = !!record && record.phone === undefined;
+const visibleFields = fields.filter(([key]) => key !== 'phone' || !phoneHidden);
 const days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 function save(): void {
@@ -91,8 +98,9 @@ function save(): void {
             .split('\n')
             .map((line) => line.trim())
             .filter(Boolean);
-    form.transform((data) => ({
+    form.transform(({ phone, ...data }) => ({
         ...data,
+        ...(phoneHidden ? {} : { phone }),
         usual_venues: lines(data.usual_venues),
         needs: lines(data.needs),
     }));
@@ -109,6 +117,19 @@ function save(): void {
 <template>
     <form class="rounded-lg border bg-card p-4" @submit.prevent="save">
         <div v-if="record" class="mb-4 flex flex-wrap gap-2">
+            <Button
+                v-if="communityWhatsApp(record.phone)"
+                as-child
+                variant="outline"
+                size="sm"
+            >
+                <a
+                    :href="communityWhatsApp(record.phone) ?? undefined"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    ><ExternalLink /> WhatsApp {{ record.phone }}</a
+                >
+            </Button>
             <Button
                 v-if="communitySocial(record.instagram, 'instagram')"
                 as-child
@@ -175,7 +196,7 @@ function save(): void {
             class="grid min-w-0 gap-4 sm:grid-cols-2"
         >
             <label
-                v-for="[key, label, type] in fields"
+                v-for="[key, label, type] in visibleFields"
                 :key="key"
                 class="grid gap-1.5 text-sm"
             >

@@ -9,6 +9,7 @@ use App\Models\Community;
 use App\Models\User;
 use App\Services\Communities\CommunityAnalyticsService;
 use App\Services\Customers\MemberDirectoryService;
+use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -74,6 +75,11 @@ class CommunityController extends Controller
         $officerFields = ['community_officers.id', 'community_officers.name', 'community_officers.role', 'community_officers.instagram', 'leader_of', 'customer_id', 'customers.name as customer_name'];
         if (Gate::allows('community.manage') || Gate::allows('community.contact')) {
             $officerFields[] = 'community_officers.phone';
+        }
+
+        // Nomor telepon hanya untuk yang boleh menghubungi komunitas (sama dengan nomor pengurus).
+        if (! Gate::allows('community.manage') && ! Gate::allows('community.contact')) {
+            $community->makeHidden('phone');
         }
 
         return Inertia::render('communities/Detail', [
@@ -198,6 +204,22 @@ class CommunityController extends Controller
         return back();
     }
 
+    /**
+     * Akun (@nama) atau tautan https, agar tombolnya bisa dibuka. Isian lama
+     * yang tidak diubah tetap diterima supaya profil lama bisa disimpan.
+     */
+    private function socialHandle(?Community $community, string $field, string $label): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($community, $field, $label): void {
+            if ($community !== null && $value === $community->getAttribute($field)) {
+                return;
+            }
+            if (! is_string($value) || ! preg_match('~^(@?[A-Za-z0-9_.]+|https://\S+)$~', $value)) {
+                $fail("Isi {$label} dengan nama akun (contoh @oasispadel) atau tautan https.");
+            }
+        };
+    }
+
     private function save(Request $request, ManageCommunity $action, ?Community $community = null): RedirectResponse
     {
         $fields = $request->validate([
@@ -210,8 +232,9 @@ class CommunityController extends Controller
             'play_style' => 'nullable|string|max:100',
             'member_estimate' => 'nullable|integer|min:1|max:1000000',
             'active_since' => 'nullable|date_format:Y-m-d',
-            'instagram' => 'nullable|string|max:100',
-            'tiktok' => 'nullable|string|max:100',
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[+\d ().-]+$/'],
+            'instagram' => ['nullable', 'string', 'max:100', $this->socialHandle($community, 'instagram', 'Instagram')],
+            'tiktok' => ['nullable', 'string', 'max:100', $this->socialHandle($community, 'tiktok', 'TikTok')],
             'wa_group_url' => 'nullable|url:https|max:500',
             'other_url' => 'nullable|url:https|max:500',
             'routine_days' => 'nullable|array|max:7',
@@ -225,6 +248,8 @@ class CommunityController extends Controller
             'needs.*' => 'required|string|max:100',
             'character_notes' => 'nullable|string|max:4000',
             'pic_user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
+        ], [
+            'phone.regex' => 'Nomor telepon hanya boleh berisi angka, spasi, +, -, titik, atau tanda kurung.',
         ]);
 
         try {
