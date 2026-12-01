@@ -32,7 +32,7 @@ const { can } = usePermission();
             as-child
             :variant="active === 'members' ? 'default' : 'ghost'"
         >
-            <Link :href="members().url"><Wallet /> Iuran personal</Link>
+            <Link :href="members().url"><Wallet /> Membership</Link>
         </Button>
         <Button
             v-if="can('community.analytics')"

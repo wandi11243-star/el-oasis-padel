@@ -20,7 +20,7 @@ final class UpdateMember
             $locked = Member::query()->lockForUpdate()->findOrFail($member->id);
             $locked->update($this->input->resolve($data));
             activity('member')->performedOn($locked)->causedBy($by)->event('updated')
-                ->log("Mengubah member #{$locked->id}; riwayat iuran tetap");
+                ->log("Mengubah member #{$locked->id}; riwayat membership tetap");
 
             return $locked;
         });

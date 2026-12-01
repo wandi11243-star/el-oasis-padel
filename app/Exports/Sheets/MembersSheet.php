@@ -20,7 +20,7 @@ final class MembersSheet extends ReportSheet implements FromQuery, WithMapping
     /** @return list<string> */
     public function headings(): array
     {
-        return ['Nama', 'HP', 'Iuran Bulanan (Rp)', 'Mulai', 'Aktif Sampai'];
+        return ['Nama', 'HP', 'Biaya Membership per Bulan (Rp)', 'Mulai', 'Aktif Sampai'];
     }
 
     /** @return Builder<Member> */
