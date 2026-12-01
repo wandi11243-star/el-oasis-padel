@@ -200,7 +200,7 @@ const columns: ColumnDef<Row, unknown>[] = [
         cell: ({ row }) => formatDate(row.original.last_visit),
     },
     {
-        header: 'Iuran/Bulan',
+        header: 'Biaya/Bulan',
         cell: ({ row }) => formatRupiah(row.original.monthly_fee),
         meta: { align: 'right' },
     },
@@ -288,7 +288,7 @@ const columns: ColumnDef<Row, unknown>[] = [
     <div class="space-y-4 p-4 sm:p-6">
         <PageHeader
             title="Member & Komunitas"
-            description="Iuran personal: keanggotaan dan riwayat iuran bulanan."
+            description="Membership: keanggotaan bulanan dan riwayat pembayarannya."
         >
             <Button
                 v-if="can.manage"
@@ -299,24 +299,26 @@ const columns: ColumnDef<Row, unknown>[] = [
         ><CustomerMembershipTabs active="members" />
         <details class="rounded-xl border bg-card p-4 text-sm">
             <summary class="disclosure-button font-semibold">
-                Cara kerja iuran personal
+                Cara kerja membership
             </summary>
             <ul class="mt-3 list-disc space-y-2 pl-5 text-muted-foreground">
                 <li>
-                    Iuran bulanan berlaku per orang yang terdaftar sebagai
-                    member Personal.
+                    Membership dibayar per bulan oleh setiap orang yang
+                    terdaftar sebagai member.
                 </li>
                 <li>
-                    Saat mendaftar, centang pencatatan iuran pertama jika
+                    Saat mendaftar, centang pencatatan pembayaran pertama jika
                     uangnya sudah diterima.
                 </li>
                 <li>
                     Setelah pembayaran berikutnya diterima, klik Perpanjang.
-                    Sistem menambah satu bulan dan mencatat iuran ke pendapatan.
+                    Sistem menambah satu bulan dan mencatat pembayaran ke
+                    pendapatan.
                 </li>
                 <li>
-                    Potensi iuran adalah total tarif bulanan member aktif.
-                    Pembayaran yang sudah tercatat bisa dicek di Riwayat iuran.
+                    Potensi membership adalah total biaya bulanan member aktif.
+                    Pembayaran yang sudah tercatat bisa dicek di Riwayat
+                    membership.
                 </li>
             </ul>
         </details>
@@ -326,7 +328,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                 tone="success"
                 label="Member aktif"
                 :value="summary.active"
-                sub="iuran masih berlaku"
+                sub="membership masih berlaku"
             />
             <KpiCard
                 :icon="Users"
@@ -337,7 +339,7 @@ const columns: ColumnDef<Row, unknown>[] = [
             <KpiCard
                 :icon="Banknote"
                 tone="info"
-                label="Potensi iuran"
+                label="Potensi membership"
                 :value="formatRupiah(summary.potential)"
                 sub="per bulan dari member aktif"
                 class="col-span-2 lg:col-span-1"
@@ -399,7 +401,9 @@ const columns: ColumnDef<Row, unknown>[] = [
                         <InputError :message="form.errors.customer_phone" />
                     </div>
                     <div class="grid gap-1.5">
-                        <Label for="member_fee">Iuran per bulan</Label>
+                        <Label for="member_fee"
+                            >Biaya membership per bulan</Label
+                        >
                         <MoneyInput
                             id="member_fee"
                             v-model="form.monthly_fee"
@@ -437,7 +441,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                             v-model="form.record_first_payment"
                             type="checkbox"
                         />
-                        Catat iuran bulan pertama ke pendapatan</label
+                        Catat pembayaran bulan pertama ke pendapatan</label
                     >
                     <InputError :message="form.errors.record_first_payment" />
                     <p v-if="editing" class="text-sm text-muted-foreground">
@@ -464,7 +468,7 @@ const columns: ColumnDef<Row, unknown>[] = [
             <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader
                     ><DialogTitle
-                        >Riwayat iuran · {{ history?.name }}</DialogTitle
+                        >Riwayat membership · {{ history?.name }}</DialogTitle
                     ></DialogHeader
                 >
                 <div
@@ -490,7 +494,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                     v-if="!history?.periods.length"
                     class="text-sm text-muted-foreground"
                 >
-                    Belum ada riwayat iuran.
+                    Belum ada riwayat membership.
                 </p>
             </DialogContent>
         </Dialog>

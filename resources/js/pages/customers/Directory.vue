@@ -83,7 +83,7 @@ const kpiCards = computed(() =>
         {
             label: 'Member personal',
             value: props.kpis.personal_members,
-            sub: 'pernah terdaftar iuran',
+            sub: 'pernah terdaftar membership',
             icon: Users,
             tone: 'default' as const,
         },
@@ -95,9 +95,9 @@ const kpiCards = computed(() =>
             tone: 'info' as const,
         },
         {
-            label: 'Iuran aktif',
+            label: 'Membership aktif',
             value: props.kpis.active_dues,
-            sub: 'orang dengan iuran berlaku',
+            sub: 'orang dengan membership berlaku',
             icon: IdCard,
             tone: 'success' as const,
         },
@@ -233,7 +233,7 @@ const columns: ColumnDef<DirectoryEntry, unknown>[] = [
     <div class="space-y-4 p-4 sm:p-6">
         <PageHeader
             title="Member & Komunitas"
-            description="Pemain, member iuran, dan komunitas dalam satu daftar."
+            description="Pemain, member, dan komunitas dalam satu daftar."
         >
             <AddMemberDialog
                 :kinds="addKinds"

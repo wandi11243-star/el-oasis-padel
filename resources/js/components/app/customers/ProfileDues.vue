@@ -9,7 +9,7 @@ import { DUES_LOOK, duesText } from '@/lib/member-status';
 import { index as members } from '@/routes/members';
 import type { ProfileDuesData } from './directory';
 
-/** Riwayat iuran satu orang; mengubahnya tetap di halaman Iuran personal. */
+/** Riwayat membership satu orang; mengubahnya tetap di halaman Membership. */
 defineProps<{ dues: ProfileDuesData }>();
 </script>
 
@@ -22,15 +22,13 @@ defineProps<{ dues: ProfileDuesData }>();
                 >{{ duesText(dues) }}</IconBadge
             >
             <Button as-child variant="outline" size="sm">
-                <Link :href="members().url"
-                    ><Wallet /> Buka iuran personal</Link
-                >
+                <Link :href="members().url"><Wallet /> Buka Membership</Link>
             </Button>
         </div>
         <EmptyState
             v-if="!dues.periods.length"
             :icon="Wallet"
-            title="Belum ada riwayat iuran"
+            title="Belum ada riwayat membership"
         />
         <ul v-else class="divide-y rounded-lg border">
             <li

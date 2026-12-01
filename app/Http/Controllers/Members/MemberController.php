@@ -72,7 +72,7 @@ class MemberController extends Controller
         $by = $request->user();
         $action->handle($member, $request->only(['customer_id', 'customer_name', 'customer_phone', 'monthly_fee', 'start_date', 'end_date']), $by);
 
-        return $this->toast('Member diperbarui. Riwayat iuran tetap.');
+        return $this->toast('Member diperbarui. Riwayat membership tetap.');
     }
 
     public function renew(Request $request, Member $member, RenewMember $action): RedirectResponse
@@ -81,7 +81,7 @@ class MemberController extends Controller
         $by = $request->user();
         $action->handle($member, $by);
 
-        return $this->toast('Member diperpanjang satu bulan dan iuran tercatat.');
+        return $this->toast('Membership diperpanjang satu bulan dan pembayarannya tercatat.');
     }
 
     public function destroy(Request $request, Member $member, DeleteMember $action): RedirectResponse

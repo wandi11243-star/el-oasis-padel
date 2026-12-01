@@ -112,7 +112,7 @@ const selectClass =
                 </div>
                 <div class="grid gap-1.5">
                     <Label for="default_member_fee"
-                        >Iuran member default / bulan</Label
+                        >Biaya membership default / bulan</Label
                     >
                     <MoneyInput
                         id="default_member_fee"

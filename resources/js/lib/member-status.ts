@@ -19,13 +19,13 @@ export type DuesState = 'active' | 'due_soon' | 'expired' | 'none';
 type Look = { icon: Component; tone: Tone };
 
 export const DUES_LOOK: Record<DuesState, Look & { label: string }> = {
-    active: { label: 'Iuran aktif', icon: CircleCheck, tone: 'success' },
+    active: { label: 'Membership aktif', icon: CircleCheck, tone: 'success' },
     due_soon: { label: 'Jatuh tempo', icon: Clock, tone: 'warning' },
-    expired: { label: 'Iuran berakhir', icon: CircleX, tone: 'danger' },
+    expired: { label: 'Membership berakhir', icon: CircleX, tone: 'danger' },
     none: { label: 'Bukan member', icon: CircleDashed, tone: 'muted' },
 };
 
-/** "Iuran aktif s/d 30 Nov 2026", "Jatuh tempo 30 Nov 2026", "Bukan member". */
+/** "Membership aktif s/d 30 Nov 2026", "Jatuh tempo 30 Nov 2026", "Bukan member". */
 export function duesText(dues: {
     state: DuesState;
     end_date: string | null;
