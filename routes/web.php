@@ -277,6 +277,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/', [UserController::class, 'store'])->name('store');
         Route::put('{user}', [UserController::class, 'update'])->name('update');
         Route::post('{user}/toggle-active', [UserController::class, 'toggleActive'])->name('toggle-active');
+        Route::delete('{user}', [UserController::class, 'destroy'])->name('destroy');
     });
     Route::middleware('can:role.manage')->prefix('roles')->name('roles.')->group(function () {
         Route::get('/', [RoleController::class, 'index'])->name('index');
