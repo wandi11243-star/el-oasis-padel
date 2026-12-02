@@ -118,9 +118,9 @@ Tujuan: admin dan coach bisa bekerja dari HP, terutama **absensi kelas** dan **e
 
    | Aplikasi | Warna latar (usulan, boleh disetel di browser) | Logo |
    | --- | --- | --- |
-   | Team | biru tua → teal (turunan `--brand-dark` #0b2540 dan `--primary` #17a2b8) | logo El Oasis warna asli |
-   | Academy | hijau tua → hijau zamrud (turunan `--brand-deep` #0b3d2e) | logo El Oasis warna asli |
-   | Absensi | biru laut/indigo gelap agar mudah dibedakan dari dua lainnya | logo El Oasis warna asli |
+   | Team | hijau tua → zamrud, dengan jalur dan titik sirkuit | logo El Oasis warna asli |
+   | Academy | biru tua → biru cerah, dengan raket dan bola padel | logo El Oasis warna asli |
+   | Absensi | ungu tua → violet, dengan bingkai pemindai | logo El Oasis warna asli |
 
    Siapkan per aplikasi: `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (logo di zona aman 80% tengah), `apple-touch-icon-180.png` (iOS membulatkan sendiri, jadi latar penuh tanpa sudut transparan). Buat dari logo yang sudah ada di `public/images/brand/` (`el-oasis-icon.png`) dengan `node scripts/pwa-icons.mjs` setelah `npm ci` agar bisa dibuat ulang; **jangan memakai gambar kapal/logo contoh milik proyek lain**, contoh hanya acuan gaya. Tampilkan ketiga ikon ke pengguna (screenshot di HTML preview) dan minta persetujuan warna sebelum PR dibuat.
 3. **Service worker** `public/sw.js` (ditulis tangan, scope `/`): `install`/`activate` minimal, halaman offline sederhana `public/offline.html`, **tanpa cache data aplikasi**. Handler `push` dan `notificationclick` disiapkan kosong di sini, diisi di A5. Didaftarkan dari `resources/js/app.ts` hanya di produksi/HTTPS dan loopback.
