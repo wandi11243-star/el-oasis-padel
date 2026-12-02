@@ -25,6 +25,7 @@ use App\Http\Controllers\Events\PartnershipController;
 use App\Http\Controllers\Finance\TransactionController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Hris\HrisController;
+use App\Http\Controllers\InstallController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InvestmentController;
 use App\Http\Controllers\Members\MemberController;
@@ -51,6 +52,7 @@ Route::get('academy/start', [AcademyPublicController::class, 'index'])->middlewa
 Route::post('academy/apply', [AcademyPublicController::class, 'store'])->middleware([EnsureAcademyHost::class.':public', 'throttle:5,1'])->name('academy.apply');
 Route::post('academy-enquiries', [AcademyPublicController::class, 'store'])->middleware('throttle:5,1')->name('website.apply');
 Route::get('/', HomeController::class)->name('home');
+Route::get('install', InstallController::class)->name('install');
 Route::get('website-preview', PublicWebsiteController::class)->name('website.preview');
 
 Route::middleware([EnsureAcademyHost::class, 'auth', 'can:academy.access'])->prefix('academy')->name('academy.')->group(function () {

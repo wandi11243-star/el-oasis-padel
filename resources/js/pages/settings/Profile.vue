@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head, usePage } from '@inertiajs/vue3';
+import { Form, Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import Heading from '@/components/Heading.vue';
@@ -7,6 +7,7 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { install } from '@/routes';
 import { edit } from '@/routes/profile';
 
 defineOptions({
@@ -86,5 +87,13 @@ const user = computed(() => page.props.auth.user);
                 >
             </div>
         </Form>
+        <Button
+            v-if="page.props.pwa"
+            variant="outline"
+            class="min-h-11 self-start"
+            as-child
+        >
+            <Link :href="install()">Cara pasang aplikasi</Link>
+        </Button>
     </div>
 </template>

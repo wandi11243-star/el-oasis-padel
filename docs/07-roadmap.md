@@ -174,3 +174,5 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 - [ ] **Academy di HP, akses dari Team, pasang aplikasi, notifikasi** — rencana [27](27-academy-mobile-akses-notifikasi-plan.md) fase A1–A7, jawaban pengguna masuk (§8): A6 cron dibatalkan, urutan A1→A2→A4→A5→A3→A7.
 - [x] **Academy A1 (plan 27): akses Academy diatur dari Team → Kelola User** (BR-132, ADR-087): preset peran, tautan akun ke murid, filter akun Academy. Menunggu review PR.
 - [x] **Academy A2 (plan 27): Academy di HP untuk murid** (BR-133): menu bawah, Beranda ringkas dari server, agenda per hari, dialog layar penuh. Menunggu review PR.
+
+- [x] **Academy A4 PWA dan panduan pemasangan (lokal, BR-134):** tiga manifest, ikon El Oasis sesuai host, panduan /install, ajakan di HP, service worker dengan halaman luring.

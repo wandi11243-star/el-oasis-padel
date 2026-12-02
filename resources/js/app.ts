@@ -5,6 +5,9 @@ import AuthLayout from '@/layouts/AuthLayout.vue';
 import HrisLayout from '@/layouts/HrisLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
+import { initializePwa } from '@/lib/pwa';
+
+initializePwa();
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -14,6 +17,7 @@ void createInertiaApp({
         switch (true) {
             case name === 'academy/Public':
             case name.startsWith('website/'):
+            case name === 'Install':
             case name === 'ErrorPage':
             case name === 'reservations/Bill':
                 return null;

@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { install } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
@@ -100,4 +101,7 @@ defineProps<{
             </Button>
         </div>
     </Form>
+    <div v-if="$page.props.pwa" class="mt-4 text-center text-sm">
+        <TextLink :href="install()">Cara pasang aplikasi</TextLink>
+    </div>
 </template>
