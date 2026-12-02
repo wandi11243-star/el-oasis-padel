@@ -38,6 +38,7 @@ Jadwal Lapangan: seluruh kombinasi Hari/Minggu/Bulan dan Lapangan/Tabel memakai 
 | `coach-session.view-all` / `coach-session.view-own` / `coach-session.manage` / `coach-session.complete-own`    | Sesi coach                                                                            |
 | `event.view` / `event.manage` / `event.post-finance`                                                           | Event                                                                                 |
 | `partnership.view` / `partnership.manage` / `partnership.post-finance`                                         | Promo & partner                                                                       |
+| `competitor.view` / `competitor.manage`                                                                       | Kompetitor padel (BR-127)                                                             |
 | `member.view` / `member.manage` / `member.renew`                                                               | Member                                                                                |
 | `income.view` / `income.create-basic` / `income.manage`                                                        | Pendapatan (create-basic = hanya kategori F&B / Kiosk & Pro Shop)                     |
 | `expense.view` / `expense.manage`                                                                              | Pengeluaran                                                                           |
@@ -68,6 +69,7 @@ Jadwal Lapangan: seluruh kombinasi Hari/Minggu/Bulan dan Lapangan/Tabel memakai 
 | event.manage / post-finance           |  ✅   |   ✅    |    —    |    —     |   —   |
 | partnership.view                      |  ✅   |   ✅    |    —    |    ✅    |   —   |
 | partnership.manage / post-finance     |  ✅   |   ✅    |    —    |    —     |   —   |
+| competitor.view / manage              |  ✅   |   ✅    |    —    |    —     |   —   |
 | member.view / manage / renew          |  ✅   |   ✅    |   ✅    |    —     |   —   |
 | income.view                           |  ✅   |   ✅    |    —    |    ✅    |   —   |
 | income.create-basic                   |  ✅   |   ✅    |   ✅    |    —     |   —   |

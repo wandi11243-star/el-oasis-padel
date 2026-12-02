@@ -14,6 +14,7 @@ Format: setiap modul berisi route (nama route Laravel), halaman Vue (`resources/
 | Sesi Coach       | `Clock`           | coach-sessions.index  | coach-session.view-all / view-own          |
 | Event & Turnamen | `Trophy`          | events.index          | event.view                                 |
 | Promo & Partner  | `Handshake`       | partnerships.index    | partnership.view                           |
+| Kompetitor       | `MapPinned`       | competitors.index     | competitor.view                            |
 | Member           | `IdCard`          | members.index         | member.view                                |
 | Pendapatan       | `Wallet`          | incomes.index         | income.view / income.create-basic          |
 | Pengeluaran      | `Receipt`         | expenses.index        | expense.view                               |
@@ -118,6 +119,10 @@ Tarif booking per peserta per sesi diatur pada profil Coach, boleh kosong jika b
 ## M6 — Promo & Partner
 
 `partnerships.index|store|update|destroy`, `partnerships.post-finance`. Filter status. Kolom: Program + deskripsi, Tipe, Partner, Periode, Nilai Masuk, Biaya, Net, Status + ✅, aksi. BR-34.
+
+## Kompetitor padel (BR-127)
+
+`competitors.index|store|update|destroy` (`CompetitorController`). Menu "Kompetitor" di grup Coach & Event. Empat kartu ringkasan (kompetitor beroperasi, total lapangan vs lapangan aktif El Oasis, rata-rata harga jam sepi dan jam ramai dibanding tarif El Oasis), pencarian nama/kawasan, filter status, lalu kartu per tempat: status, kawasan dan jarak, lapangan dan jenisnya, jam buka, harga jam sepi/ramai, fasilitas, alamat, catatan, tombol Maps/Instagram/WhatsApp/Website, dan tanggal terakhir dicek. Form tambah/ubah dalam dialog; hapus dengan konfirmasi.
 
 ## M7 — Member
 

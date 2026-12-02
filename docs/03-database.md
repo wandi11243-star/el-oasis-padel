@@ -246,6 +246,31 @@ Tambahan F6-05 pada coach_sessions: booking_managed (boolean default false) mena
 | status         | string (enum `PartnershipStatus`) |
 | created_by     | FK users                          |
 
+### `competitors` (BR-127)
+
+| Kolom         | Tipe                                                             |
+| ------------- | ---------------------------------------------------------------- |
+| name          | string(150)                                                      |
+| status        | string(20): operating / coming_soon / closed, index              |
+| area          | string(100) nullable                                             |
+| address       | string(255) nullable                                             |
+| maps_url      | string(500) nullable, https                                      |
+| distance_km   | decimal(5,1) nullable, jarak dari El Oasis                       |
+| courts_count  | unsigned smallint nullable                                       |
+| court_type    | string(20) nullable: indoor / outdoor / mixed                    |
+| open_time     | string(5) nullable, HH:MM                                        |
+| close_time    | string(5) nullable, HH:MM                                        |
+| offpeak_price | unsigned int nullable, Rp per jam per lapangan                   |
+| peak_price    | unsigned int nullable, Rp per jam per lapangan                   |
+| facilities    | json nullable, daftar kunci `Competitor::FACILITIES`             |
+| phone         | string(30) nullable                                              |
+| instagram     | string(150) nullable, @akun atau tautan https                    |
+| website       | string(255) nullable, https                                      |
+| opened_on     | date nullable                                                    |
+| checked_on    | date nullable, tidak boleh setelah hari ini                      |
+| notes         | text nullable                                                    |
+| created_by    | FK users nullable, nullOnDelete                                  |
+
 ### `members`
 
 | Kolom       | Tipe         | Catatan                        |

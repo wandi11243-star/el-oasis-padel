@@ -9,6 +9,7 @@ import {
     History,
     IdCard,
     LayoutDashboard,
+    MapPinned,
     Receipt,
     Settings,
     ShieldCheck,
@@ -34,6 +35,7 @@ import { index as eventsIndex } from '@/routes/events';
 import { index as employeesIndex } from '@/routes/employees';
 import { index as membersIndex } from '@/routes/members';
 import { index as partnershipsIndex } from '@/routes/partnerships';
+import { index as competitorsIndex } from '@/routes/competitors';
 import { index as financeIndex } from '@/routes/finance';
 import {
     index as reservationIndex,
@@ -144,6 +146,12 @@ export const navigation: NavGroup[] = [
                 href: partnershipsIndex(),
                 icon: Handshake,
                 permissions: ['partnership.view'],
+            },
+            {
+                title: 'Kompetitor',
+                href: competitorsIndex(),
+                icon: MapPinned,
+                permissions: ['competitor.view'],
             },
         ],
     },

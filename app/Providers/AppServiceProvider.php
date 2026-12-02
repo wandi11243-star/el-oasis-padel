@@ -20,6 +20,7 @@ use App\Models\ClubEvent;
 use App\Models\Coach;
 use App\Models\CoachSession;
 use App\Models\Community;
+use App\Models\Competitor;
 use App\Models\Court;
 use App\Models\CourtBlock;
 use App\Models\Customer;
@@ -116,6 +117,7 @@ class AppServiceProvider extends ServiceProvider
             'club_event' => ClubEvent::class,
             'event_finance_entry' => EventFinanceEntry::class,
             'partnership' => Partnership::class,
+            'competitor' => Competitor::class,
             'member' => Member::class,
             'membership_period' => MembershipPeriod::class,
             'employee' => Employee::class,
