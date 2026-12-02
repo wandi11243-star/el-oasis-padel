@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Users\DeleteUser;
 use App\Actions\Users\SaveUser;
 use App\Models\Role;
 use App\Models\User;
@@ -91,6 +92,16 @@ class UserController extends Controller
         $user->update(['is_active' => ! $user->is_active]);
 
         return $this->toast($user->is_active ? __('Akun :name diaktifkan.', ['name' => $user->name]) : __('Akun :name dinonaktifkan.', ['name' => $user->name]), 'info');
+    }
+
+    public function destroy(Request $request, User $user, DeleteUser $action): RedirectResponse
+    {
+        /** @var User $by */
+        $by = $request->user();
+        $name = $user->name;
+        $action->handle($user, $by);
+
+        return $this->toast(__('Akun :name dihapus.', ['name' => $name]), 'info');
     }
 
     /**

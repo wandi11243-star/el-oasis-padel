@@ -174,7 +174,7 @@ Blokir lapangan: `club-settings.court-blocks.store` (POST `/club-settings/court-
 
 ## M12 — Kelola User
 
-`users.index|store|update`, `users.toggle-active`. Pilihan tampilan `show`: Akun non-karyawan (bawaan), Akun karyawan, Semua akun (BR-128); bawaan disertai tombol ke Karyawan & Akun. Kolom: nama, email, HP, Karyawan (nama karyawan tertaut), peran, status, login terakhir. Form: nama, email, HP, peran (Select dari semua peran, termasuk peran custom), password awal (atau kirim link reset). Tidak bisa menonaktifkan diri sendiri / owner terakhir.
+`users.index|store|update|destroy`, `users.toggle-active`. Tombol Hapus akun per baris (bukan akun sendiri) dengan konfirmasi (BR-129). Pilihan tampilan `show`: Akun non-karyawan (bawaan), Akun karyawan, Semua akun (BR-128); bawaan disertai tombol ke Karyawan & Akun. Kolom: nama, email, HP, Karyawan (nama karyawan tertaut), peran, status, login terakhir. Form: nama, email, HP, peran (Select dari semua peran, termasuk peran custom), password awal (atau kirim link reset). Tidak bisa menonaktifkan diri sendiri / owner terakhir.
 
 ## M12b — Peran & Izin
 

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Pencil, Plus, Power } from '@lucide/vue';
+import { Pencil, Plus, Power, Trash2 } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import { h, ref } from 'vue';
+import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import DataTable from '@/components/app/DataTable.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import PaginationBar from '@/components/app/PaginationBar.vue';
@@ -22,7 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatDateTime } from '@/lib/format';
 import { index as employeesIndex } from '@/routes/employees';
-import { index, store, toggleActive, update } from '@/routes/users';
+import { destroy, index, store, toggleActive, update } from '@/routes/users';
 import type { Paginated } from '@/types';
 
 type Row = {
@@ -113,6 +114,23 @@ function toggle(row: Row): void {
     );
 }
 
+// BR-129: hapus akun permanen dengan konfirmasi.
+const deleting = ref<Row | null>(null);
+const deletingBusy = ref(false);
+function remove(): void {
+    if (!deleting.value) return;
+    deletingBusy.value = true;
+    router.delete(destroy(deleting.value.id).url, {
+        preserveScroll: true,
+        onError: (e) => (toggleError.value = e.user ?? e.role ?? null),
+        onSuccess: () => (toggleError.value = null),
+        onFinish: () => {
+            deletingBusy.value = false;
+            deleting.value = null;
+        },
+    });
+}
+
 const columns: ColumnDef<Row, unknown>[] = [
     {
         header: 'Nama',
@@ -201,6 +219,19 @@ const columns: ColumnDef<Row, unknown>[] = [
                                       : 'text-success',
                               }),
                       ),
+                row.original.is_self
+                    ? null
+                    : h(
+                          Button,
+                          {
+                              variant: 'outline',
+                              size: 'icon-sm',
+                              'aria-label': `Hapus akun ${row.original.name}`,
+                              title: 'Hapus akun',
+                              onClick: () => (deleting.value = row.original),
+                          },
+                          () => h(Trash2, { class: 'text-destructive' }),
+                      ),
             ]),
     },
 ];
@@ -263,6 +294,21 @@ const selectClass =
             <DataTable :columns="columns" :data="users.data" />
             <PaginationBar :paginator="users" />
         </section>
+
+        <ConfirmDialog
+            :open="deleting !== null"
+            :title="`Hapus akun ${deleting?.name}?`"
+            :description="
+                deleting?.employee
+                    ? `Akun ini tertaut ke karyawan ${deleting.employee}; tautannya dilepas dan karyawan itu tidak bisa absen sampai diberi akun lagi. Data yang pernah dibuat akun ini tetap ada, tetapi nama pembuatnya menjadi kosong. Tidak bisa dibatalkan.`
+                    : 'Akun dihapus permanen dan tidak bisa login lagi. Data yang pernah dibuat akun ini tetap ada, tetapi nama pembuatnya menjadi kosong. Bila hanya ingin menghentikan akses, pakai Nonaktifkan. Tidak bisa dibatalkan.'
+            "
+            confirm-text="Hapus akun"
+            destructive
+            :processing="deletingBusy"
+            @update:open="(v) => !v && !deletingBusy && (deleting = null)"
+            @confirm="remove"
+        />
 
         <Dialog v-model:open="open">
             <DialogContent class="sm:max-w-md">
