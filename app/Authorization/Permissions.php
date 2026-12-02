@@ -34,6 +34,7 @@ final class Permissions
         'coach' => 'Coach',
         'event' => 'Event & Turnamen',
         'partnership' => 'Promo & Partner',
+        'competitor' => 'Kompetitor',
         'member' => 'Member',
         'finance' => 'Keuangan',
         'employee' => 'Karyawan',
@@ -96,6 +97,9 @@ final class Permissions
         'partnership.view' => ['partnership', 'Lihat promo & partner'],
         'partnership.manage' => ['partnership', 'Kelola promo & partner'],
         'partnership.post-finance' => ['partnership', 'Posting promo & partner ke keuangan'],
+
+        'competitor.view' => ['competitor', 'Lihat data kompetitor padel'],
+        'competitor.manage' => ['competitor', 'Tambah, ubah, dan hapus data kompetitor'],
 
         'member.view' => ['member', 'Lihat member'],
         'member.manage' => ['member', 'Kelola member'],

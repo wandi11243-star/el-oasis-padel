@@ -12,6 +12,7 @@ use App\Http\Controllers\Coaching\CoachController;
 use App\Http\Controllers\Coaching\CoachSessionController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\CommunityPlayController;
+use App\Http\Controllers\CompetitorController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerDirectoryController;
 use App\Http\Controllers\CustomerSearchController;
@@ -179,6 +180,14 @@ Route::middleware(['auth'])->group(function () {
     Route::post('events/{event}/reconcile-finance', [ClubEventController::class, 'reconcileFinance'])->middleware('can:event.post-finance')->name('events.reconcile-finance');
 
     // M6 — Promo & Partner
+    // Kompetitor padel (BR-127).
+    Route::get('competitors', [CompetitorController::class, 'index'])->middleware('can:competitor.view')->name('competitors.index');
+    Route::middleware('can:competitor.manage')->group(function () {
+        Route::post('competitors', [CompetitorController::class, 'store'])->name('competitors.store');
+        Route::put('competitors/{competitor}', [CompetitorController::class, 'update'])->name('competitors.update');
+        Route::delete('competitors/{competitor}', [CompetitorController::class, 'destroy'])->name('competitors.destroy');
+    });
+
     Route::get('partnerships', [PartnershipController::class, 'index'])->middleware('can:partnership.view')->name('partnerships.index');
     Route::middleware('can:partnership.manage')->group(function () {
         Route::post('partnerships', [PartnershipController::class, 'store'])->name('partnerships.store');
