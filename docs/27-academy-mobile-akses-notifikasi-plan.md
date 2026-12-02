@@ -60,7 +60,7 @@ Empat hasil yang diminta:
 | Fase | Isi | Ukuran | Bergantung |
 | --- | --- | --- | --- |
 | A1 | Akses Academy di Kelola User (Team) — **selesai, menunggu merge** (PR A1) | sedang | — |
-| A2 | Academy di HP: sisi murid | sedang | — |
+| A2 | Academy di HP: sisi murid — **selesai, menunggu merge** | sedang | — |
 | A3 | Academy di HP: sisi admin dan coach | besar (boleh dipecah A3a/A3b) | A2 (pola komponen) |
 | A4 | PWA + halaman tutorial pasang aplikasi | sedang | — |
 | A5 | Notifikasi push + pengaturan notifikasi | besar | A4 |

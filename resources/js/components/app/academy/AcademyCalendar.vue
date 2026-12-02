@@ -24,6 +24,10 @@ const hours = computed(() =>
         (_, i) => props.calendar.open_hour + i,
     ),
 );
+/** Agenda untuk layar sempit: hanya hari di periode yang punya kegiatan. */
+const agendaDays = computed(() =>
+    props.calendar.days.filter((d) => d.in_period && d.entries.length > 0),
+);
 const colors: Record<string, string> = {
     blue: 'border-blue-300 bg-blue-100 text-blue-950 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-100',
     teal: 'border-teal-300 bg-teal-100 text-teal-950 dark:border-teal-700 dark:bg-teal-950 dark:text-teal-100',
@@ -125,9 +129,57 @@ function position(entry: CalendarEntry): Record<string, string> {
                 >{{ item.label }}</span
             >
         </div>
+        <div class="grid gap-4 sm:hidden" data-test="academy-agenda">
+            <p
+                v-if="!agendaDays.length"
+                class="rounded-xl border bg-card p-5 text-center text-sm text-muted-foreground"
+            >
+                Tidak ada kegiatan di periode ini.
+            </p>
+            <section
+                v-for="day in agendaDays"
+                :key="`agenda-${day.date}`"
+                class="grid gap-2"
+            >
+                <h3
+                    class="flex items-center gap-2 text-sm font-bold"
+                    :class="{ 'text-primary': day.is_today }"
+                >
+                    {{ day.label }}
+                    <span
+                        v-if="day.is_today"
+                        class="rounded-full bg-primary/10 px-2 py-0.5 text-[11px]"
+                        >Hari ini</span
+                    >
+                </h3>
+                <button
+                    v-for="entry in day.entries"
+                    :key="entry.key"
+                    type="button"
+                    class="grid min-h-14 gap-0.5 rounded-xl border p-3 text-left text-sm"
+                    :class="[
+                        color(entry),
+                        { 'border-dashed opacity-60': entry.cancelled },
+                    ]"
+                    @click="emit('select', entry)"
+                >
+                    <span class="font-bold"
+                        >{{ entry.time_label }} · {{ entry.title }}</span
+                    >
+                    <span class="text-xs">{{ entry.subtitle }}</span>
+                    <span
+                        v-if="entry.cancelled || entry.status_label"
+                        class="text-xs font-semibold"
+                        >{{
+                            entry.cancelled ? 'Dibatalkan' : entry.status_label
+                        }}</span
+                    >
+                </button>
+            </section>
+        </div>
         <div
             v-if="calendar.view === 'monthly'"
-            class="overflow-x-auto rounded-xl border bg-card"
+            class="hidden overflow-x-auto rounded-xl border bg-card sm:block"
             data-test="academy-month-calendar"
         >
             <div class="grid min-w-[700px] grid-cols-7">
@@ -199,7 +251,7 @@ function position(entry: CalendarEntry): Record<string, string> {
         </div>
         <div
             v-else
-            class="max-h-[720px] overflow-auto rounded-xl border bg-card"
+            class="hidden max-h-[720px] overflow-auto rounded-xl border bg-card sm:block"
             data-test="academy-time-calendar"
         >
             <div

@@ -22,6 +22,7 @@ import AcademyLessonDialog from '@/components/app/academy/AcademyLessonDialog.vu
 import AcademyAssessmentDialog from '@/components/app/academy/AcademyAssessmentDialog.vue';
 import AcademyOperationDialog from '@/components/app/academy/AcademyOperationDialog.vue';
 import type { Operation } from '@/components/app/academy/AcademyOperationDialog.vue';
+import StudentHomeCard from '@/components/app/academy/StudentHomeCard.vue';
 import AcademyStudentProfile from '@/components/app/academy/AcademyStudentProfile.vue';
 import type {
     Workspace,
@@ -304,11 +305,13 @@ function openProfile(event: MouseEvent, studentId: number): void {
                     :value="requestSummary.pending ?? 0"
                 />
             </div>
-            <AcademyStudentProfile
-                v-else-if="ownStudent"
-                :student="ownStudent"
-                :workspace="$props"
-            />
+            <template v-else-if="ownStudent">
+                <StudentHomeCard v-if="studentHome" :home="studentHome" />
+                <AcademyStudentProfile
+                    :student="ownStudent"
+                    :workspace="$props"
+                />
+            </template>
             <section
                 v-else
                 class="grid gap-5 rounded-2xl border bg-card p-6 sm:p-8"
@@ -369,14 +372,15 @@ function openProfile(event: MouseEvent, studentId: number): void {
                         class="flex w-full items-center justify-between gap-3 border-b px-2 py-3 text-left last:border-0 hover:bg-muted/60"
                         @click="lesson = s"
                     >
-                        <div>
+                        <div class="min-w-0 flex-1">
                             <b class="text-sm">{{ s.theme }}</b>
                             <p class="text-xs text-muted-foreground">
                                 {{ className(s.class_id) }} · Minggu
                                 {{ s.week }}
                             </p>
                         </div>
-                        <span class="text-right text-xs text-muted-foreground"
+                        <span
+                            class="shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground"
                             >{{ dateLabel(s.date) }}<br />{{
                                 s.start_time
                             }}

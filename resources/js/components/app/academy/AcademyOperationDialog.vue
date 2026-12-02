@@ -186,7 +186,8 @@ const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
                 if (!value) selected = null;
             }
         "
-        ><DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
+        ><DialogContent
+            class="max-h-[90dvh] overflow-y-auto max-sm:h-dvh max-sm:max-h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none sm:max-w-xl"
             ><DialogHeader
                 ><DialogTitle>{{
                     selected ? titles[selected.mode] : ''

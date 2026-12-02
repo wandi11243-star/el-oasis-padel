@@ -220,6 +220,7 @@ export type Workspace = {
     canManageEvents: boolean;
     staff: boolean;
     ownStudentId: number | null;
+    studentHome: StudentHomeData | null;
     can: {
         manage: boolean;
         view: boolean;
@@ -299,4 +300,36 @@ export const LABELS: Record<string, string> = {
     left: 'Kiri',
     right: 'Kanan',
     both: 'Keduanya',
+};
+
+/** Ringkasan Beranda murid dari server (StudentHome, BR-133). */
+export type StudentHomeData = {
+    next_session: {
+        id: number;
+        date: string;
+        start_time: string;
+        end_time: string;
+        theme: string;
+        class_name: string;
+        number: number;
+        coach: string | null;
+        court: string | null;
+        is_today: boolean;
+        is_ongoing: boolean;
+    } | null;
+    packages: {
+        id: number;
+        name: string;
+        left: number;
+        total: number;
+        makeup_left: number;
+        is_paid: boolean;
+    }[];
+    last_assessment: {
+        id: number;
+        stage: string;
+        date: string;
+        average: number;
+        ready: boolean;
+    } | null;
 };

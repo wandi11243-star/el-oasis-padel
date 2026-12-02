@@ -262,3 +262,5 @@ Host `hris.eloasispadel.com` (`config/hris.php`: `HRIS_HOST`, `HRIS_URL`; middle
 **Username dan password default (BR-131):** halaman login meminta username atau email. Kelola User punya kartu "Password default akun baru" (lihat/ubah), kolom Username di form (usulan dari nama), email opsional, password awal opsional, tombol Reset password, dan lencana "Password sementara". Halaman Karyawan memakai field yang sama saat membuat atau mengubah akun. Halaman `/password/change` meminta password baru untuk akun berpassword sementara.
 
 **Akses Academy di Kelola User (BR-132):** filter "Akun Academy", lencana peran Academy dan nama murid tertaut di tiap baris, blok "Akses Academy" di form Ubah (preset Murid/Coach/Admin Academy/Tanpa Academy, pilihan "Tautkan ke data murid", daftar kelas yang diajar). Dialog murid di Academy hanya menunjuk ke Kelola User.
+
+**Academy murid di HP (BR-133):** menu bawah 5 tab, kartu "Kelas berikutnya" dan paket di Beranda, agenda per hari di Jadwal, dialog layar penuh di HP.
