@@ -171,3 +171,4 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 - [ ] **HRIS H7 aktivasi produksi** (menunggu perintah pengguna).
 - [x] **Kelola User dirapikan + modul per akun (BR-130, ADR-085):** satu daftar semua akun, centang modul per orang di atas peran; akun Karyawan bisa diberi akses Team tanpa kehilangan absen HRIS.
 - [x] **Login dengan username + password default (BR-131, ADR-086):** email opsional, password default diatur Owner, wajib ganti password saat login pertama atau setelah reset.
+- [ ] **Academy di HP, akses dari Team, pasang aplikasi, notifikasi** — rencana [27](27-academy-mobile-akses-notifikasi-plan.md) fase A1–A7, menunggu jawaban pengguna (§8).
