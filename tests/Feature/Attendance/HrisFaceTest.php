@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 
@@ -74,9 +75,11 @@ it('menawarkan mode layar utama hanya di halaman HRIS', function () {
         ->assertDontSee('href="/hris.webmanifest"', false);
 });
 
-it('karyawan yang masuk lewat Team diarahkan ke HRIS, pengelola tetap ke dashboard', function () {
+it('karyawan yang masuk lewat Team tetap di Team dengan tombol ke HRIS, pengelola tetap ke dashboard', function () {
     [$user] = staffWithEmployee();
-    $this->actingAs($user)->get('http://team.eloasispadel.com/')->assertRedirect('https://hris.eloasispadel.com/hris');
+    $this->actingAs($user)->get('http://team.eloasispadel.com/')->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('auth/HrisOnly')->where('hrisUrl', 'https://hris.eloasispadel.com/hris'));
+    $this->actingAs($user)->get('http://localhost/')->assertRedirect('http://localhost/hris');
     $this->actingAs(User::factory()->withRole('manager')->create())->get('http://team.eloasispadel.com/')->assertRedirect(route('dashboard'));
 });
 
