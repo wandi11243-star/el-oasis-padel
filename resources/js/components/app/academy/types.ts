@@ -246,12 +246,6 @@ export type Workspace = {
     requests: AcademyRequest[];
     teachers: { id: number; name: string }[];
     courts: { id: number; name: string }[];
-    accounts: {
-        id: number;
-        name: string;
-        username: string;
-        email: string | null;
-    }[];
     aspects: Record<string, string>;
     tests: Record<string, string>;
 };

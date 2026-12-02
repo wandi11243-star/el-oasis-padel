@@ -97,7 +97,6 @@ final class AcademyWorkspace
             'players' => $publicPlayers, 'partners' => $partners,
             'requests' => $requests->map(fn (AcademyRequest $request): array => $request->toArray() + ['whatsapp_contact' => app(AcademyProspectContact::class)->for($by, $request, $requestPackages->get($request->package_id))]),
             'teachers' => $teachers, 'courts' => Court::query()->where('is_active', true)->get(['id', 'name']),
-            'accounts' => $by->can('user.manage') ? User::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'username', 'email']) : [],
             'aspects' => AcademyRules::ASPECTS, 'tests' => AcademyRules::TESTS,
             'events' => app(EventCatalogue::class)->visible($by)->where('audience', 'academy')->orderByDesc('start_date')->get()
                 ->map(fn (ClubEvent $event): array => app(EventCatalogue::class)->row($event, $by)),

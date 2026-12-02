@@ -222,6 +222,38 @@ final class Permissions
     }
 
     /**
+     * Preset izin grup Academy untuk Kelola User (BR-132). Hanya izin grup Academy;
+     * izin grup lain tidak disentuh saat preset dipakai.
+     *
+     * @var array<string, array{label: string, hint: string, permissions: list<string>}>
+     */
+    public const array ACADEMY_PRESETS = [
+        'student' => ['label' => 'Murid', 'hint' => 'Membuka portal murid: jadwal, progres, dan data dirinya sendiri.', 'permissions' => ['academy.access', 'academy.portal']],
+        'coach' => ['label' => 'Coach', 'hint' => 'Membuka Academy untuk absen dan menilai kelas yang ia ajar.', 'permissions' => ['academy.access', 'academy.teach']],
+        'admin' => ['label' => 'Admin Academy', 'hint' => 'Mengelola program, kelas, murid, paket, turnamen, dan pembayaran.', 'permissions' => ['academy.access', 'academy.view', 'academy.manage', 'academy.teach', 'academy.finance']],
+    ];
+
+    /**
+     * Sebutan peran Academy dari izin efektif akun; null bila tidak punya akses Academy.
+     *
+     * @param  list<string>  $permissions
+     */
+    public static function academyLabel(array $permissions): ?string
+    {
+        $has = fn (string $p): bool => in_array($p, $permissions, true);
+
+        return match (true) {
+            ! $has('academy.access') => null,
+            $has('academy.manage') => 'Admin Academy',
+            $has('academy.finance') => 'Keuangan Academy',
+            $has('academy.teach') => 'Coach',
+            $has('academy.portal') => 'Murid',
+            $has('academy.view') => 'Pengamat Academy',
+            default => 'Akses Academy',
+        };
+    }
+
+    /**
      * Grup izin untuk layar centang (Peran & Izin, Kelola User). Label dari database bila sudah diubah.
      *
      * @return list<array{key: string, label: string, permissions: list<array{name: string, label: string}>}>
