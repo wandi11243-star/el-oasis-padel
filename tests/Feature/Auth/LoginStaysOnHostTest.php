@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Authorization\Permissions;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 
 // BR-126: sesi dipakai bersama subdomain; sesudah login tetap di host tempat login.
 
@@ -33,4 +35,15 @@ it('halaman Team yang dituju sebelum login tetap dibuka sesudah login', function
 
     $this->post('https://team.eloasispadel.com/login', ['email' => $user->email, 'password' => 'password'])
         ->assertRedirect('https://team.eloasispadel.com/reservations');
+});
+
+it('akun yang hanya boleh absen tetap di Team sesudah login di Team', function (): void {
+    $user = User::factory()->create()->assignRole(Permissions::STAFF_ROLE);
+
+    $this->get('https://hris.eloasispadel.com/login?portal=hris')->assertOk();
+    $this->post('https://team.eloasispadel.com/login', ['email' => $user->email, 'password' => 'password'])
+        ->assertRedirect('https://team.eloasispadel.com');
+
+    $this->get('https://team.eloasispadel.com/')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('auth/HrisOnly'));
 });

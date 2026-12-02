@@ -10,6 +10,7 @@ use App\Services\Hris\HrisPortal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 use Inertia\Response;
 
 /**
@@ -61,7 +62,14 @@ class HomeController extends Controller
         foreach (self::LANDING as $permission => $route) {
             if ($user->can($permission) && Route::has($route)) {
                 if ($route === 'hris.home') {
-                    return redirect()->away($hris->url($request));
+                    // BR-126: login di Team tetap di Team. Akun yang hanya boleh absen
+                    // diberi halaman penjelasan dengan tombol ke HRIS, bukan dipindah host.
+                    $url = $hris->url($request);
+                    if (parse_url($url, PHP_URL_HOST) === $request->getHost()) {
+                        return redirect()->away($url);
+                    }
+
+                    return Inertia::render('auth/HrisOnly', ['hrisUrl' => $url]);
                 }
                 if ($route === 'academy.index') {
                     return redirect()->away(app(AcademyPortal::class)->url($request));
