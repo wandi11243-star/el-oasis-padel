@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Authorization;
 
+use App\Models\Permission;
+
 /**
  * Katalog permission — SATU-SATUNYA sumber daftar izin (docs/02-roles-permissions.md).
  *
@@ -217,6 +219,28 @@ final class Permissions
             ],
             default => [],
         };
+    }
+
+    /**
+     * Grup izin untuk layar centang (Peran & Izin, Kelola User). Label dari database bila sudah diubah.
+     *
+     * @return list<array{key: string, label: string, permissions: list<array{name: string, label: string}>}>
+     */
+    public static function groupsForUi(): array
+    {
+        $labels = Permission::query()->pluck('label', 'name');
+        $groups = [];
+        foreach (self::GROUPS as $key => $label) {
+            $items = [];
+            foreach (self::CATALOG as $name => [$group, $default]) {
+                if ($group === $key) {
+                    $items[] = ['name' => $name, 'label' => (string) ($labels[$name] ?? $default)];
+                }
+            }
+            $groups[] = ['key' => $key, 'label' => $label, 'permissions' => $items];
+        }
+
+        return $groups;
     }
 
     /**

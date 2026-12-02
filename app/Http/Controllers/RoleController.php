@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Authorization\Permissions;
-use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -39,17 +38,7 @@ class RoleController extends Controller
                 'permissions' => $r->name === Role::OWNER ? Permissions::all() : $r->permissions->pluck('name')->values(),
             ]);
 
-        $labels = Permission::query()->pluck('label', 'name');
-        $groups = collect(Permissions::GROUPS)->map(fn (string $label, string $key): array => [
-            'key' => $key,
-            'label' => $label,
-            'permissions' => collect(Permissions::CATALOG)
-                ->filter(fn (array $def) => $def[0] === $key)
-                ->map(fn (array $def, string $name) => ['name' => $name, 'label' => $labels[$name] ?? $def[1]])
-                ->values(),
-        ])->values();
-
-        return Inertia::render('roles/Index', ['roles' => $roles, 'groups' => $groups]);
+        return Inertia::render('roles/Index', ['roles' => $roles, 'groups' => Permissions::groupsForUi()]);
     }
 
     public function store(Request $request): RedirectResponse
