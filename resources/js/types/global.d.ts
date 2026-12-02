@@ -23,6 +23,7 @@ declare module '@inertiajs/core' {
             enums: EnumRegistry;
             club: { name: string; open_hour: number; close_hour: number };
             sidebarOpen: boolean;
+            pwa: { id: 'team' | 'academy' | 'hris'; label: string } | null;
             portals: { academy: string; team: string; isAcademy: boolean };
             [key: string]: unknown;
         };

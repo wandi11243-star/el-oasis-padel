@@ -1,6 +1,6 @@
 # 27 — Plan: Akses Academy dari Team, Academy ramah HP, pasang aplikasi, dan notifikasi
 
-Status: **rencana disetujui pengguna, belum ada kode** (2 Desember 2026; jawaban §8 sudah masuk, lihat §8). Disusun dengan Opus; dikerjakan per fase oleh Sonnet. Satu branch dan satu PR per fase. Tidak ada merge atau deploy tanpa perintah pengguna.
+Status: **rencana disetujui pengguna** (2 Desember 2026, lihat §8). A1 dan A2 sudah diajukan. A4 sudah diimplementasikan secara lokal. Satu branch dan satu PR per fase. Tidak ada merge atau deploy tanpa perintah pengguna.
 
 ## 1. Permintaan pengguna
 
@@ -62,7 +62,7 @@ Empat hasil yang diminta:
 | A1 | Akses Academy di Kelola User (Team) — **selesai, menunggu merge** (PR A1) | sedang | — |
 | A2 | Academy di HP: sisi murid — **selesai, menunggu merge** | sedang | — |
 | A3 | Academy di HP: sisi admin dan coach | besar (boleh dipecah A3a/A3b) | A2 (pola komponen) |
-| A4 | PWA + halaman tutorial pasang aplikasi | sedang | — |
+| A4 | PWA + halaman tutorial pasang aplikasi — **implementasi lokal** | sedang | — |
 | A5 | Notifikasi push + pengaturan notifikasi | besar | A4 |
 | A6 | ~~Pengingat terjadwal (butuh cron)~~ **dibatalkan pengguna** | — | — |
 | A7 | Deploy, pasang kunci VAPID, uji di iPhone dan Android | kecil | A1–A5 di-merge |
@@ -114,21 +114,21 @@ Tujuan: admin dan coach bisa bekerja dari HP, terutama **absensi kelas** dan **e
 ### A4 — PWA dan tutorial pasang aplikasi
 
 1. **Manifest per host** (`public/team.webmanifest`, `public/academy.webmanifest`, `hris.webmanifest` yang sudah ada): `name`, `short_name`, `start_url`, `scope`, `display: standalone`, warna, ikon 192/512 + **maskable**, `id` unik per host. `app.blade.php` memilih manifest dan `apple-touch-icon` sesuai host (pakai `HrisPortal`/`AcademyPortal`/config yang sudah ada).
-2. **Ikon** (keputusan pengguna: logo tetap El Oasis, warna latar disesuaikan per aplikasi). Gaya contoh dari pengguna: kotak membulat (squircle) dengan **latar gradasi satu warna yang pekat + efek halus** (kilau lembut, garis tipis, titik kecil), logo satu warna terang di tengah, tanpa teks. Hanya warna latar yang berbeda antar aplikasi:
+2. **Ikon** (keputusan pengguna: logo tetap El Oasis, warna latar disesuaikan per aplikasi). Gaya contoh dari pengguna: kotak membulat (squircle) dengan **latar gradasi satu warna yang pekat + efek halus** (kilau lembut, garis tipis, titik kecil), logo dengan warna asli di tengah pada panel terang, tanpa teks (revisi pengguna). Hanya warna latar yang berbeda antar aplikasi:
 
    | Aplikasi | Warna latar (usulan, boleh disetel di browser) | Logo |
    | --- | --- | --- |
-   | Team | biru tua → teal (turunan `--brand-dark` #0b2540 dan `--primary` #17a2b8) | logo El Oasis terang |
-   | Academy | hijau tua → hijau zamrud (turunan `--brand-deep` #0b3d2e) | logo El Oasis terang |
-   | Absensi | biru laut/indigo gelap agar mudah dibedakan dari dua lainnya | logo El Oasis terang |
+   | Team | hijau tua → zamrud, dengan jalur dan titik sirkuit | logo El Oasis warna asli |
+   | Academy | biru tua → biru cerah, dengan raket dan bola padel | logo El Oasis warna asli |
+   | Absensi | ungu tua → violet, dengan bingkai pemindai | logo El Oasis warna asli |
 
-   Siapkan per aplikasi: `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (logo di zona aman 80% tengah), `apple-touch-icon-180.png` (iOS membulatkan sendiri, jadi latar penuh tanpa sudut transparan). Buat dari logo yang sudah ada di `public/images/brand/` (`el-oasis-icon.png`) dengan skrip Node/SVG yang disimpan di `scripts/` agar bisa dibuat ulang; **jangan memakai gambar kapal/logo contoh milik proyek lain**, contoh hanya acuan gaya. Tampilkan ketiga ikon ke pengguna (screenshot di HTML preview) dan minta persetujuan warna sebelum PR dibuat.
+   Siapkan per aplikasi: `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (logo di zona aman 80% tengah), `apple-touch-icon-180.png` (iOS membulatkan sendiri, jadi latar penuh tanpa sudut transparan). Buat dari logo yang sudah ada di `public/images/brand/` (`el-oasis-icon.png`) dengan `node scripts/pwa-icons.mjs` setelah `npm ci` agar bisa dibuat ulang; **jangan memakai gambar kapal/logo contoh milik proyek lain**, contoh hanya acuan gaya. Tampilkan ketiga ikon ke pengguna (screenshot di HTML preview) dan minta persetujuan warna sebelum PR dibuat.
 3. **Service worker** `public/sw.js` (ditulis tangan, scope `/`): `install`/`activate` minimal, halaman offline sederhana `public/offline.html`, **tanpa cache data aplikasi**. Handler `push` dan `notificationclick` disiapkan kosong di sini, diisi di A5. Didaftarkan dari `resources/js/app.ts` hanya di produksi/HTTPS dan loopback.
 4. **Halaman tutorial** `/install` (route publik di ketiga host, juga tautan di menu akun dan di halaman login):
    - Deteksi perangkat: iPhone/iPad Safari, iPhone non-Safari (arahkan buka di Safari), Android Chrome/Samsung, desktop.
    - Android/desktop Chrome: tombol **Pasang aplikasi** memakai `beforeinstallprompt`; bila tidak tersedia, langkah manual (menu ⋮ → Instal aplikasi / Tambahkan ke layar utama).
    - iPhone: langkah bergambar (Bagikan → Tambahkan ke Layar Utama → Tambah), catatan iOS 16.4+ untuk notifikasi.
-   - Bila sudah berjalan sebagai aplikasi (`display-mode: standalone`), tampilkan "Aplikasi sudah terpasang" dan tombol ke Pengaturan notifikasi.
+   - Bila sudah berjalan sebagai aplikasi (`display-mode: standalone`), tampilkan "Aplikasi sudah terpasang" dan tombol ke Pengaturan notifikasi ketika halaman pengaturannya tersedia (A5).
    - Gambar langkah dibuat sebagai ilustrasi sederhana (SVG/HTML), bukan tangkapan layar merek lain.
 5. **Banner ajakan** sekali per perangkat (simpan di `localStorage` dengan try/catch) di Academy dan HRIS untuk HP yang belum memasang: "Pasang El Oasis Academy di HP Anda" → `/install`. Bisa ditutup.
 6. Test: Pest untuk route `/install` dan manifest per host; Vitest untuk fungsi deteksi perangkat.

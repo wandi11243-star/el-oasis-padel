@@ -264,3 +264,7 @@ Host `hris.eloasispadel.com` (`config/hris.php`: `HRIS_HOST`, `HRIS_URL`; middle
 **Akses Academy di Kelola User (BR-132):** filter "Akun Academy", lencana peran Academy dan nama murid tertaut di tiap baris, blok "Akses Academy" di form Ubah (preset Murid/Coach/Admin Academy/Tanpa Academy, pilihan "Tautkan ke data murid", daftar kelas yang diajar). Dialog murid di Academy hanya menunjuk ke Kelola User.
 
 **Academy murid di HP (BR-133):** menu bawah 5 tab, kartu "Kelas berikutnya" dan paket di Beranda, agenda per hari di Jadwal, dialog layar penuh di HP.
+
+## Panduan pasang aplikasi (A4, BR-134)
+
+`GET /install` (`install`, publik di Team, Academy, dan Absensi) menampilkan panduan iPhone/iPad, Android, atau komputer dan tombol pemasangan bila browser mendukungnya. Akses dari halaman masuk, menu akun/profil, dan header Absensi. Academy dan Absensi menampilkan ajakan pemasangan sekali di HP. Saat koneksi putus, navigasi penuh menampilkan halaman luring dengan tautan untuk kembali.

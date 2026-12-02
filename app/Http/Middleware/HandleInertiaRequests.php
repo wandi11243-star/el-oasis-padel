@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Enums\EnumRegistry;
 use App\Models\User;
 use App\Services\Academy\AcademyPortal;
+use App\Services\PwaPortal;
 use App\Settings\ClubSettings;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -47,10 +48,12 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
         $user?->loadMissing('roles');
         $role = $user?->primaryRole();
+        $pwa = PwaPortal::forRequest($request);
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'pwa' => $pwa ? ['id' => $pwa->value, 'label' => $pwa->label()] : null,
             'portals' => [
                 'academy' => app(AcademyPortal::class)->url($request),
                 'team' => config('academy.team_url') ?: url('/'),

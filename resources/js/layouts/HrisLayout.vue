@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { LogOut } from '@lucide/vue';
+import { Download, LogOut } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { Toaster } from '@/components/ui/sonner';
-import { logout } from '@/routes';
+import PwaInstallBanner from '@/components/app/PwaInstallBanner.vue';
+import { install, logout } from '@/routes';
 import { home } from '@/routes/hris';
 
 /** Layout HRIS: mobile-first, tanpa sidebar Team (docs/25 §4). */
@@ -32,6 +33,14 @@ const userName = computed(() => page.props.auth?.user?.name ?? '');
                     userName
                 }}</span>
                 <Link
+                    v-if="page.props.pwa"
+                    :href="install()"
+                    class="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted"
+                    aria-label="Cara pasang aplikasi"
+                >
+                    <Download class="size-4" />
+                </Link>
+                <Link
                     :href="logout()"
                     method="post"
                     as="button"
@@ -45,6 +54,7 @@ const userName = computed(() => page.props.auth?.user?.name ?? '');
         <main
             class="mx-auto max-w-xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pt-5"
         >
+            <div class="mb-3 empty:hidden"><PwaInstallBanner /></div>
             <slot />
         </main>
         <Toaster position="top-center" />
