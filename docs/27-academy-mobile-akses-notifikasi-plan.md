@@ -1,6 +1,6 @@
 # 27 — Plan: Akses Academy dari Team, Academy ramah HP, pasang aplikasi, dan notifikasi
 
-Status: **rencana, belum ada kode** (2 Desember 2026). Disusun dengan Opus; dikerjakan per fase oleh Sonnet. Satu branch dan satu PR per fase. Tidak ada merge atau deploy tanpa perintah pengguna.
+Status: **rencana disetujui pengguna, belum ada kode** (2 Desember 2026; jawaban §8 sudah masuk, lihat §8). Disusun dengan Opus; dikerjakan per fase oleh Sonnet. Satu branch dan satu PR per fase. Tidak ada merge atau deploy tanpa perintah pengguna.
 
 ## 1. Permintaan pengguna
 
@@ -40,7 +40,7 @@ Empat hasil yang diminta:
 | Hal | Usulan |
 | --- | --- |
 | Tempat mengatur akses Academy | Hanya di **Team → Kelola User**. Portal Academy tidak lagi menampilkan daftar akun; tombol "Tautkan akun" di Academy diganti tautan "Atur di Team". |
-| Satu aplikasi atau beberapa | **Satu PWA per host**: "El Oasis Team", "El Oasis Academy", "El Oasis Absensi". Tiap host punya manifest dan ikon sendiri; service worker sama. Pengguna memasang yang mereka pakai. |
+| Satu aplikasi atau beberapa | **Tiga aplikasi terpisah** (keputusan pengguna): "El Oasis Team", "El Oasis Academy", "El Oasis Absensi". Tiap host punya manifest dan ikon sendiri; service worker sama. **Logo tetap logo El Oasis**; yang dibedakan hanya warna latar ikon (lihat A4 butir 2). |
 | Library push | `minishlink/web-push` (PHP, VAPID). Satu dependency baru, disetujui di plan ini. Kunci VAPID di `.env` produksi (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`), tidak di repo. |
 | Notifikasi bawaan | Aktif untuk kejadian penting (lihat A5). Pengguna bisa mematikan per kategori dan per perangkat. |
 | Data offline | Tidak ada. Service worker hanya untuk push, ikon, dan halaman "Tidak ada koneksi". Data tetap selalu dari server (menghindari data basi/salah). |
@@ -64,7 +64,7 @@ Empat hasil yang diminta:
 | A3 | Academy di HP: sisi admin dan coach | besar (boleh dipecah A3a/A3b) | A2 (pola komponen) |
 | A4 | PWA + halaman tutorial pasang aplikasi | sedang | — |
 | A5 | Notifikasi push + pengaturan notifikasi | besar | A4 |
-| A6 | Pengingat terjadwal (butuh cron) | kecil | A5 + persetujuan cron |
+| A6 | ~~Pengingat terjadwal (butuh cron)~~ **dibatalkan pengguna** | — | — |
 | A7 | Deploy, pasang kunci VAPID, uji di iPhone dan Android | kecil | A1–A5 di-merge |
 
 A1, A2, A4 tidak saling bergantung dan boleh dikerjakan berurutan dalam urutan apa pun.
@@ -114,7 +114,15 @@ Tujuan: admin dan coach bisa bekerja dari HP, terutama **absensi kelas** dan **e
 ### A4 — PWA dan tutorial pasang aplikasi
 
 1. **Manifest per host** (`public/team.webmanifest`, `public/academy.webmanifest`, `hris.webmanifest` yang sudah ada): `name`, `short_name`, `start_url`, `scope`, `display: standalone`, warna, ikon 192/512 + **maskable**, `id` unik per host. `app.blade.php` memilih manifest dan `apple-touch-icon` sesuai host (pakai `HrisPortal`/`AcademyPortal`/config yang sudah ada).
-2. **Ikon**: siapkan `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon-180.png` per aplikasi (logo El Oasis; Academy dan Absensi boleh beda warna latar). Jangan memakai gambar pihak lain.
+2. **Ikon** (keputusan pengguna: logo tetap El Oasis, warna latar disesuaikan per aplikasi). Gaya contoh dari pengguna: kotak membulat (squircle) dengan **latar gradasi satu warna yang pekat + efek halus** (kilau lembut, garis tipis, titik kecil), logo satu warna terang di tengah, tanpa teks. Hanya warna latar yang berbeda antar aplikasi:
+
+   | Aplikasi | Warna latar (usulan, boleh disetel di browser) | Logo |
+   | --- | --- | --- |
+   | Team | biru tua → teal (turunan `--brand-dark` #0b2540 dan `--primary` #17a2b8) | logo El Oasis terang |
+   | Academy | hijau tua → hijau zamrud (turunan `--brand-deep` #0b3d2e) | logo El Oasis terang |
+   | Absensi | biru laut/indigo gelap agar mudah dibedakan dari dua lainnya | logo El Oasis terang |
+
+   Siapkan per aplikasi: `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (logo di zona aman 80% tengah), `apple-touch-icon-180.png` (iOS membulatkan sendiri, jadi latar penuh tanpa sudut transparan). Buat dari logo yang sudah ada di `public/images/brand/` (`el-oasis-icon.png`) dengan skrip Node/SVG yang disimpan di `scripts/` agar bisa dibuat ulang; **jangan memakai gambar kapal/logo contoh milik proyek lain**, contoh hanya acuan gaya. Tampilkan ketiga ikon ke pengguna (screenshot di HTML preview) dan minta persetujuan warna sebelum PR dibuat.
 3. **Service worker** `public/sw.js` (ditulis tangan, scope `/`): `install`/`activate` minimal, halaman offline sederhana `public/offline.html`, **tanpa cache data aplikasi**. Handler `push` dan `notificationclick` disiapkan kosong di sini, diisi di A5. Didaftarkan dari `resources/js/app.ts` hanya di produksi/HTTPS dan loopback.
 4. **Halaman tutorial** `/install` (route publik di ketiga host, juga tautan di menu akun dan di halaman login):
    - Deteksi perangkat: iPhone/iPad Safari, iPhone non-Safari (arahkan buka di Safari), Android Chrome/Samsung, desktop.
@@ -155,9 +163,9 @@ Tujuan: admin dan coach bisa bekerja dari HP, terutama **absensi kelas** dan **e
 4. **Service worker**: `push` menampilkan judul, isi, ikon, badge, `data.url`; `notificationclick` membuka/fokus tab ke `data.url` di host yang benar.
 5. Test: Pest dengan fake channel (subscription disimpan, preferensi dihormati, penerima sesuai izin, endpoint 410 dihapus); Vitest untuk helper status izin.
 
-### A6 — Pengingat terjadwal (butuh cron)
+### A6 — Pengingat terjadwal (butuh cron) — DIBATALKAN
 
-Hanya dikerjakan bila pengguna setuju mengaktifkan cron cPanel `* * * * * php artisan schedule:run`.
+Pengguna memutuskan tidak perlu (§8). Isi di bawah hanya arsip; **jangan dikerjakan**. Semula hanya bila pengguna setuju mengaktifkan cron cPanel `* * * * * php artisan schedule:run`.
 
 - Jadwal di `routes/console.php`: pengingat kelas H-1 jam 19.00 dan 2 jam sebelum kelas; paket sisa 1 sesi atau habis masa berlaku dalam 7 hari; member hampir habis (sudah ada notifikasinya) dikirim harian 08.00.
 - Idempoten: tabel kecil `sent_reminders` (jenis, rujukan, tanggal) supaya tidak terkirim dua kali.
@@ -180,12 +188,12 @@ Hanya dikerjakan bila pengguna setuju mengaktifkan cron cPanel `* * * * * php ar
 | Service worker menyimpan versi lama | Tidak ada cache aplikasi; `skipWaiting` + `clients.claim`; versi di nama cache halaman offline saja. |
 | Halaman Academy terlalu besar untuk diubah sekaligus | A3 boleh dipecah per section; test yang ada wajib tetap lulus. |
 
-## 8. Pertanyaan untuk pengguna
+## 8. Keputusan pengguna (2 Desember 2026)
 
-1. **Pengingat terjadwal (A6)**: boleh mengaktifkan cron di hosting? Tanpa cron hanya notifikasi saat ada tindakan.
-2. **Satu atau tiga aplikasi**: usulan tiga ikon terpisah (Team, Academy, Absensi). Atau cukup satu "El Oasis" untuk semua?
-3. **Kategori notifikasi** di A5: ada yang perlu ditambah/dihapus? Apakah coach juga perlu notifikasi pembayaran murid?
-4. **Urutan**: usulan A1 → A2 → A4 → A5 → A3 → A7 (murid dan notifikasi lebih dulu karena paling banyak pakai HP). Setuju?
+1. **Pengingat terjadwal / cron (A6)**: **tidak perlu**. Fase A6 dibatalkan; tidak ada jadwal atau cron. Hanya notifikasi yang dipicu tindakan (A5). Hapus A6 dari urutan dan jangan membuat jadwal di `routes/console.php`.
+2. **Tiga aplikasi, logo tetap El Oasis, warna latar berbeda** per aplikasi (lihat A4 butir 2).
+3. **Kategori notifikasi** di A5: **setuju seperti tabel** (tanpa tambahan).
+4. **Urutan**: **A1 → A2 → A4 → A5 → A3 → A7**, disetujui.
 
 ## 9. Prompt untuk pelaksana (Sonnet, per fase)
 
