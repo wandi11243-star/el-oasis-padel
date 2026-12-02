@@ -42,7 +42,7 @@ class EmployeeController extends Controller
                 'monthly_salary' => $employee->monthly_salary, 'start_date' => $employee->start_date->toDateString(),
                 'is_active' => $employee->is_active,
             ] + ($seeAccounts ? ['account' => $employee->user ? [
-                'id' => $employee->user->id, 'name' => $employee->user->name, 'email' => $employee->user->email,
+                'id' => $employee->user->id, 'name' => $employee->user->name, 'email' => $employee->user->email, 'username' => $employee->user->username,
                 'phone' => $employee->user->phone, 'is_active' => $employee->user->is_active,
                 'role' => $employee->user->primaryRole()?->name, 'role_label' => $employee->user->primaryRole()?->displayName(),
                 'can_attend' => $employee->user->can('attendance.self'), 'can_team' => collect($employee->user->permissionNames())->diff(['attendance.self'])->isNotEmpty(),
@@ -52,7 +52,7 @@ class EmployeeController extends Controller
             ] : null] : [])),
             // Pilihan akun untuk ditautkan: akun yang belum tertaut ke karyawan lain.
             'accountOptions' => $manageAccounts ? User::query()->whereNotIn('id', $linked)->orderBy('name')->get()
-                ->map(fn (User $u): array => ['id' => $u->id, 'label' => "{$u->name} · {$u->email}".($u->is_active ? '' : ' (nonaktif)')]) : [],
+                ->map(fn (User $u): array => ['id' => $u->id, 'label' => "{$u->name} · {$u->accountLabel()}".($u->is_active ? '' : ' (nonaktif)')]) : [],
             'roles' => $manageUsers ? Role::query()->orderByDesc('is_system')->orderBy('id')->get()
                 ->map(fn (Role $r): array => ['value' => $r->name, 'label' => $r->displayName()]) : [],
             'summary' => $metrics->summary(),

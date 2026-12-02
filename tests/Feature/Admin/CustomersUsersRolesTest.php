@@ -59,14 +59,14 @@ describe('kelola user (M12)', function () {
         $owner = User::factory()->withRole('owner')->create();
 
         $this->actingAs($owner)->post(route('users.store'), [
-            'name' => 'Adit', 'email' => 'ADIT@eloasis.test', 'phone' => '0812', 'role' => 'cashier', 'password' => 'rahasia123',
+            'name' => 'Adit', 'username' => 'adit', 'email' => 'ADIT@eloasis.test', 'phone' => '0812', 'role' => 'cashier', 'password' => 'rahasia123',
         ])->assertSessionHasNoErrors();
 
         $adit = User::query()->where('email', 'adit@eloasis.test')->sole();
         expect($adit->primaryRole()?->name)->toBe('cashier')->and($adit->is_active)->toBeTrue();
 
         auth()->logout();
-        $this->post(route('login.store'), ['email' => 'adit@eloasis.test', 'password' => 'rahasia123'])
+        $this->post(route('login.store'), ['login' => 'adit', 'password' => 'rahasia123'])
             ->assertRedirect(route('home', absolute: false));
     });
 
@@ -81,7 +81,7 @@ describe('kelola user (M12)', function () {
         $this->actingAs($owner)->post(route('users.toggle-active', $owner))->assertSessionHasErrors('user');
 
         $this->actingAs($owner)->put(route('users.update', $owner), [
-            'name' => $owner->name, 'email' => $owner->email, 'role' => 'manager',
+            'name' => $owner->name, 'username' => $owner->username, 'email' => $owner->email, 'role' => 'manager',
         ])->assertSessionHasErrors('role');
 
         $second = User::factory()->withRole('owner')->create();
@@ -91,7 +91,7 @@ describe('kelola user (M12)', function () {
         // Mengubah peran user non-owner tetap boleh.
         $third = User::factory()->withRole('manager')->create();
         $this->actingAs($second)->put(route('users.update', $third), [
-            'name' => $third->name, 'email' => $third->email, 'role' => 'investor',
+            'name' => $third->name, 'username' => $third->username, 'email' => $third->email, 'role' => 'investor',
         ])->assertSessionHasNoErrors();
         expect($third->fresh()?->primaryRole()?->name)->toBe('investor');
     });

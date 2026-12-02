@@ -63,8 +63,8 @@ class CoachController extends Controller
             'canManage' => $canManage,
             // Akun yang bisa dihubungkan sebagai login coach (belum terhubung ke coach lain).
             'users' => $canManage
-                ? User::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'email'])
-                    ->map(fn (User $u) => ['id' => $u->id, 'label' => "{$u->name} ({$u->email})"])
+                ? User::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'username', 'email'])
+                    ->map(fn (User $u) => ['id' => $u->id, 'label' => "{$u->name} ({$u->accountLabel()})"])
                 : [],
         ]);
     }

@@ -10,7 +10,7 @@ use Spatie\Activitylog\Models\Activity;
 
 function accessPayload(User $user, array $permissions, ?string $role = null): array
 {
-    return ['name' => $user->name, 'email' => $user->email, 'phone' => null, 'role' => $role ?? $user->primaryRole()?->name, 'permissions' => $permissions];
+    return ['name' => $user->name, 'username' => $user->username, 'email' => $user->email, 'phone' => null, 'role' => $role ?? $user->primaryRole()?->name, 'permissions' => $permissions];
 }
 
 it('akun Karyawan bisa diberi modul Team tanpa kehilangan absen HRIS', function (): void {
@@ -46,7 +46,7 @@ it('izin dari peran bisa dicabut khusus untuk satu akun', function (): void {
         ->and($cashier->denied_permissions)->toBe(['member.renew', 'reservation.cancel']);
 
     // Ganti peran dari halaman lain (tanpa daftar modul): mulai lagi dari bawaan peran baru.
-    $this->actingAs($owner)->put(route('users.update', $cashier), ['name' => $cashier->name, 'email' => $cashier->email, 'role' => 'manager'])->assertSessionHasNoErrors();
+    $this->actingAs($owner)->put(route('users.update', $cashier), ['name' => $cashier->name, 'username' => $cashier->username, 'email' => $cashier->email, 'role' => 'manager'])->assertSessionHasNoErrors();
     $cashier = $cashier->fresh();
     expect($cashier->denied_permissions)->toBeNull()->and($cashier->can('reservation.cancel'))->toBeTrue();
 });
@@ -83,4 +83,11 @@ it('Kelola User menampilkan semua akun beserta modulnya dan filter status', func
 
     $this->actingAs($owner)->get(route('users.index', ['status' => 'inactive']))
         ->assertInertia(fn (Assert $page) => $page->has('users.data', 1)->where('users.data.0.name', 'C Nonaktif'));
+});
+
+it('akun Karyawan yang diberi modul Karyawan mendarat di Team, bukan HRIS', function (): void {
+    $staff = User::factory()->withRole('staff')->create();
+    $staff->givePermissionTo(['employee.view', 'attendance.manage']);
+
+    $this->actingAs($staff)->get('https://team.eloasispadel.com/')->assertRedirect(route('employees.index'));
 });

@@ -9,6 +9,7 @@ use App\Actions\Users\SaveUser;
 use App\Authorization\Permissions;
 use App\Models\Role;
 use App\Models\User;
+use App\Settings\AccountSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -39,7 +40,7 @@ class UserController extends Controller
             ->when($type === 'others', fn ($q) => $q->whereDoesntHave('employee'))
             ->when($type === 'employees', fn ($q) => $q->whereHas('employee'))
             ->when($filters['q'] ?? null, fn ($q, $t) => $q->where(fn ($w) => $w
-                ->where('name', 'like', "%{$t}%")->orWhere('email', 'like', "%{$t}%")));
+                ->where('name', 'like', "%{$t}%")->orWhere('username', 'like', "%{$t}%")->orWhere('email', 'like', "%{$t}%")));
 
         $users = (clone $base)
             ->with(['roles.permissions', 'permissions', 'employee'])
@@ -49,8 +50,10 @@ class UserController extends Controller
             ->through(fn (User $u): array => [
                 'id' => $u->id,
                 'name' => $u->name,
+                'username' => $u->username,
                 'email' => $u->email,
                 'phone' => $u->phone,
+                'must_change_password' => $u->must_change_password,
                 'is_active' => $u->is_active,
                 'role' => $u->primaryRole()?->name,
                 'role_label' => $u->primaryRole()?->displayName(),
@@ -78,6 +81,9 @@ class UserController extends Controller
                     'permissions' => $r->name === Role::OWNER ? Permissions::all() : $r->permissions->pluck('name')->values()->all(),
                 ]),
             'groups' => Permissions::groupsForUi(),
+            // Ditampilkan hanya untuk pemegang user.manage agar bisa diberikan ke karyawan baru.
+            'defaultPassword' => app(AccountSettings::class)->default_password,
+            'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]);
     }
 
@@ -127,6 +133,35 @@ class UserController extends Controller
         return $this->toast($user->is_active ? __('Akun :name diaktifkan.', ['name' => $user->name]) : __('Akun :name dinonaktifkan.', ['name' => $user->name]), 'info');
     }
 
+    /**
+     * BR-131: kembalikan password ke password default; wajib diganti saat login berikutnya.
+     */
+    public function resetPassword(Request $request, User $user): RedirectResponse
+    {
+        if ($user->is($request->user())) {
+            throw ValidationException::withMessages(['user' => __('Ganti password akun sendiri lewat Pengaturan.')]);
+        }
+        $default = app(AccountSettings::class)->default_password
+            ?? throw ValidationException::withMessages(['user' => __('Atur password default dahulu.')]);
+
+        $user->forceFill(['password' => $default, 'must_change_password' => true])->save();
+        activity('user')->performedOn($user)->causedBy($request->user())->event('password')
+            ->log("Mereset password @{$user->username} ke password default");
+
+        return $this->toast(__('Password :name direset ke password default. Ia wajib menggantinya saat login.', ['name' => $user->name]));
+    }
+
+    public function updateDefaultPassword(Request $request, AccountSettings $settings): RedirectResponse
+    {
+        $request->validate(['default_password' => ['required', 'string', 'min:8', Password::defaults()]], [], ['default_password' => 'password default']);
+
+        $settings->default_password = $request->string('default_password')->toString();
+        $settings->save();
+        activity('user')->causedBy($request->user())->event('default-password')->log('Mengubah password default akun baru');
+
+        return $this->toast(__('Password default disimpan.'));
+    }
+
     public function destroy(Request $request, User $user, DeleteUser $action): RedirectResponse
     {
         /** @var User $by */
@@ -138,23 +173,26 @@ class UserController extends Controller
     }
 
     /**
-     * @return array{name: string, email: string, phone: string|null, role: string, password: string|null, permissions: list<string>|null}
+     * @return array{name: string, username: string, email: string|null, phone: string|null, role: string, password: string|null, permissions: list<string>|null}
      */
     private function validated(Request $request, ?User $user = null): array
     {
+        $request->merge(['username' => mb_strtolower(trim((string) $request->input('username')))]);
         $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user?->id)],
+            'username' => ['required', 'string', 'regex:'.User::USERNAME_PATTERN, Rule::unique('users', 'username')->ignore($user?->id)],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user?->id)],
             'phone' => ['nullable', 'string', 'max:20'],
             'role' => ['required', Rule::exists('roles', 'name')],
-            'password' => [$user ? 'nullable' : 'required', 'string', Password::defaults()],
+            'password' => ['nullable', 'string', Password::defaults()],
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['string', Rule::in(Permissions::all())],
         ], [], ['name' => 'nama', 'role' => 'peran', 'phone' => 'no. HP', 'permissions' => 'modul']);
 
         return [
             'name' => $request->string('name')->trim()->toString(),
-            'email' => $request->string('email')->lower()->toString(),
+            'username' => $request->string('username')->trim()->lower()->toString(),
+            'email' => $request->filled('email') ? $request->string('email')->lower()->toString() : null,
             'phone' => $request->filled('phone') ? $request->string('phone')->toString() : null,
             'role' => $request->string('role')->toString(),
             'password' => $request->filled('password') ? $request->string('password')->toString() : null,

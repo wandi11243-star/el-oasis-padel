@@ -2,6 +2,7 @@
 import { Head, router, useForm } from '@inertiajs/vue3';
 import {
     ChevronDown,
+    KeyRound,
     Pencil,
     Plus,
     Power,
@@ -10,7 +11,7 @@ import {
     Trash2,
 } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
-import { computed, h, ref } from 'vue';
+import { computed, h, ref, watch } from 'vue';
 import AvatarInitials from '@/components/app/AvatarInitials.vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import DataTable from '@/components/app/DataTable.vue';
@@ -31,15 +32,25 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { formatDateTime } from '@/lib/format';
-import { destroy, index, store, toggleActive, update } from '@/routes/users';
+import {
+    defaultPassword as defaultPasswordRoute,
+    destroy,
+    index,
+    resetPassword,
+    store,
+    toggleActive,
+    update,
+} from '@/routes/users';
 import type { Paginated } from '@/types';
 
 /** Kelola User (BR-130): satu daftar akun; peran = titik awal, modul dicentang per orang. */
 type Row = {
     id: number;
     name: string;
-    email: string;
+    username: string;
+    email: string | null;
     phone: string | null;
+    must_change_password: boolean;
     is_active: boolean;
     role: string | null;
     role_label: string | null;
@@ -70,6 +81,8 @@ const props = defineProps<{
     counts: { active: number; inactive: number; all: number };
     roles: RoleOption[];
     groups: Group[];
+    defaultPassword: string | null;
+    passwordRules: string;
 }>();
 
 defineOptions({
@@ -161,12 +174,44 @@ function remove(): void {
     });
 }
 
+// BR-131: reset ke password default (wajib diganti saat login).
+const resetting = ref<Row | null>(null);
+const resettingBusy = ref(false);
+function doReset(): void {
+    if (!resetting.value) return;
+    resettingBusy.value = true;
+    router.post(
+        resetPassword(resetting.value.id).url,
+        {},
+        {
+            preserveScroll: true,
+            onError: (e) => (actionError.value = e.user ?? null),
+            onSuccess: () => (actionError.value = null),
+            onFinish: () => {
+                resettingBusy.value = false;
+                resetting.value = null;
+            },
+        },
+    );
+}
+
+const defaultForm = useForm({ default_password: props.defaultPassword ?? '' });
+const editingDefault = ref(!props.defaultPassword);
+const showDefault = ref(false);
+function saveDefault(): void {
+    defaultForm.put(defaultPasswordRoute().url, {
+        preserveScroll: true,
+        onSuccess: () => (editingDefault.value = false),
+    });
+}
+
 // ---------- Editor ----------
 const open = ref(false);
 const editing = ref<Row | null>(null);
 const DEFAULT_ROLE = 'cashier';
 const form = useForm({
     name: '',
+    username: '',
     email: '',
     phone: '',
     role: DEFAULT_ROLE,
@@ -185,6 +230,8 @@ function openForm(row: Row | null = null): void {
     editing.value = row;
     form.clearErrors();
     form.name = row?.name ?? '';
+    form.username = row?.username ?? '';
+    usernameTouched.value = !!row;
     form.email = row?.email ?? '';
     form.phone = row?.phone ?? '';
     form.role = row?.role ?? DEFAULT_ROLE;
@@ -195,6 +242,24 @@ function openForm(row: Row | null = null): void {
     expanded.value = new Set();
     open.value = true;
 }
+
+// Usulan username dari nama untuk akun baru, sampai admin mengetiknya sendiri.
+const usernameTouched = ref(false);
+const suggestUsername = (name: string): string =>
+    name
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .split(/\s+/)[0]
+        ?.replace(/[^a-z0-9._-]/g, '')
+        .slice(0, 50) ?? '';
+watch(
+    () => form.name,
+    (name) => {
+        if (!usernameTouched.value) form.username = suggestUsername(name);
+    },
+);
 
 /** Ganti peran = mulai lagi dari modul bawaan peran itu. */
 function changeRole(): void {
@@ -284,7 +349,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                     h(
                         'div',
                         { class: 'truncate text-xs text-muted-foreground' },
-                        row.original.email,
+                        accountLine(row.original),
                     ),
                     row.original.employee
                         ? h(
@@ -331,6 +396,12 @@ const columns: ColumnDef<Row, unknown>[] = [
                     label: row.original.is_active ? 'Aktif' : 'Nonaktif',
                     color: row.original.is_active ? 'success' : 'danger',
                 }),
+                row.original.must_change_password
+                    ? h(StatusBadge, {
+                          label: 'Password sementara',
+                          color: 'warning',
+                      })
+                    : null,
                 h(
                     'span',
                     { class: 'text-[11px] text-muted-foreground' },
@@ -342,6 +413,9 @@ const columns: ColumnDef<Row, unknown>[] = [
     },
     { id: 'actions', header: '', cell: ({ row }) => actions(row.original) },
 ];
+
+const accountLine = (u: Row): string =>
+    `@${u.username}${u.email ? ` · ${u.email}` : ''}`;
 
 function actions(row: Row) {
     return h('div', { class: 'flex justify-end gap-1' }, [
@@ -381,6 +455,19 @@ function actions(row: Row) {
                   {
                       variant: 'outline',
                       size: 'icon-sm',
+                      'aria-label': `Reset password ${row.name}`,
+                      title: 'Reset ke password default',
+                      onClick: () => (resetting.value = row),
+                  },
+                  () => h(KeyRound),
+              ),
+        row.is_self
+            ? null
+            : h(
+                  Button,
+                  {
+                      variant: 'outline',
+                      size: 'icon-sm',
                       'aria-label': `Hapus akun ${row.name}`,
                       title: 'Hapus akun',
                       onClick: () => (deleting.value = row),
@@ -408,6 +495,71 @@ const selectClass =
         </PageHeader>
 
         <section
+            class="flex flex-wrap items-center gap-3 rounded-xl bg-card p-4 shadow-sm md:p-5"
+            aria-labelledby="default-password-title"
+        >
+            <KeyRound class="size-5 text-muted-foreground" />
+            <div class="min-w-48 flex-1">
+                <h2 id="default-password-title" class="text-sm font-bold">
+                    Password default akun baru
+                </h2>
+                <p class="text-xs text-muted-foreground">
+                    Dipakai saat membuat akun tanpa password dan saat reset
+                    password. Pemilik akun wajib menggantinya saat login
+                    pertama.
+                </p>
+            </div>
+            <template v-if="!editingDefault">
+                <code class="rounded-md bg-muted px-2 py-1 text-sm">{{
+                    showDefault ? defaultPassword : '••••••••'
+                }}</code>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    @click="showDefault = !showDefault"
+                    >{{ showDefault ? 'Sembunyikan' : 'Lihat' }}</Button
+                >
+                <Button
+                    variant="outline"
+                    size="sm"
+                    @click="editingDefault = true"
+                    >Ubah</Button
+                >
+            </template>
+            <form
+                v-else
+                class="flex w-full flex-wrap items-start gap-2 sm:w-auto"
+                @submit.prevent="saveDefault"
+            >
+                <div class="grid flex-1 gap-1 sm:w-64">
+                    <PasswordInput
+                        v-model="defaultForm.default_password"
+                        aria-label="Password default"
+                        autocomplete="off"
+                        placeholder="Minimal 8 karakter"
+                        :passwordrules="passwordRules"
+                    />
+                    <InputError
+                        :message="defaultForm.errors.default_password"
+                    />
+                </div>
+                <Button
+                    type="submit"
+                    class="bg-brand-gradient"
+                    :disabled="defaultForm.processing"
+                    >Simpan</Button
+                >
+                <Button
+                    v-if="defaultPassword"
+                    type="button"
+                    variant="outline"
+                    @click="editingDefault = false"
+                    >Batal</Button
+                >
+            </form>
+        </section>
+
+        <section
             class="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-xl bg-card p-4 shadow-sm md:p-5"
         >
             <div class="flex flex-wrap items-center gap-2">
@@ -418,7 +570,7 @@ const selectClass =
                     <Input
                         v-model="q"
                         type="search"
-                        placeholder="Cari nama atau email"
+                        placeholder="Cari nama, username, email"
                         class="h-9 pl-8"
                         aria-label="Cari akun"
                         @search="search"
@@ -493,7 +645,7 @@ const selectClass =
                             </div>
                             <span
                                 class="truncate text-xs text-muted-foreground"
-                                >{{ u.email }}</span
+                                >{{ accountLine(u) }}</span
                             >
                             <div class="flex flex-wrap gap-1">
                                 <StatusBadge
@@ -508,6 +660,11 @@ const selectClass =
                                 <StatusBadge
                                     :label="u.is_active ? 'Aktif' : 'Nonaktif'"
                                     :color="u.is_active ? 'success' : 'danger'"
+                                />
+                                <StatusBadge
+                                    v-if="u.must_change_password"
+                                    label="Password sementara"
+                                    color="warning"
                                 />
                             </div>
                             <span class="text-xs text-muted-foreground">
@@ -543,6 +700,20 @@ const selectClass =
             @confirm="remove"
         />
 
+        <ConfirmDialog
+            :open="resetting !== null"
+            :title="`Reset password ${resetting?.name}?`"
+            :description="
+                defaultPassword
+                    ? 'Password akun ini diganti dengan password default. Saat login berikutnya ia wajib membuat password baru.'
+                    : 'Password default belum diatur. Atur dulu di kartu Password default di atas.'
+            "
+            confirm-text="Reset password"
+            :processing="resettingBusy"
+            @update:open="(v) => !v && !resettingBusy && (resetting = null)"
+            @confirm="doReset"
+        />
+
         <Sheet v-model:open="open">
             <SheetContent class="w-full overflow-y-auto sm:max-w-2xl">
                 <SheetHeader>
@@ -569,7 +740,25 @@ const selectClass =
                             <InputError :message="form.errors.name" />
                         </div>
                         <div class="grid gap-1.5">
-                            <Label for="u_email">Email</Label>
+                            <Label for="u_username"
+                                >Username (untuk login)</Label
+                            >
+                            <Input
+                                id="u_username"
+                                v-model="form.username"
+                                autocapitalize="none"
+                                spellcheck="false"
+                                placeholder="contoh: rizki"
+                                @input="usernameTouched = true"
+                            />
+                            <p class="text-xs text-muted-foreground">
+                                Huruf kecil, angka, titik, minus, atau garis
+                                bawah; 3–50 karakter.
+                            </p>
+                            <InputError :message="form.errors.username" />
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label for="u_email">Email (opsional)</Label>
                             <Input
                                 id="u_email"
                                 v-model="form.email"
@@ -589,13 +778,25 @@ const selectClass =
                             <Label for="u_password">{{
                                 editing
                                     ? 'Password baru (opsional)'
-                                    : 'Password awal'
+                                    : 'Password awal (opsional)'
                             }}</Label>
                             <PasswordInput
                                 id="u_password"
                                 v-model="form.password"
                                 autocomplete="new-password"
+                                :placeholder="
+                                    editing
+                                        ? 'Kosongkan bila tidak diganti'
+                                        : 'Kosongkan = password default'
+                                "
                             />
+                            <p
+                                v-if="!editing?.is_self"
+                                class="text-xs text-muted-foreground"
+                            >
+                                Password dari admin bersifat sementara; pemilik
+                                akun wajib menggantinya saat login.
+                            </p>
                             <InputError :message="form.errors.password" />
                         </div>
                     </fieldset>

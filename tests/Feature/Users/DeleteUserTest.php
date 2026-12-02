@@ -13,7 +13,7 @@ use Spatie\Activitylog\Models\Activity;
 
 it('Owner bisa menghapus akun; data buatannya tetap ada dan tautan karyawan dilepas', function (): void {
     $owner = User::factory()->withRole('owner')->create();
-    $cashier = User::factory()->withRole('cashier')->create(['email' => 'hapus@eloasis.test']);
+    $cashier = User::factory()->withRole('cashier')->create(['username' => 'hapus', 'email' => 'hapus@eloasis.test']);
     $employee = Employee::factory()->create();
     $employee->forceFill(['user_id' => $cashier->id])->save();
     $record = Competitor::query()->create(['name' => 'Data lama', 'status' => 'operating', 'created_by' => $cashier->id]);
@@ -24,7 +24,7 @@ it('Owner bisa menghapus akun; data buatannya tetap ada dan tautan karyawan dile
         ->and($employee->fresh()->user_id)->toBeNull()
         ->and($record->fresh()?->created_by)->toBeNull()
         ->and(DB::table('model_has_roles')->where('model_id', $cashier->id)->exists())->toBeFalse()
-        ->and(Activity::query()->where('log_name', 'user')->where('event', 'deleted')->value('description'))->toBe('Menghapus akun hapus@eloasis.test');
+        ->and(Activity::query()->where('log_name', 'user')->where('event', 'deleted')->value('description'))->toBe('Menghapus akun @hapus');
 });
 
 it('tidak bisa menghapus akun sendiri atau Owner aktif terakhir', function (): void {

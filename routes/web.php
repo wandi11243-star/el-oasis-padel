@@ -275,8 +275,10 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('can:user.manage')->prefix('users')->name('users.')->group(function () {
         Route::get('/', [UserController::class, 'index'])->name('index');
         Route::post('/', [UserController::class, 'store'])->name('store');
+        Route::put('default-password', [UserController::class, 'updateDefaultPassword'])->name('default-password');
         Route::put('{user}', [UserController::class, 'update'])->name('update');
         Route::post('{user}/toggle-active', [UserController::class, 'toggleActive'])->name('toggle-active');
+        Route::post('{user}/reset-password', [UserController::class, 'resetPassword'])->name('reset-password');
         Route::delete('{user}', [UserController::class, 'destroy'])->name('destroy');
     });
     Route::middleware('can:role.manage')->prefix('roles')->name('roles.')->group(function () {

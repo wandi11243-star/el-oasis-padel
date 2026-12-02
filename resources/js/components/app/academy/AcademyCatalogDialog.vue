@@ -297,7 +297,7 @@ const selectClass =
                                 :key="u.id"
                                 :value="u.id"
                             >
-                                {{ u.name }} · {{ u.email }}
+                                {{ u.name }} · @{{ u.username }}
                             </option>
                         </select>
                         <p class="text-xs text-muted-foreground">

@@ -34,7 +34,7 @@ $data = [
     ]);
     $user->forceFill(["email_verified_at" => now()])->save();
     app(\App\Actions\Users\SaveUser::class)->handle($user, [
-        "name" => $data["name"], "email" => $data["email"],
+        "name" => $data["name"], "username" => $user->username, "email" => $data["email"],
         "phone" => null, "role" => "owner", "password" => null,
     ], $user);
 });

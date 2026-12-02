@@ -21,17 +21,18 @@ final class CreateEmployeeAccount
     public function __construct(private readonly SaveUser $users, private readonly LinkEmployeeAccount $link) {}
 
     /**
-     * @param  array{email: string, phone: string|null, password: string, role?: string}  $data
+     * @param  array{username: string, email: string|null, phone: string|null, password: string|null, role?: string}  $data
      */
     public function handle(Employee $employee, array $data, User $by): User
     {
         return DB::transaction(function () use ($employee, $data, $by): User {
             if (Employee::query()->lockForUpdate()->findOrFail($employee->id)->user_id !== null) {
-                throw ValidationException::withMessages(['email' => __('Karyawan ini sudah punya akun. Lepas dulu bila ingin mengganti.')]);
+                throw ValidationException::withMessages(['username' => __('Karyawan ini sudah punya akun. Lepas dulu bila ingin mengganti.')]);
             }
 
             $user = $this->users->handle(null, [
                 'name' => $employee->name,
+                'username' => $data['username'],
                 'email' => $data['email'],
                 'phone' => $data['phone'],
                 'role' => $data['role'] ?? Permissions::STAFF_ROLE,

@@ -14,7 +14,7 @@ import { request } from '@/routes/password';
 defineOptions({
     layout: {
         title: 'Masuk ke akun Anda',
-        description: 'Masukkan email dan password untuk masuk',
+        description: 'Masukkan username (atau email) dan password untuk masuk',
     },
 });
 
@@ -42,18 +42,20 @@ defineProps<{
     >
         <div class="grid gap-6">
             <div class="grid gap-2">
-                <Label for="email">Alamat email</Label>
+                <Label for="login">Username atau email</Label>
                 <Input
-                    id="email"
-                    type="email"
-                    name="email"
+                    id="login"
+                    type="text"
+                    name="login"
                     required
                     v-focus
                     :tabindex="1"
-                    autocomplete="email"
-                    placeholder="email@example.com"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="contoh: rizki"
                 />
-                <InputError :message="errors.email" />
+                <InputError :message="errors.login" />
             </div>
 
             <div class="grid gap-2">

@@ -1,5 +1,6 @@
 <?php
 
+use App\Settings\AccountSettings;
 use App\Settings\AttendanceSettings;
 use App\Settings\ClubSettings;
 use Spatie\LaravelData\Data;
@@ -18,6 +19,7 @@ return [
     'settings' => [
         ClubSettings::class,
         AttendanceSettings::class,
+        AccountSettings::class,
     ],
 
     /*

@@ -33,6 +33,20 @@ class HomeController extends Controller
         'inventory.view' => 'inventory.index',
         'academy.access' => 'academy.index',
         'activity-log.view' => 'activity-log.index',
+        // BR-130: modul yang bisa dicentang per akun; akun dengan salah satunya membuka Team.
+        'customer.view' => 'customers.index',
+        'member.view' => 'members.index',
+        'community.view' => 'communities.index',
+        'event.view' => 'events.index',
+        'partnership.view' => 'partnerships.index',
+        'competitor.view' => 'competitors.index',
+        'coach.view' => 'coaches.index',
+        'employee.view' => 'employees.index',
+        'attendance.view' => 'attendance.index',
+        'attendance.manage' => 'attendance.index',
+        'report.view' => 'reports.index',
+        'user.manage' => 'users.index',
+        'role.manage' => 'roles.index',
         'attendance.self' => 'hris.home',
     ];
 

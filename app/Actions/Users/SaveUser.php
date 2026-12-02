@@ -6,6 +6,7 @@ namespace App\Actions\Users;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Settings\AccountSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +23,10 @@ final class SaveUser
      * izin tambahan (direct permission) dan izin dicabut (`denied_permissions`).
      * Tanpa `permissions`, akses khusus dipertahankan kecuali perannya berganti.
      *
-     * @param  array{name: string, email: string, phone: string|null, role: string, password: string|null, permissions?: list<string>|null}  $data
+     * Password kosong pada akun baru = password default (AccountSettings). Password yang
+     * ditetapkan admin untuk akun orang lain wajib diganti saat login berikutnya (BR-131).
+     *
+     * @param  array{name: string, username: string, email: string|null, phone: string|null, role: string, password: string|null, permissions?: list<string>|null}  $data
      */
     public function handle(?User $user, array $data, User $by): User
     {
@@ -38,12 +42,19 @@ final class SaveUser
 
             $user->fill([
                 'name' => $data['name'],
+                'username' => $data['username'],
                 'email' => $data['email'],
                 'phone' => $data['phone'],
             ]);
 
-            if ($data['password']) {
-                $user->password = Hash::make($data['password']);
+            $password = $data['password'] ?? null;
+            if ($isNew && ! $password) {
+                $password = app(AccountSettings::class)->default_password
+                    ?? throw ValidationException::withMessages(['password' => __('Isi password awal, atau atur password default di Kelola User dahulu.')]);
+            }
+            if ($password) {
+                $user->password = Hash::make($password);
+                $user->must_change_password = ! $user->is($by);
             }
 
             if ($isNew) {
