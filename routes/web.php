@@ -17,6 +17,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerDirectoryController;
 use App\Http\Controllers\CustomerSearchController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Employees\EmployeeAccountController;
 use App\Http\Controllers\Employees\EmployeeController;
 use App\Http\Controllers\Employees\PayrollController;
 use App\Http\Controllers\Events\ClubEventController;
@@ -215,6 +216,10 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // M9 — Karyawan & Payroll
+    // Akun login karyawan (BR-128): attendance.manage atau user.manage, dicek controller.
+    Route::put('employees/{employee}/account', [EmployeeAccountController::class, 'link'])->name('employees.account.link');
+    Route::post('employees/{employee}/account', [EmployeeAccountController::class, 'create'])->name('employees.account.create');
+    Route::delete('employees/{employee}/account', [EmployeeAccountController::class, 'unlink'])->name('employees.account.unlink');
     Route::get('employees', [EmployeeController::class, 'index'])->middleware('can:employee.view')->name('employees.index');
     Route::middleware('can:employee.manage')->group(function () {
         Route::post('employees', [EmployeeController::class, 'store'])->name('employees.store');
@@ -228,9 +233,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('attendance/employees/{employee}/face-photo', [AttendanceAdminController::class, 'facePhoto'])->name('attendance.faces.photo');
     Route::get('attendance/punches/{punch}/photo', [AttendanceReviewController::class, 'photo'])->name('attendance.punches.photo');
     Route::middleware('can:attendance.manage')->prefix('attendance')->name('attendance.')->group(function () {
-        Route::put('employees/{employee}/account', [AttendanceAdminController::class, 'link'])->name('accounts.link');
-        Route::post('employees/{employee}/account', [AttendanceAdminController::class, 'createAccount'])->name('accounts.create');
-        Route::delete('employees/{employee}/account', [AttendanceAdminController::class, 'unlink'])->name('accounts.unlink');
         Route::put('settings', [AttendanceAdminController::class, 'updateSettings'])->name('settings.update');
         Route::delete('employees/{employee}/face', [AttendanceAdminController::class, 'resetFace'])->name('faces.reset');
         Route::post('punches/{punch}/decision', [AttendanceReviewController::class, 'decide'])->name('punches.decide');

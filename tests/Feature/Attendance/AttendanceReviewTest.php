@@ -64,7 +64,7 @@ it('antrean persetujuan memuat data pemeriksaan tanpa sidik, paling lama di atas
 });
 
 it('data tab dimuat hanya saat dibuka (partial reload)', function () {
-    $response = $this->actingAs($this->manager)->get(route('attendance.index', ['tab' => 'accounts']));
+    $response = $this->actingAs($this->manager)->get(route('attendance.index', ['tab' => 'shifts']));
     $response->assertInertia(fn (Assert $page) => $page->missing('today')->missing('approvals')->missing('recap')->has('pendingCount'));
     $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $response->inertiaPage()['version'],
         'X-Inertia-Partial-Component' => 'attendance/Index', 'X-Inertia-Partial-Data' => 'recap'])

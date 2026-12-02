@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Pencil, Plus, Power } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import { h, ref } from 'vue';
@@ -21,6 +21,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatDateTime } from '@/lib/format';
+import { index as employeesIndex } from '@/routes/employees';
 import { index, store, toggleActive, update } from '@/routes/users';
 import type { Paginated } from '@/types';
 
@@ -34,11 +35,12 @@ type Row = {
     role_label: string | null;
     last_login_at: string | null;
     is_self: boolean;
+    employee: string | null;
 };
 
 const props = defineProps<{
     users: Paginated<Row>;
-    filters: { q?: string };
+    filters: { q?: string; show: 'others' | 'employees' | 'all' };
     roles: { value: string; label: string }[];
 }>();
 
@@ -47,11 +49,21 @@ defineOptions({
 });
 
 const q = ref(props.filters.q ?? '');
+const show = ref(props.filters.show);
 const search = () =>
-    router.get(index().url, q.value ? { q: q.value } : {}, {
-        preserveState: true,
-        replace: true,
-    });
+    router.get(
+        index().url,
+        {
+            ...(q.value ? { q: q.value } : {}),
+            ...(show.value !== 'others' ? { show: show.value } : {}),
+        },
+        { preserveState: true, replace: true },
+    );
+const SHOW_OPTIONS = [
+    { value: 'others', label: 'Akun non-karyawan' },
+    { value: 'employees', label: 'Akun karyawan' },
+    { value: 'all', label: 'Semua akun' },
+] as const;
 
 const open = ref(false);
 const editing = ref<Row | null>(null);
@@ -123,6 +135,16 @@ const columns: ColumnDef<Row, unknown>[] = [
     },
     { header: 'No. HP', cell: ({ row }) => row.original.phone ?? '-' },
     {
+        header: 'Karyawan',
+        cell: ({ row }) =>
+            row.original.employee
+                ? h(StatusBadge, {
+                      label: row.original.employee,
+                      color: 'info',
+                  })
+                : h('span', { class: 'text-muted-foreground' }, '-'),
+    },
+    {
         header: 'Peran',
         cell: ({ row }) =>
             h(StatusBadge, {
@@ -193,7 +215,7 @@ const selectClass =
     <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
         <PageHeader
             title="Kelola User"
-            description="Akun login per orang. User nonaktif tidak bisa masuk."
+            description="Akun login untuk Owner, Investor, Coach, murid Academy, dan akun lain yang bukan karyawan. User nonaktif tidak bisa masuk."
         >
             <Button class="bg-brand-gradient" @click="openForm()">
                 <Plus /> Tambah user
@@ -201,7 +223,21 @@ const selectClass =
         </PageHeader>
 
         <section class="rounded-xl bg-card p-4 shadow-sm md:p-5">
-            <form class="mb-4 flex gap-2" @submit.prevent="search">
+            <form class="mb-4 flex flex-wrap gap-2" @submit.prevent="search">
+                <select
+                    v-model="show"
+                    class="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                    aria-label="Tampilkan akun"
+                    @change="search"
+                >
+                    <option
+                        v-for="o in SHOW_OPTIONS"
+                        :key="o.value"
+                        :value="o.value"
+                    >
+                        {{ o.label }}
+                    </option>
+                </select>
                 <Input
                     v-model="q"
                     placeholder="Cari nama / email…"
@@ -209,6 +245,18 @@ const selectClass =
                 />
                 <Button type="submit" variant="outline">Cari</Button>
             </form>
+            <div
+                v-if="show === 'others'"
+                class="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+            >
+                <span
+                    >Akun karyawan (kasir, staf, dan lainnya) dikelola bersama
+                    data karyawannya.</span
+                >
+                <Button as-child variant="outline" size="sm">
+                    <Link :href="employeesIndex()">Buka Karyawan & Akun</Link>
+                </Button>
+            </div>
             <p v-if="toggleError" class="mb-3 text-sm text-destructive">
                 {{ toggleError }}
             </p>

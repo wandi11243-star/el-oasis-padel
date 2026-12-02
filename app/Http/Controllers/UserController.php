@@ -22,10 +22,14 @@ class UserController extends Controller
 {
     public function index(Request $request): Response
     {
-        $filters = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+        $filters = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'show' => ['nullable', 'in:others,employees,all']]);
+        $show = $filters['show'] ?? 'others';
 
         $users = User::query()
-            ->with('roles')
+            ->with(['roles', 'employee'])
+            // BR-128: akun karyawan dikelola di halaman Karyawan; bawaan di sini akun lainnya.
+            ->when($show === 'others', fn ($q) => $q->whereDoesntHave('employee'))
+            ->when($show === 'employees', fn ($q) => $q->whereHas('employee'))
             ->when($filters['q'] ?? null, fn ($q, $t) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$t}%")->orWhere('email', 'like', "%{$t}%")))
             ->orderByDesc('is_active')->orderBy('name')
@@ -40,11 +44,12 @@ class UserController extends Controller
                 'role_label' => $u->primaryRole()?->displayName(),
                 'last_login_at' => $u->last_login_at?->toIso8601String(),
                 'is_self' => $u->id === $request->user()?->id,
+                'employee' => $u->employee?->name,
             ]);
 
         return Inertia::render('users/Index', [
             'users' => $users,
-            'filters' => $filters,
+            'filters' => $filters + ['show' => $show],
             'roles' => Role::query()->orderByDesc('is_system')->orderBy('id')->get(['name', 'label'])
                 ->map(fn (Role $r) => ['value' => $r->name, 'label' => $r->displayName()]),
         ]);

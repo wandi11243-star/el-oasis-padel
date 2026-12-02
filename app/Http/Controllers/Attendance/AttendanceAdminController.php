@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Attendance;
 
-use App\Actions\Attendance\CreateEmployeeAccount;
-use App\Actions\Attendance\LinkEmployeeAccount;
 use App\Actions\Attendance\PurgePunchPhotos;
 use App\Actions\Attendance\ResetEmployeeFace;
 use App\Http\Controllers\Controller;
@@ -21,8 +19,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -33,13 +29,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class AttendanceAdminController extends Controller
 {
-    public function index(Request $request, AttendanceSettings $settings, AttendanceReport $report, PurgePunchPhotos $purge): Response
+    public function index(Request $request, AttendanceSettings $settings, AttendanceReport $report, PurgePunchPhotos $purge): Response|RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
         abort_unless($user->canAny(['attendance.view', 'attendance.manage']), 403);
         $canManage = $user->can('attendance.manage');
-        $linked = Employee::query()->whereNotNull('user_id')->pluck('user_id')->all();
         $filters = $request->validate([
             'tab' => ['nullable', 'in:today,approvals,recap,accounts,schedule,shifts,settings'],
             'date' => ['nullable', 'date_format:Y-m-d'],
@@ -47,6 +42,10 @@ class AttendanceAdminController extends Controller
             'week' => ['nullable', 'date_format:Y-m-d'],
         ]);
         $tab = $filters['tab'] ?? 'today';
+        if ($tab === 'accounts') {
+            // BR-128: akun karyawan pindah ke halaman Karyawan.
+            return to_route('employees.index');
+        }
         $date = CarbonImmutable::parse($filters['date'] ?? today()->toDateString())->startOfDay();
         $month = CarbonImmutable::parse(($filters['month'] ?? today()->format('Y-m')).'-01')->startOfMonth();
         $week = CarbonImmutable::parse($filters['week'] ?? today()->toDateString())->startOfWeek(CarbonImmutable::MONDAY)->startOfDay();
@@ -62,9 +61,6 @@ class AttendanceAdminController extends Controller
                     ] : null,
                     'face' => $e->activeFace ? ['enrolled_at' => $e->activeFace->created_at?->toIso8601String(), 'has_photo' => $e->activeFace->photo_path !== null] : null,
                 ]),
-            // Pilihan akun: hanya untuk pengelola, tanpa akun yang sudah tertaut.
-            'accounts' => $canManage ? User::query()->with('roles')->whereNotIn('id', $linked)->orderBy('name')->get()
-                ->map(fn (User $u): array => ['id' => $u->id, 'label' => "{$u->name} · {$u->email}".($u->is_active ? '' : ' (nonaktif)')]) : [],
             'settings' => [
                 'venue_lat' => $settings->venue_lat, 'venue_lng' => $settings->venue_lng,
                 'radius_m' => $settings->radius_m, 'max_accuracy_m' => $settings->max_accuracy_m,
@@ -124,16 +120,6 @@ class AttendanceAdminController extends Controller
         return $now ? $callback() : Inertia::optional($callback);
     }
 
-    public function link(Request $request, Employee $employee, LinkEmployeeAccount $action): RedirectResponse
-    {
-        $data = $request->validate(['user_id' => ['required', 'integer', Rule::exists('users', 'id')]], [], ['user_id' => 'akun']);
-        /** @var User $by */
-        $by = $request->user();
-        $action->handle($employee, User::query()->findOrFail((int) $data['user_id']), $by);
-
-        return $this->toast(__('Akun ditautkan ke :name.', ['name' => $employee->name]));
-    }
-
     public function resetFace(Request $request, Employee $employee, ResetEmployeeFace $action): RedirectResponse
     {
         /** @var User $by */
@@ -151,33 +137,6 @@ class AttendanceAdminController extends Controller
         abort_unless($face?->photo_path && Storage::disk('local')->exists($face->photo_path), 404);
 
         return Storage::disk('local')->response($face->photo_path, null, ['Cache-Control' => 'private, no-store']);
-    }
-
-    public function unlink(Request $request, Employee $employee, LinkEmployeeAccount $action): RedirectResponse
-    {
-        /** @var User $by */
-        $by = $request->user();
-        $action->handle($employee, null, $by);
-
-        return $this->toast(__('Akun dilepas dari :name. Akunnya tetap ada di Kelola User.', ['name' => $employee->name]), 'info');
-    }
-
-    public function createAccount(Request $request, Employee $employee, CreateEmployeeAccount $action): RedirectResponse
-    {
-        $data = $request->validate([
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
-            'phone' => ['nullable', 'string', 'max:20'],
-            'password' => ['required', 'string', Password::defaults()],
-        ], [], ['phone' => 'no. HP']);
-        /** @var User $by */
-        $by = $request->user();
-        $action->handle($employee, [
-            'email' => mb_strtolower((string) $data['email']),
-            'phone' => $data['phone'] ?? null,
-            'password' => (string) $data['password'],
-        ], $by);
-
-        return $this->toast(__('Akun absen untuk :name dibuat.', ['name' => $employee->name]));
     }
 
     public function updateSettings(Request $request, AttendanceSettings $settings): RedirectResponse
