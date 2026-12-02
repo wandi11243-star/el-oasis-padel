@@ -60,6 +60,19 @@ it('tidak bisa mengubah modul akun sendiri dan Owner selalu punya semua', functi
     expect($other->fresh()->denied_permissions)->toBeNull()->and($other->fresh()->can('role.manage'))->toBeTrue();
 });
 
+it('menyimpan profil sendiri dengan modul terkunci pada payload JSON', function (): void {
+    $owner = User::factory()->withRole('owner')->create();
+    $payload = array_replace(accessPayload($owner, []), ['name' => 'Owner Baru', 'permissions' => null, 'academy_student_id' => null]);
+
+    $this->actingAs($owner)->putJson(route('users.update', $owner), $payload)->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($owner->fresh()->name)->toBe('Owner Baru')
+        ->and($owner->fresh()->can('user.manage'))->toBeTrue();
+
+    $this->actingAs($owner)->putJson(route('users.update', $owner), array_replace($payload, ['permissions' => []]))
+        ->assertUnprocessable()->assertJsonValidationErrors('permissions');
+});
+
 it('menolak izin yang tidak ada di katalog', function (): void {
     $owner = User::factory()->withRole('owner')->create();
     $staff = User::factory()->withRole('staff')->create();

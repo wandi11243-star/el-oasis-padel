@@ -237,6 +237,9 @@ const form = useForm({
     academy_student_id: null as number | null,
 });
 const expanded = ref<Set<string>>(new Set());
+const saveErrors = computed(() =>
+    [...new Set(Object.values(form.errors))].filter(Boolean),
+);
 
 const roleOf = (name: string): RoleOption | undefined =>
     props.roles.find((r) => r.value === name);
@@ -376,9 +379,7 @@ function submit(): void {
         preserveScroll: true,
         onSuccess: () => (open.value = false),
     };
-    form.transform((d) =>
-        locked.value ? { ...d, permissions: undefined } : d,
-    );
+    form.transform((d) => (locked.value ? { ...d, permissions: null } : d));
     if (editing.value) form.put(update(editing.value.id).url, opts);
     else form.post(store().url, opts);
 }
@@ -818,7 +819,8 @@ const selectClass =
 
                 <form
                     id="user-form"
-                    class="grid gap-5 px-4 pb-4"
+                    class="grid gap-5 px-4"
+                    novalidate
                     @submit.prevent="submit"
                 >
                     <fieldset class="grid gap-3 sm:grid-cols-2">
@@ -864,6 +866,7 @@ const selectClass =
                                 v-model="form.phone"
                                 inputmode="tel"
                             />
+                            <InputError :message="form.errors.phone" />
                         </div>
                         <div class="grid gap-1.5">
                             <Label for="u_password">{{
@@ -1172,19 +1175,40 @@ const selectClass =
                         </section>
                     </fieldset>
 
-                    <div class="flex justify-end gap-2">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            @click="open = false"
-                            >Batal</Button
+                    <div
+                        class="sticky bottom-0 -mx-4 space-y-2 border-t bg-background px-4 py-3"
+                    >
+                        <div
+                            v-if="saveErrors.length"
+                            role="alert"
+                            class="max-h-32 overflow-y-auto text-sm text-destructive"
                         >
-                        <Button
-                            type="submit"
-                            class="bg-brand-gradient"
-                            :disabled="form.processing"
-                            >Simpan</Button
-                        >
+                            <p class="font-semibold">Akun belum tersimpan.</p>
+                            <ul class="list-disc pl-5">
+                                <li
+                                    v-for="message in saveErrors"
+                                    :key="message"
+                                >
+                                    {{ message }}
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="flex justify-end gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                :disabled="form.processing"
+                                @click="open = false"
+                                >Batal</Button
+                            >
+                            <Button
+                                type="submit"
+                                class="bg-brand-gradient"
+                                :disabled="form.processing"
+                            >
+                                {{ form.processing ? 'Menyimpan…' : 'Simpan' }}
+                            </Button>
+                        </div>
                     </div>
                 </form>
             </SheetContent>
