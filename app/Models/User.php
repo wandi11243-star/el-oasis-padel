@@ -23,6 +23,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $email
  * @property string|null $phone
  * @property bool $is_active user nonaktif tidak bisa login (EnsureUserIsActive)
+ * @property list<string>|null $denied_permissions izin peran yang dicabut khusus akun ini (BR-130)
  * @property Carbon|null $last_login_at
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -39,7 +40,28 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, LogsActivity, Notifiable, TwoFactorAuthenticatable;
+    use HasFactory, LogsActivity, Notifiable, TwoFactorAuthenticatable;
+
+    use HasRoles {
+        hasPermissionTo as private roleHasPermissionTo;
+    }
+
+    /**
+     * Spatie memeriksa izin lewat Gate sebelum Gate::before aplikasi, jadi izin yang
+     * dicabut khusus akun ini (BR-130) ditolak di sini.
+     *
+     * @param  string|int|\Spatie\Permission\Contracts\Permission|\BackedEnum  $permission
+     */
+    public function hasPermissionTo($permission, ?string $guardName = null): bool
+    {
+        $name = $permission instanceof \Spatie\Permission\Contracts\Permission ? $permission->name
+            : ($permission instanceof \BackedEnum ? (string) $permission->value : (string) $permission);
+        if (in_array($name, $this->deniedPermissions(), true)) {
+            return false;
+        }
+
+        return $this->roleHasPermissionTo($permission, $guardName);
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -52,6 +74,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'is_active' => 'boolean',
+            'denied_permissions' => 'array',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
         ];
@@ -98,9 +121,25 @@ class User extends Authenticatable
         }
 
         /** @var list<string> $names */
-        $names = $this->getAllPermissions()->pluck('name')->values()->all();
+        $names = $this->getAllPermissions()->pluck('name')->diff($this->deniedPermissions())->values()->all();
 
         return $names;
+    }
+
+    /**
+     * Izin dari peran yang dicabut khusus akun ini (BR-130). Owner tidak pernah dicabut.
+     *
+     * @return list<string>
+     */
+    public function deniedPermissions(): array
+    {
+        return $this->denied_permissions ?? [];
+    }
+
+    /** Akses akun ini berbeda dari bawaan perannya (ada izin tambahan atau dicabut). */
+    public function hasCustomAccess(): bool
+    {
+        return $this->deniedPermissions() !== [] || $this->permissions->isNotEmpty();
     }
 
     public function getActivitylogOptions(): LogOptions

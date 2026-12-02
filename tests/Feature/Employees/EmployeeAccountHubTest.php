@@ -88,21 +88,22 @@ it('pengelola karyawan tanpa izin akun tidak menerima data akun', function (): v
     expect($employee->fresh()->user_id)->not->toBeNull();
 });
 
-it('Kelola User bawaannya hanya akun non-karyawan', function (): void {
+it('Kelola User menampilkan semua akun dan bisa disaring karyawan atau bukan', function (): void {
     $owner = User::factory()->withRole('owner')->create(['name' => 'Pemilik']);
     $linked = User::factory()->withRole('cashier')->create(['name' => 'Kasir Tertaut']);
     Employee::factory()->create(['name' => 'Kasir Tertaut'])->forceFill(['user_id' => $linked->id])->save();
     User::factory()->withRole('investor')->create(['name' => 'Investor Satu']);
 
-    $names = fn (string $show) => fn (Assert $page) => $page->where('filters.show', $show)
+    $names = fn (string $show) => fn (Assert $page) => $page->where('filters.type', $show)
         ->where('users.data', fn ($rows) => collect($rows)->pluck('name')->sort()->values()->all() === match ($show) {
             'others' => ['Investor Satu', 'Pemilik'],
             'employees' => ['Kasir Tertaut'],
             default => ['Investor Satu', 'Kasir Tertaut', 'Pemilik'],
         });
 
-    $this->actingAs($owner)->get(route('users.index'))->assertInertia($names('others'));
-    $this->actingAs($owner)->get(route('users.index', ['show' => 'employees']))->assertInertia($names('employees'));
-    $this->actingAs($owner)->get(route('users.index', ['show' => 'all']))
+    $this->actingAs($owner)->get(route('users.index'))->assertInertia($names('all'));
+    $this->actingAs($owner)->get(route('users.index', ['type' => 'others']))->assertInertia($names('others'));
+    $this->actingAs($owner)->get(route('users.index', ['type' => 'employees']))->assertInertia($names('employees'));
+    $this->actingAs($owner)->get(route('users.index', ['type' => 'all']))
         ->assertInertia(fn (Assert $page) => $page->where('users.data', fn ($rows) => collect($rows)->firstWhere('name', 'Kasir Tertaut')['employee'] === 'Kasir Tertaut'));
 });

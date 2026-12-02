@@ -148,7 +148,14 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function configureAuthorization(): void
     {
-        Gate::before(fn (User $user): ?bool => $user->isOwner() ? true : null);
+        Gate::before(function (User $user, string $ability): ?bool {
+            if ($user->isOwner()) {
+                return true;
+            }
+
+            // BR-130: izin peran yang dicabut khusus untuk akun ini.
+            return in_array($ability, $user->deniedPermissions(), true) ? false : null;
+        });
     }
 
     /**

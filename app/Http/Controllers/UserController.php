@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Users\DeleteUser;
 use App\Actions\Users\SaveUser;
+use App\Authorization\Permissions;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -21,19 +22,29 @@ use Inertia\Response;
  */
 class UserController extends Controller
 {
+    /**
+     * Satu daftar semua akun (karyawan dan bukan) dengan modul yang bisa dibuka (BR-130).
+     */
     public function index(Request $request): Response
     {
-        $filters = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'show' => ['nullable', 'in:others,employees,all']]);
-        $show = $filters['show'] ?? 'others';
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:active,inactive,all'],
+            'type' => ['nullable', 'in:all,employees,others'],
+        ]);
+        $status = $filters['status'] ?? 'active';
+        $type = $filters['type'] ?? 'all';
 
-        $users = User::query()
-            ->with(['roles', 'employee'])
-            // BR-128: akun karyawan dikelola di halaman Karyawan; bawaan di sini akun lainnya.
-            ->when($show === 'others', fn ($q) => $q->whereDoesntHave('employee'))
-            ->when($show === 'employees', fn ($q) => $q->whereHas('employee'))
+        $base = User::query()
+            ->when($type === 'others', fn ($q) => $q->whereDoesntHave('employee'))
+            ->when($type === 'employees', fn ($q) => $q->whereHas('employee'))
             ->when($filters['q'] ?? null, fn ($q, $t) => $q->where(fn ($w) => $w
-                ->where('name', 'like', "%{$t}%")->orWhere('email', 'like', "%{$t}%")))
-            ->orderByDesc('is_active')->orderBy('name')
+                ->where('name', 'like', "%{$t}%")->orWhere('email', 'like', "%{$t}%")));
+
+        $users = (clone $base)
+            ->with(['roles.permissions', 'permissions', 'employee'])
+            ->when($status !== 'all', fn ($q) => $q->where('is_active', $status === 'active'))
+            ->orderBy('name')
             ->paginate(25)->withQueryString()
             ->through(fn (User $u): array => [
                 'id' => $u->id,
@@ -43,6 +54,9 @@ class UserController extends Controller
                 'is_active' => $u->is_active,
                 'role' => $u->primaryRole()?->name,
                 'role_label' => $u->primaryRole()?->displayName(),
+                'is_owner' => $u->isOwner(),
+                'permissions' => $u->permissionNames(),
+                'custom' => ! $u->isOwner() && $u->hasCustomAccess(),
                 'last_login_at' => $u->last_login_at?->toIso8601String(),
                 'is_self' => $u->id === $request->user()?->id,
                 'employee' => $u->employee?->name,
@@ -50,9 +64,20 @@ class UserController extends Controller
 
         return Inertia::render('users/Index', [
             'users' => $users,
-            'filters' => $filters + ['show' => $show],
-            'roles' => Role::query()->orderByDesc('is_system')->orderBy('id')->get(['name', 'label'])
-                ->map(fn (Role $r) => ['value' => $r->name, 'label' => $r->displayName()]),
+            'filters' => ['q' => $filters['q'] ?? null, 'status' => $status, 'type' => $type],
+            'counts' => [
+                'active' => (clone $base)->where('is_active', true)->count(),
+                'inactive' => (clone $base)->where('is_active', false)->count(),
+                'all' => (clone $base)->count(),
+            ],
+            'roles' => Role::query()->with('permissions')->orderByDesc('is_system')->orderBy('id')->get()
+                ->map(fn (Role $r) => [
+                    'value' => $r->name,
+                    'label' => $r->displayName(),
+                    'description' => $r->description,
+                    'permissions' => $r->name === Role::OWNER ? Permissions::all() : $r->permissions->pluck('name')->values()->all(),
+                ]),
+            'groups' => Permissions::groupsForUi(),
         ]);
     }
 
@@ -74,7 +99,15 @@ class UserController extends Controller
             throw ValidationException::withMessages(['role' => __('Anda tidak bisa mengubah peran akun sendiri.')]);
         }
 
-        $action->handle($user, $this->validated($request, $user), $by);
+        $data = $this->validated($request, $user);
+        if ($user->is($by) && $data['permissions'] !== null) {
+            $mine = $user->permissionNames();
+            if (array_diff($mine, $data['permissions']) !== [] || array_diff($data['permissions'], $mine) !== []) {
+                throw ValidationException::withMessages(['permissions' => __('Anda tidak bisa mengubah modul akun sendiri.')]);
+            }
+        }
+
+        $action->handle($user, $data, $by);
 
         return $this->toast(__('Akun :name diperbarui.', ['name' => $user->name]));
     }
@@ -105,7 +138,7 @@ class UserController extends Controller
     }
 
     /**
-     * @return array{name: string, email: string, phone: string|null, role: string, password: string|null}
+     * @return array{name: string, email: string, phone: string|null, role: string, password: string|null, permissions: list<string>|null}
      */
     private function validated(Request $request, ?User $user = null): array
     {
@@ -115,7 +148,9 @@ class UserController extends Controller
             'phone' => ['nullable', 'string', 'max:20'],
             'role' => ['required', Rule::exists('roles', 'name')],
             'password' => [$user ? 'nullable' : 'required', 'string', Password::defaults()],
-        ], [], ['name' => 'nama', 'role' => 'peran', 'phone' => 'no. HP']);
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['string', Rule::in(Permissions::all())],
+        ], [], ['name' => 'nama', 'role' => 'peran', 'phone' => 'no. HP', 'permissions' => 'modul']);
 
         return [
             'name' => $request->string('name')->trim()->toString(),
@@ -123,6 +158,7 @@ class UserController extends Controller
             'phone' => $request->filled('phone') ? $request->string('phone')->toString() : null,
             'role' => $request->string('role')->toString(),
             'password' => $request->filled('password') ? $request->string('password')->toString() : null,
+            'permissions' => $request->has('permissions') ? array_values(array_unique(array_map('strval', (array) $request->input('permissions', [])))) : null,
         ];
     }
 

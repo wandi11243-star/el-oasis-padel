@@ -1,31 +1,40 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Pencil, Plus, Power, Trash2 } from '@lucide/vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import {
+    ChevronDown,
+    Pencil,
+    Plus,
+    Power,
+    RotateCcw,
+    Search,
+    Trash2,
+} from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
-import { h, ref } from 'vue';
+import { computed, h, ref } from 'vue';
+import AvatarInitials from '@/components/app/AvatarInitials.vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import DataTable from '@/components/app/DataTable.vue';
+import EmptyState from '@/components/app/EmptyState.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import PaginationBar from '@/components/app/PaginationBar.vue';
 import StatusBadge from '@/components/app/StatusBadge.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import { formatDateTime } from '@/lib/format';
-import { index as employeesIndex } from '@/routes/employees';
 import { destroy, index, store, toggleActive, update } from '@/routes/users';
 import type { Paginated } from '@/types';
 
+/** Kelola User (BR-130): satu daftar akun; peran = titik awal, modul dicentang per orang. */
 type Row = {
     id: number;
     name: string;
@@ -34,73 +43,94 @@ type Row = {
     is_active: boolean;
     role: string | null;
     role_label: string | null;
+    is_owner: boolean;
+    permissions: string[];
+    custom: boolean;
     last_login_at: string | null;
     is_self: boolean;
     employee: string | null;
 };
+type RoleOption = {
+    value: string;
+    label: string;
+    description: string | null;
+    permissions: string[];
+};
+type Group = {
+    key: string;
+    label: string;
+    permissions: { name: string; label: string }[];
+};
+type Status = 'active' | 'inactive' | 'all';
+type Kind = 'all' | 'employees' | 'others';
 
 const props = defineProps<{
     users: Paginated<Row>;
-    filters: { q?: string; show: 'others' | 'employees' | 'all' };
-    roles: { value: string; label: string }[];
+    filters: { q: string | null; status: Status; type: Kind };
+    counts: { active: number; inactive: number; all: number };
+    roles: RoleOption[];
+    groups: Group[];
 }>();
 
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Kelola User', href: index() }] },
 });
 
+// ---------- Daftar ----------
 const q = ref(props.filters.q ?? '');
-const show = ref(props.filters.show);
-const search = () =>
+const status = ref<Status>(props.filters.status);
+const kind = ref<Kind>(props.filters.type);
+
+function search(): void {
     router.get(
         index().url,
         {
             ...(q.value ? { q: q.value } : {}),
-            ...(show.value !== 'others' ? { show: show.value } : {}),
+            ...(status.value !== 'active' ? { status: status.value } : {}),
+            ...(kind.value !== 'all' ? { type: kind.value } : {}),
         },
-        { preserveState: true, replace: true },
+        { preserveState: true, preserveScroll: true, replace: true },
     );
-const SHOW_OPTIONS = [
-    { value: 'others', label: 'Akun non-karyawan' },
-    { value: 'employees', label: 'Akun karyawan' },
+}
+function setStatus(s: Status): void {
+    status.value = s;
+    search();
+}
+
+const STATUS_TABS = computed(() => [
+    { value: 'active' as Status, label: 'Aktif', n: props.counts.active },
+    {
+        value: 'inactive' as Status,
+        label: 'Nonaktif',
+        n: props.counts.inactive,
+    },
+    { value: 'all' as Status, label: 'Semua', n: props.counts.all },
+]);
+const KINDS = [
     { value: 'all', label: 'Semua akun' },
+    { value: 'employees', label: 'Akun karyawan' },
+    { value: 'others', label: 'Bukan karyawan' },
 ] as const;
 
-const open = ref(false);
-const editing = ref<Row | null>(null);
-const form = useForm({
-    name: '',
-    email: '',
-    phone: '',
-    role: 'cashier',
-    password: '',
-});
-
-function openForm(row: Row | null = null): void {
-    editing.value = row;
-    form.clearErrors();
-    form.name = row?.name ?? '';
-    form.email = row?.email ?? '';
-    form.phone = row?.phone ?? '';
-    form.role = row?.role ?? 'cashier';
-    form.password = '';
-    open.value = true;
+/** Modul (grup) yang bisa dibuka akun ini, urut katalog. */
+function modulesOf(perms: string[]): string[] {
+    const set = new Set(perms);
+    return props.groups
+        .filter((g) => g.permissions.some((p) => set.has(p.name)))
+        .map((g) => g.label);
 }
 
-function submit(): void {
-    const opts = {
-        preserveScroll: true,
-        onSuccess: () => (open.value = false),
-    };
-
-    if (editing.value) {
-        form.put(update(editing.value.id).url, opts);
-    } else {
-        form.post(store().url, opts);
-    }
+const NOT_TEAM = ['attendance.self', 'academy.access', 'academy.portal'];
+/** Situs yang bisa dibuka: Team, HRIS (absen), Academy. */
+function portalsOf(perms: string[]): string[] {
+    const out: string[] = [];
+    if (perms.some((p) => !NOT_TEAM.includes(p))) out.push('Team');
+    if (perms.includes('attendance.self')) out.push('Absen HRIS');
+    if (perms.includes('academy.access')) out.push('Academy');
+    return out;
 }
 
-const toggleError = ref<string | null>(null);
+const actionError = ref<string | null>(null);
 
 function toggle(row: Row): void {
     router.post(
@@ -108,8 +138,8 @@ function toggle(row: Row): void {
         {},
         {
             preserveScroll: true,
-            onError: (e) => (toggleError.value = e.user ?? e.role ?? null),
-            onSuccess: () => (toggleError.value = null),
+            onError: (e) => (actionError.value = e.user ?? e.role ?? null),
+            onSuccess: () => (actionError.value = null),
         },
     );
 }
@@ -122,8 +152,8 @@ function remove(): void {
     deletingBusy.value = true;
     router.delete(destroy(deleting.value.id).url, {
         preserveScroll: true,
-        onError: (e) => (toggleError.value = e.user ?? e.role ?? null),
-        onSuccess: () => (toggleError.value = null),
+        onError: (e) => (actionError.value = e.user ?? e.role ?? null),
+        onSuccess: () => (actionError.value = null),
         onFinish: () => {
             deletingBusy.value = false;
             deleting.value = null;
@@ -131,113 +161,237 @@ function remove(): void {
     });
 }
 
+// ---------- Editor ----------
+const open = ref(false);
+const editing = ref<Row | null>(null);
+const DEFAULT_ROLE = 'cashier';
+const form = useForm({
+    name: '',
+    email: '',
+    phone: '',
+    role: DEFAULT_ROLE,
+    password: '',
+    permissions: [] as string[],
+});
+const expanded = ref<Set<string>>(new Set());
+
+const roleOf = (name: string): RoleOption | undefined =>
+    props.roles.find((r) => r.value === name);
+const rolePerms = computed(() => new Set(roleOf(form.role)?.permissions ?? []));
+const isOwnerRole = computed(() => form.role === 'owner');
+const locked = computed(() => isOwnerRole.value || !!editing.value?.is_self);
+
+function openForm(row: Row | null = null): void {
+    editing.value = row;
+    form.clearErrors();
+    form.name = row?.name ?? '';
+    form.email = row?.email ?? '';
+    form.phone = row?.phone ?? '';
+    form.role = row?.role ?? DEFAULT_ROLE;
+    form.password = '';
+    form.permissions = row
+        ? [...row.permissions]
+        : [...(roleOf(DEFAULT_ROLE)?.permissions ?? [])];
+    expanded.value = new Set();
+    open.value = true;
+}
+
+/** Ganti peran = mulai lagi dari modul bawaan peran itu. */
+function changeRole(): void {
+    resetToRole();
+}
+function resetToRole(): void {
+    form.permissions = [...(roleOf(form.role)?.permissions ?? [])];
+}
+
+const has = (p: string): boolean => form.permissions.includes(p);
+function togglePermission(p: string): void {
+    form.permissions = has(p)
+        ? form.permissions.filter((x) => x !== p)
+        : [...form.permissions, p];
+}
+function groupState(g: Group): 'all' | 'some' | 'none' {
+    const n = g.permissions.filter((p) => has(p.name)).length;
+    return n === 0 ? 'none' : n === g.permissions.length ? 'all' : 'some';
+}
+function toggleGroup(g: Group): void {
+    const names = g.permissions.map((p) => p.name);
+    form.permissions =
+        groupState(g) === 'all'
+            ? form.permissions.filter((p) => !names.includes(p))
+            : [...new Set([...form.permissions, ...names])];
+}
+function toggleExpand(key: string): void {
+    const s = new Set(expanded.value);
+    if (s.has(key)) s.delete(key);
+    else s.add(key);
+    expanded.value = s;
+}
+
+const extra = computed(() =>
+    form.permissions.filter((p) => !rolePerms.value.has(p)),
+);
+const removed = computed(() =>
+    [...rolePerms.value].filter((p) => !form.permissions.includes(p)),
+);
+const formPortals = computed(() => portalsOf(form.permissions));
+
+function submit(): void {
+    const opts = {
+        preserveScroll: true,
+        onSuccess: () => (open.value = false),
+    };
+    form.transform((d) =>
+        locked.value ? { ...d, permissions: undefined } : d,
+    );
+    if (editing.value) form.put(update(editing.value.id).url, opts);
+    else form.post(store().url, opts);
+}
+
+// ---------- Tabel ----------
+const chip = (text: string, cls = '') =>
+    h(
+        'span',
+        {
+            class: `rounded-full border px-2 py-0.5 text-[11px] whitespace-nowrap text-muted-foreground ${cls}`,
+        },
+        text,
+    );
+
+function modulesCell(row: Row) {
+    if (row.is_owner) return chip('Semua modul', 'font-semibold');
+    const mods = modulesOf(row.permissions);
+    if (!mods.length) return h('span', { class: 'text-muted-foreground' }, '—');
+    return h('div', { class: 'flex flex-wrap gap-1' }, [
+        ...mods.slice(0, 3).map((m) => chip(m)),
+        mods.length > 3 ? chip(`+${mods.length - 3}`, 'font-semibold') : null,
+    ]);
+}
+
 const columns: ColumnDef<Row, unknown>[] = [
     {
         header: 'Nama',
         cell: ({ row }) =>
-            h('div', [
-                h('b', row.original.name),
-                row.original.is_self
-                    ? h(
-                          'span',
-                          { class: 'ml-2 text-xs text-muted-foreground' },
-                          '(Anda)',
-                      )
-                    : null,
-                h(
-                    'div',
-                    { class: 'text-xs text-muted-foreground' },
-                    row.original.email,
-                ),
+            h('div', { class: 'flex items-center gap-3' }, [
+                h(AvatarInitials, { name: row.original.name }),
+                h('div', { class: 'min-w-0' }, [
+                    h('div', { class: 'flex items-center gap-2' }, [
+                        h('b', { class: 'truncate' }, row.original.name),
+                        row.original.is_self
+                            ? h(StatusBadge, { label: 'Anda', color: 'info' })
+                            : null,
+                    ]),
+                    h(
+                        'div',
+                        { class: 'truncate text-xs text-muted-foreground' },
+                        row.original.email,
+                    ),
+                    row.original.employee
+                        ? h(
+                              'div',
+                              { class: 'text-xs text-muted-foreground' },
+                              `Karyawan: ${row.original.employee}`,
+                          )
+                        : null,
+                ]),
             ]),
-    },
-    { header: 'No. HP', cell: ({ row }) => row.original.phone ?? '-' },
-    {
-        header: 'Karyawan',
-        cell: ({ row }) =>
-            row.original.employee
-                ? h(StatusBadge, {
-                      label: row.original.employee,
-                      color: 'info',
-                  })
-                : h('span', { class: 'text-muted-foreground' }, '-'),
     },
     {
         header: 'Peran',
         cell: ({ row }) =>
-            h(StatusBadge, {
-                label: row.original.role_label ?? 'Tanpa peran',
-                color: row.original.role ? 'info' : 'muted',
-            }),
+            h('div', { class: 'grid justify-items-start gap-1' }, [
+                h(StatusBadge, {
+                    label: row.original.role_label ?? 'Tanpa peran',
+                    color: row.original.role ? 'info' : 'muted',
+                }),
+                row.original.custom
+                    ? h(StatusBadge, { label: 'Disesuaikan', color: 'warning' })
+                    : null,
+            ]),
     },
+    {
+        header: 'Bisa buka',
+        cell: ({ row }) => {
+            const p = portalsOf(row.original.permissions);
+            return p.length
+                ? h(
+                      'div',
+                      { class: 'flex flex-wrap gap-1' },
+                      p.map((x) => chip(x, 'border-primary/30 text-primary')),
+                  )
+                : h('span', { class: 'text-muted-foreground' }, 'Tidak ada');
+        },
+    },
+    { header: 'Modul', cell: ({ row }) => modulesCell(row.original) },
     {
         header: 'Status',
         cell: ({ row }) =>
-            h(StatusBadge, {
-                label: row.original.is_active ? 'Aktif' : 'Nonaktif',
-                color: row.original.is_active ? 'success' : 'danger',
-            }),
-    },
-    {
-        header: 'Login terakhir',
-        cell: ({ row }) => formatDateTime(row.original.last_login_at),
-    },
-    {
-        id: 'actions',
-        header: '',
-        cell: ({ row }) =>
-            h('div', { class: 'flex justify-end gap-1' }, [
+            h('div', { class: 'grid justify-items-start gap-0.5' }, [
+                h(StatusBadge, {
+                    label: row.original.is_active ? 'Aktif' : 'Nonaktif',
+                    color: row.original.is_active ? 'success' : 'danger',
+                }),
                 h(
-                    Button,
-                    {
-                        variant: 'outline',
-                        size: 'icon-sm',
-                        'aria-label': 'Ubah',
-                        onClick: () => openForm(row.original),
-                    },
-                    () => h(Pencil),
+                    'span',
+                    { class: 'text-[11px] text-muted-foreground' },
+                    row.original.last_login_at
+                        ? `Login ${formatDateTime(row.original.last_login_at)}`
+                        : 'Belum pernah login',
                 ),
-                row.original.is_self
-                    ? null
-                    : h(
-                          Button,
-                          {
-                              variant: 'outline',
-                              size: 'icon-sm',
-                              'aria-label': row.original.is_active
-                                  ? 'Nonaktifkan'
-                                  : 'Aktifkan',
-                              title: row.original.is_active
-                                  ? 'Nonaktifkan'
-                                  : 'Aktifkan',
-                              onClick: () => toggle(row.original),
-                          },
-                          () =>
-                              h(Power, {
-                                  class: row.original.is_active
-                                      ? 'text-destructive'
-                                      : 'text-success',
-                              }),
-                      ),
-                row.original.is_self
-                    ? null
-                    : h(
-                          Button,
-                          {
-                              variant: 'outline',
-                              size: 'icon-sm',
-                              'aria-label': `Hapus akun ${row.original.name}`,
-                              title: 'Hapus akun',
-                              onClick: () => (deleting.value = row.original),
-                          },
-                          () => h(Trash2, { class: 'text-destructive' }),
-                      ),
             ]),
     },
+    { id: 'actions', header: '', cell: ({ row }) => actions(row.original) },
 ];
 
+function actions(row: Row) {
+    return h('div', { class: 'flex justify-end gap-1' }, [
+        h(
+            Button,
+            {
+                variant: 'outline',
+                size: 'icon-sm',
+                'aria-label': `Ubah ${row.name}`,
+                title: 'Ubah akun dan modul',
+                onClick: () => openForm(row),
+            },
+            () => h(Pencil),
+        ),
+        row.is_self
+            ? null
+            : h(
+                  Button,
+                  {
+                      variant: 'outline',
+                      size: 'icon-sm',
+                      'aria-label': `${row.is_active ? 'Nonaktifkan' : 'Aktifkan'} ${row.name}`,
+                      title: row.is_active ? 'Nonaktifkan' : 'Aktifkan',
+                      onClick: () => toggle(row),
+                  },
+                  () =>
+                      h(Power, {
+                          class: row.is_active
+                              ? 'text-destructive'
+                              : 'text-success',
+                      }),
+              ),
+        row.is_self
+            ? null
+            : h(
+                  Button,
+                  {
+                      variant: 'outline',
+                      size: 'icon-sm',
+                      'aria-label': `Hapus akun ${row.name}`,
+                      title: 'Hapus akun',
+                      onClick: () => (deleting.value = row),
+                  },
+                  () => h(Trash2, { class: 'text-destructive' }),
+              ),
+    ]);
+}
+
 const selectClass =
-    'h-9 w-full rounded-md border border-input bg-background px-3 text-sm';
+    'h-9 rounded-md border border-input bg-background px-3 text-sm';
 </script>
 
 <template>
@@ -246,52 +400,131 @@ const selectClass =
     <div class="flex flex-1 flex-col gap-4 p-4 md:p-6">
         <PageHeader
             title="Kelola User"
-            description="Akun login untuk Owner, Investor, Coach, murid Academy, dan akun lain yang bukan karyawan. User nonaktif tidak bisa masuk."
+            description="Semua akun login, termasuk akun karyawan. Peran adalah titik awal; centang modul untuk menambah atau mencabut akses per orang."
         >
             <Button class="bg-brand-gradient" @click="openForm()">
                 <Plus /> Tambah user
             </Button>
         </PageHeader>
 
-        <section class="rounded-xl bg-card p-4 shadow-sm md:p-5">
-            <form class="mb-4 flex flex-wrap gap-2" @submit.prevent="search">
+        <section
+            class="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-xl bg-card p-4 shadow-sm md:p-5"
+        >
+            <div class="flex flex-wrap items-center gap-2">
+                <form class="relative w-full sm:w-72" @submit.prevent="search">
+                    <Search
+                        class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                        v-model="q"
+                        type="search"
+                        placeholder="Cari nama atau email"
+                        class="h-9 pl-8"
+                        aria-label="Cari akun"
+                        @search="search"
+                    />
+                </form>
+                <div
+                    class="inline-flex rounded-lg bg-muted p-0.5"
+                    role="tablist"
+                    aria-label="Status akun"
+                >
+                    <button
+                        v-for="t in STATUS_TABS"
+                        :key="t.value"
+                        type="button"
+                        role="tab"
+                        :aria-selected="status === t.value"
+                        class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+                        :class="
+                            status === t.value
+                                ? 'bg-background text-foreground shadow-sm'
+                                : 'text-muted-foreground hover:text-foreground'
+                        "
+                        @click="setStatus(t.value)"
+                    >
+                        {{ t.label }} · {{ t.n }}
+                    </button>
+                </div>
                 <select
-                    v-model="show"
-                    class="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                    aria-label="Tampilkan akun"
+                    v-model="kind"
+                    :class="selectClass"
+                    aria-label="Jenis akun"
                     @change="search"
                 >
-                    <option
-                        v-for="o in SHOW_OPTIONS"
-                        :key="o.value"
-                        :value="o.value"
-                    >
+                    <option v-for="o in KINDS" :key="o.value" :value="o.value">
                         {{ o.label }}
                     </option>
                 </select>
-                <Input
-                    v-model="q"
-                    placeholder="Cari nama / email…"
-                    class="h-9 max-w-xs"
-                />
-                <Button type="submit" variant="outline">Cari</Button>
-            </form>
-            <div
-                v-if="show === 'others'"
-                class="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
-            >
-                <span
-                    >Akun karyawan (kasir, staf, dan lainnya) dikelola bersama
-                    data karyawannya.</span
-                >
-                <Button as-child variant="outline" size="sm">
-                    <Link :href="employeesIndex()">Buka Karyawan & Akun</Link>
-                </Button>
             </div>
-            <p v-if="toggleError" class="mb-3 text-sm text-destructive">
-                {{ toggleError }}
+
+            <p v-if="actionError" class="text-sm text-destructive">
+                {{ actionError }}
             </p>
-            <DataTable :columns="columns" :data="users.data" />
+
+            <EmptyState
+                v-if="!users.data.length"
+                title="Tidak ada akun yang cocok"
+                :description="
+                    q
+                        ? `Tidak ada akun yang cocok dengan “${q}”. Coba filter Semua.`
+                        : 'Belum ada akun di filter ini.'
+                "
+            />
+            <template v-else>
+                <div class="hidden lg:block">
+                    <DataTable :columns="columns" :data="users.data" />
+                </div>
+                <ul class="divide-y lg:hidden">
+                    <li
+                        v-for="u in users.data"
+                        :key="u.id"
+                        class="flex items-start gap-3 py-3"
+                    >
+                        <AvatarInitials :name="u.name" />
+                        <div class="grid min-w-0 flex-1 gap-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <b class="truncate">{{ u.name }}</b>
+                                <StatusBadge
+                                    v-if="u.is_self"
+                                    label="Anda"
+                                    color="info"
+                                />
+                            </div>
+                            <span
+                                class="truncate text-xs text-muted-foreground"
+                                >{{ u.email }}</span
+                            >
+                            <div class="flex flex-wrap gap-1">
+                                <StatusBadge
+                                    :label="u.role_label ?? 'Tanpa peran'"
+                                    :color="u.role ? 'info' : 'muted'"
+                                />
+                                <StatusBadge
+                                    v-if="u.custom"
+                                    label="Disesuaikan"
+                                    color="warning"
+                                />
+                                <StatusBadge
+                                    :label="u.is_active ? 'Aktif' : 'Nonaktif'"
+                                    :color="u.is_active ? 'success' : 'danger'"
+                                />
+                            </div>
+                            <span class="text-xs text-muted-foreground">
+                                Bisa buka:
+                                {{
+                                    portalsOf(u.permissions).join(', ') ||
+                                    'tidak ada'
+                                }}
+                                <template v-if="u.employee">
+                                    · Karyawan {{ u.employee }}</template
+                                >
+                            </span>
+                        </div>
+                        <component :is="actions(u)" />
+                    </li>
+                </ul>
+            </template>
             <PaginationBar :paginator="users" />
         </section>
 
@@ -310,87 +543,259 @@ const selectClass =
             @confirm="remove"
         />
 
-        <Dialog v-model:open="open">
-            <DialogContent class="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle>{{
+        <Sheet v-model:open="open">
+            <SheetContent class="w-full overflow-y-auto sm:max-w-2xl">
+                <SheetHeader>
+                    <SheetTitle>{{
                         editing ? `Ubah ${editing.name}` : 'Tambah user'
-                    }}</DialogTitle>
-                    <DialogDescription>
-                        {{
-                            editing
-                                ? 'Kosongkan password bila tidak ingin mengganti.'
-                                : 'Berikan email & password awal ke pemilik akun.'
-                        }}
-                    </DialogDescription>
-                </DialogHeader>
+                    }}</SheetTitle>
+                    <SheetDescription>
+                        Identitas akun, peran, dan modul yang boleh dibuka.
+                    </SheetDescription>
+                </SheetHeader>
+
                 <form
                     id="user-form"
-                    class="grid gap-3"
+                    class="grid gap-5 px-4 pb-4"
                     @submit.prevent="submit"
                 >
-                    <div class="grid gap-1.5">
-                        <Label for="u_name">Nama</Label>
-                        <Input id="u_name" v-model="form.name" />
-                        <InputError :message="form.errors.name" />
-                    </div>
-                    <div class="grid gap-1.5">
-                        <Label for="u_email">Email</Label>
-                        <Input id="u_email" v-model="form.email" type="email" />
-                        <InputError :message="form.errors.email" />
-                    </div>
-                    <div class="grid gap-1.5">
-                        <Label for="u_phone">No. HP</Label>
-                        <Input
-                            id="u_phone"
-                            v-model="form.phone"
-                            inputmode="tel"
-                        />
-                    </div>
-                    <div class="grid gap-1.5">
-                        <Label for="u_role">Peran</Label>
-                        <select
-                            id="u_role"
-                            v-model="form.role"
-                            :class="selectClass"
-                            :disabled="editing?.is_self"
-                        >
-                            <option
-                                v-for="r in roles"
-                                :key="r.value"
-                                :value="r.value"
+                    <fieldset class="grid gap-3 sm:grid-cols-2">
+                        <legend class="mb-2 text-sm font-bold">
+                            Identitas dan login
+                        </legend>
+                        <div class="grid gap-1.5">
+                            <Label for="u_name">Nama</Label>
+                            <Input id="u_name" v-model="form.name" />
+                            <InputError :message="form.errors.name" />
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label for="u_email">Email</Label>
+                            <Input
+                                id="u_email"
+                                v-model="form.email"
+                                type="email"
+                            />
+                            <InputError :message="form.errors.email" />
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label for="u_phone">No. HP</Label>
+                            <Input
+                                id="u_phone"
+                                v-model="form.phone"
+                                inputmode="tel"
+                            />
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label for="u_password">{{
+                                editing
+                                    ? 'Password baru (opsional)'
+                                    : 'Password awal'
+                            }}</Label>
+                            <PasswordInput
+                                id="u_password"
+                                v-model="form.password"
+                                autocomplete="new-password"
+                            />
+                            <InputError :message="form.errors.password" />
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="grid gap-3">
+                        <legend class="mb-2 text-sm font-bold">
+                            Peran dan modul
+                        </legend>
+                        <div class="grid gap-1.5">
+                            <Label for="u_role">Peran (titik awal)</Label>
+                            <select
+                                id="u_role"
+                                v-model="form.role"
+                                :class="[selectClass, 'w-full']"
+                                :disabled="editing?.is_self"
+                                @change="changeRole"
                             >
-                                {{ r.label }}
-                            </option>
-                        </select>
-                        <InputError :message="form.errors.role" />
-                    </div>
-                    <div class="grid gap-1.5">
-                        <Label for="u_password">{{
-                            editing
-                                ? 'Password baru (opsional)'
-                                : 'Password awal'
-                        }}</Label>
-                        <PasswordInput
-                            id="u_password"
-                            v-model="form.password"
-                            autocomplete="new-password"
-                        />
-                        <InputError :message="form.errors.password" />
+                                <option
+                                    v-for="r in roles"
+                                    :key="r.value"
+                                    :value="r.value"
+                                >
+                                    {{ r.label }}
+                                </option>
+                            </select>
+                            <p class="text-xs text-muted-foreground">
+                                {{ roleOf(form.role)?.description }}
+                                Mengganti peran mengisi ulang centang modul
+                                dengan bawaan peran itu.
+                            </p>
+                            <InputError :message="form.errors.role" />
+                        </div>
+
+                        <div
+                            class="flex flex-wrap items-center gap-2 rounded-lg bg-muted/60 p-3 text-sm"
+                        >
+                            <span class="font-semibold">Bisa buka:</span>
+                            <span
+                                v-for="p in formPortals"
+                                :key="p"
+                                class="rounded-full border border-primary/30 px-2 py-0.5 text-xs text-primary"
+                                >{{ p }}</span
+                            >
+                            <span
+                                v-if="!formPortals.length"
+                                class="text-muted-foreground"
+                                >Tidak ada (akun tidak bisa membuka apa
+                                pun)</span
+                            >
+                            <span
+                                v-if="
+                                    !locked && (extra.length || removed.length)
+                                "
+                                class="text-xs text-warning-strong"
+                            >
+                                · {{ extra.length }} izin tambahan,
+                                {{ removed.length }} dicabut dari bawaan
+                            </span>
+                        </div>
+
+                        <p
+                            v-if="isOwnerRole"
+                            class="text-sm text-muted-foreground"
+                        >
+                            Owner selalu bisa membuka semua modul.
+                        </p>
+                        <p
+                            v-else-if="editing?.is_self"
+                            class="text-sm text-muted-foreground"
+                        >
+                            Anda tidak bisa mengubah peran dan modul akun
+                            sendiri. Minta Owner lain untuk mengubahnya.
+                        </p>
+                        <div v-else class="flex flex-wrap gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                :disabled="!extra.length && !removed.length"
+                                @click="resetToRole"
+                            >
+                                <RotateCcw /> Kembalikan ke bawaan peran
+                            </Button>
+                        </div>
+
+                        <ul class="grid gap-2">
+                            <li
+                                v-for="g in groups"
+                                :key="g.key"
+                                class="rounded-lg border"
+                            >
+                                <div class="flex items-center gap-2 p-2.5">
+                                    <input
+                                        :id="`g_${g.key}`"
+                                        type="checkbox"
+                                        class="size-4 accent-primary"
+                                        :checked="
+                                            isOwnerRole ||
+                                            groupState(g) === 'all'
+                                        "
+                                        :indeterminate="
+                                            !isOwnerRole &&
+                                            groupState(g) === 'some'
+                                        "
+                                        :disabled="locked"
+                                        @change="toggleGroup(g)"
+                                    />
+                                    <label
+                                        :for="`g_${g.key}`"
+                                        class="flex-1 text-sm font-semibold"
+                                        >{{ g.label }}</label
+                                    >
+                                    <span class="text-xs text-muted-foreground"
+                                        >{{
+                                            isOwnerRole
+                                                ? g.permissions.length
+                                                : g.permissions.filter((p) =>
+                                                      has(p.name),
+                                                  ).length
+                                        }}/{{ g.permissions.length }}</span
+                                    >
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        :aria-label="`Rincian izin ${g.label}`"
+                                        :aria-expanded="expanded.has(g.key)"
+                                        @click="toggleExpand(g.key)"
+                                    >
+                                        <ChevronDown
+                                            class="transition-transform"
+                                            :class="
+                                                expanded.has(g.key) &&
+                                                'rotate-180'
+                                            "
+                                        />
+                                    </Button>
+                                </div>
+                                <div
+                                    v-if="expanded.has(g.key)"
+                                    class="grid gap-1.5 border-t p-2.5 pl-8 sm:grid-cols-2"
+                                >
+                                    <label
+                                        v-for="p in g.permissions"
+                                        :key="p.name"
+                                        class="flex items-start gap-2 text-sm"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            class="mt-0.5 accent-primary"
+                                            :checked="
+                                                isOwnerRole || has(p.name)
+                                            "
+                                            :disabled="locked"
+                                            @change="togglePermission(p.name)"
+                                        />
+                                        <span>
+                                            {{ p.label }}
+                                            <span
+                                                v-if="
+                                                    !locked &&
+                                                    has(p.name) &&
+                                                    !rolePerms.has(p.name)
+                                                "
+                                                class="text-xs text-primary"
+                                                >· tambahan</span
+                                            >
+                                            <span
+                                                v-if="
+                                                    !locked &&
+                                                    !has(p.name) &&
+                                                    rolePerms.has(p.name)
+                                                "
+                                                class="text-xs text-destructive"
+                                                >· dicabut</span
+                                            >
+                                        </span>
+                                    </label>
+                                </div>
+                            </li>
+                        </ul>
+                        <InputError :message="form.errors.permissions" />
+                    </fieldset>
+
+                    <div class="flex justify-end gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            @click="open = false"
+                            >Batal</Button
+                        >
+                        <Button
+                            type="submit"
+                            class="bg-brand-gradient"
+                            :disabled="form.processing"
+                            >Simpan</Button
+                        >
                     </div>
                 </form>
-                <DialogFooter>
-                    <Button variant="outline" @click="open = false"
-                        >Batal</Button
-                    >
-                    <Button
-                        type="submit"
-                        form="user-form"
-                        :disabled="form.processing"
-                        >Simpan</Button
-                    >
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+            </SheetContent>
+        </Sheet>
     </div>
 </template>

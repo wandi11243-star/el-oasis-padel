@@ -45,7 +45,7 @@ class EmployeeController extends Controller
                 'id' => $employee->user->id, 'name' => $employee->user->name, 'email' => $employee->user->email,
                 'phone' => $employee->user->phone, 'is_active' => $employee->user->is_active,
                 'role' => $employee->user->primaryRole()?->name, 'role_label' => $employee->user->primaryRole()?->displayName(),
-                'can_attend' => $employee->user->can('attendance.self'), 'can_team' => $employee->user->getAllPermissions()->pluck('name')->diff(['attendance.self'])->isNotEmpty(),
+                'can_attend' => $employee->user->can('attendance.self'), 'can_team' => collect($employee->user->permissionNames())->diff(['attendance.self'])->isNotEmpty(),
                 'is_self' => $employee->user->id === $user->id,
             ] : null] : []) + ($seeFaces ? ['face' => $employee->activeFace ? [
                 'enrolled_at' => $employee->activeFace->created_at?->toIso8601String(), 'has_photo' => $employee->activeFace->photo_path !== null,

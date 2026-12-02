@@ -380,9 +380,7 @@ const historyColumns: ColumnDef<PayrollRun, unknown>[] = [
                     size="sm"
                     class="ml-auto"
                 >
-                    <Link :href="usersIndex()"
-                        >Akun non-karyawan di Kelola User</Link
-                    >
+                    <Link :href="usersIndex()">Atur akses di Kelola User</Link>
                 </Button>
             </div>
 
@@ -564,9 +562,11 @@ const historyColumns: ColumnDef<PayrollRun, unknown>[] = [
                 v-if="can.seeAccounts"
                 class="mt-3 text-xs text-muted-foreground"
             >
-                Peran menentukan akses: Karyawan hanya bisa absen di HRIS;
-                Kasir, Manager, dan peran lain bisa membuka Team dan, bila
-                perannya punya izin absen, juga absen di HRIS.
+                Peran Karyawan hanya bisa absen di HRIS. Untuk membuka Team
+                (misalnya Admin atau HRD), atur peran dan centang modulnya di
+                <Link :href="usersIndex()" class="text-primary hover:underline"
+                    >Kelola User</Link
+                >.
             </p>
         </section>
 
