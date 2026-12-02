@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { LocateFixed, MapPin, ScanFace, UserPlus } from '@lucide/vue';
+import { LocateFixed, MapPin } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
-import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import ApprovalsTab from '@/components/app/attendance/ApprovalsTab.vue';
 import PhotoRetentionCard from '@/components/app/attendance/PhotoRetentionCard.vue';
 import RecapTab from '@/components/app/attendance/RecapTab.vue';
@@ -17,28 +16,12 @@ import type {
     TodayData,
 } from '@/components/app/attendance/types';
 import SettingsCard from '@/components/app/club-settings/SettingsCard.vue';
-import EmptyState from '@/components/app/EmptyState.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
-import StatusBadge from '@/components/app/StatusBadge.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index } from '@/routes/attendance';
-import * as accountRoutes from '@/routes/attendance/accounts';
-import {
-    photo as facePhoto,
-    reset as resetFace,
-} from '@/routes/attendance/faces';
-import { formatDateTime } from '@/lib/format';
 import { update as updateSettings } from '@/routes/attendance/settings';
 
 type Account = {
@@ -70,17 +53,9 @@ type Settings = {
 
 const props = defineProps<{
     employees: EmployeeRow[];
-    accounts: { id: number; label: string }[];
     settings: Settings;
     canManage: boolean;
-    tab:
-        | 'today'
-        | 'approvals'
-        | 'recap'
-        | 'accounts'
-        | 'schedule'
-        | 'shifts'
-        | 'settings';
+    tab: 'today' | 'approvals' | 'recap' | 'schedule' | 'shifts' | 'settings';
     pendingCount: number;
     today?: TodayData;
     approvals?: ApprovalRow[];
@@ -119,83 +94,10 @@ const tabs = [
     { value: 'today', label: 'Hari ini' },
     { value: 'approvals', label: 'Persetujuan' },
     { value: 'recap', label: 'Rekap bulanan' },
-    { value: 'accounts', label: 'Akun karyawan' },
     { value: 'schedule', label: 'Jadwal shift' },
     { value: 'shifts', label: 'Master shift' },
     { value: 'settings', label: 'Pengaturan' },
 ] as const;
-const linkedCount = computed(
-    () => props.employees.filter((e) => e.account).length,
-);
-
-// ---------- Tautkan / buat akun ----------
-const dialog = ref<{ employee: EmployeeRow; mode: 'link' | 'create' } | null>(
-    null,
-);
-const linkForm = useForm({ user_id: null as number | null });
-const createForm = useForm({ email: '', phone: '', password: '' });
-
-function openDialog(employee: EmployeeRow, mode: 'link' | 'create'): void {
-    linkForm.reset();
-    linkForm.clearErrors();
-    createForm.reset();
-    createForm.clearErrors();
-    dialog.value = { employee, mode };
-}
-
-function submitDialog(): void {
-    const current = dialog.value;
-
-    if (!current) {
-        return;
-    }
-
-    const options = {
-        preserveScroll: true,
-        onSuccess: () => (dialog.value = null),
-    };
-
-    if (current.mode === 'link') {
-        linkForm.put(accountRoutes.link(current.employee.id).url, options);
-    } else {
-        createForm.post(accountRoutes.create(current.employee.id).url, options);
-    }
-}
-
-const unlinking = ref<EmployeeRow | null>(null);
-const resetting = ref<EmployeeRow | null>(null);
-
-function confirmResetFace(): void {
-    if (!resetting.value) {
-        return;
-    }
-
-    busy.value = true;
-    router.delete(resetFace(resetting.value.id).url, {
-        preserveScroll: true,
-        onFinish: () => {
-            busy.value = false;
-            resetting.value = null;
-        },
-    });
-}
-const busy = ref(false);
-
-function confirmUnlink(): void {
-    if (!unlinking.value) {
-        return;
-    }
-
-    busy.value = true;
-    router.delete(accountRoutes.unlink(unlinking.value.id).url, {
-        preserveScroll: true,
-        onFinish: () => {
-            busy.value = false;
-            unlinking.value = null;
-        },
-    });
-}
-
 // ---------- Pengaturan ----------
 const settingsForm = useForm({ ...props.settings });
 const locating = ref(false);
@@ -301,127 +203,8 @@ const numberFields = [
             </button>
         </div>
 
-        <!-- Akun karyawan -->
-        <section
-            v-if="tab === 'accounts'"
-            class="rounded-xl bg-card p-4 shadow-sm md:p-5"
-        >
-            <p class="mb-4 text-sm text-muted-foreground">
-                {{ linkedCount }} dari {{ employees.length }} karyawan sudah
-                punya akun absen. Karyawan masuk dengan email dan password akun
-                ini.
-            </p>
-            <EmptyState
-                v-if="!employees.length"
-                title="Belum ada karyawan"
-                description="Tambahkan karyawan di menu Karyawan, lalu buat akun absennya di sini."
-            />
-            <ul v-else class="divide-y">
-                <li
-                    v-for="e in employees"
-                    :key="e.id"
-                    class="flex flex-wrap items-center gap-3 py-3"
-                >
-                    <div class="min-w-48 flex-1">
-                        <p class="font-semibold">
-                            {{ e.name }}
-                            <StatusBadge
-                                v-if="!e.is_active"
-                                label="Nonaktif"
-                                color="muted"
-                                class="ml-1"
-                            />
-                        </p>
-                        <p class="text-sm text-muted-foreground">
-                            {{ e.position }}
-                        </p>
-                        <p v-if="e.account" class="mt-1 text-sm break-all">
-                            {{ e.account.email }} ·
-                            {{ e.account.role ?? 'tanpa peran' }}
-                            <StatusBadge
-                                v-if="!e.account.is_active"
-                                label="Akun nonaktif"
-                                color="danger"
-                                class="ml-1"
-                            />
-                            <StatusBadge
-                                v-else-if="!e.account.can_attend"
-                                label="Peran tanpa izin absen"
-                                color="warning"
-                                class="ml-1"
-                            />
-                        </p>
-                        <p v-else class="mt-1 text-sm text-muted-foreground">
-                            Belum punya akun absen
-                        </p>
-                        <p
-                            v-if="e.account"
-                            class="mt-1 flex items-center gap-1.5 text-sm"
-                            :class="
-                                e.face
-                                    ? 'text-success-strong'
-                                    : 'text-muted-foreground'
-                            "
-                        >
-                            <ScanFace class="size-4" />
-                            <template v-if="e.face"
-                                >Wajah terdaftar
-                                {{ formatDateTime(e.face.enrolled_at) }}
-                                <a
-                                    v-if="e.face.has_photo"
-                                    :href="facePhoto(e.id).url"
-                                    target="_blank"
-                                    rel="noopener"
-                                    class="ml-1 text-primary hover:underline"
-                                    >Lihat foto</a
-                                ></template
-                            >
-                            <template v-else
-                                >Belum mendaftarkan wajah di HRIS</template
-                            >
-                        </p>
-                    </div>
-                    <div
-                        v-if="canManage"
-                        class="flex w-full flex-wrap gap-2 sm:w-auto"
-                    >
-                        <template v-if="e.account">
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                @click="unlinking = e"
-                                >Lepas akun</Button
-                            >
-                            <Button
-                                v-if="e.face"
-                                variant="outline"
-                                size="sm"
-                                @click="resetting = e"
-                                >Reset wajah</Button
-                            >
-                        </template>
-                        <template v-else>
-                            <Button
-                                size="sm"
-                                class="bg-brand-gradient"
-                                @click="openDialog(e, 'create')"
-                                ><UserPlus /> Buat akun</Button
-                            >
-                            <Button
-                                v-if="accounts.length"
-                                variant="outline"
-                                size="sm"
-                                @click="openDialog(e, 'link')"
-                                >Pakai akun yang ada</Button
-                            >
-                        </template>
-                    </div>
-                </li>
-            </ul>
-        </section>
-
         <TodayTab
-            v-else-if="tab === 'today'"
+            v-if="tab === 'today'"
             :data="today"
             :employees="employees"
             :can-manage="canManage"
@@ -615,124 +398,6 @@ const numberFields = [
         <PhotoRetentionCard
             v-if="tab === 'settings' && canManage"
             :counts="photoRetention"
-        />
-
-        <Dialog
-            :open="dialog !== null"
-            @update:open="(v) => !v && (dialog = null)"
-        >
-            <DialogContent class="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle>{{
-                        dialog?.mode === 'create'
-                            ? `Buat akun absen · ${dialog?.employee.name}`
-                            : `Pakai akun yang ada · ${dialog?.employee.name}`
-                    }}</DialogTitle>
-                    <DialogDescription>
-                        {{
-                            dialog?.mode === 'create'
-                                ? 'Akun baru berperan Karyawan: hanya bisa absen, tidak bisa membuka Team.'
-                                : 'Peran akun tidak diubah. Pastikan perannya punya izin absen.'
-                        }}
-                    </DialogDescription>
-                </DialogHeader>
-                <form
-                    id="account-form"
-                    class="grid gap-3"
-                    @submit.prevent="submitDialog"
-                >
-                    <template v-if="dialog?.mode === 'create'">
-                        <div class="grid gap-1.5">
-                            <Label for="acc_email">Email login</Label>
-                            <Input
-                                id="acc_email"
-                                v-model="createForm.email"
-                                type="email"
-                                autocomplete="off"
-                            />
-                            <InputError :message="createForm.errors.email" />
-                        </div>
-                        <div class="grid gap-1.5">
-                            <Label for="acc_phone">No. HP (opsional)</Label>
-                            <Input
-                                id="acc_phone"
-                                v-model="createForm.phone"
-                                inputmode="tel"
-                            />
-                            <InputError :message="createForm.errors.phone" />
-                        </div>
-                        <div class="grid gap-1.5">
-                            <Label for="acc_password">Password awal</Label>
-                            <Input
-                                id="acc_password"
-                                v-model="createForm.password"
-                                type="password"
-                                autocomplete="new-password"
-                            />
-                            <p class="text-xs text-muted-foreground">
-                                Berikan ke karyawan. Ia bisa menggantinya di
-                                pengaturan akun.
-                            </p>
-                            <InputError :message="createForm.errors.password" />
-                        </div>
-                    </template>
-                    <div v-else class="grid gap-1.5">
-                        <Label for="acc_user">Akun</Label>
-                        <select
-                            id="acc_user"
-                            v-model.number="linkForm.user_id"
-                            :class="selectClass"
-                        >
-                            <option :value="null" disabled>Pilih akun</option>
-                            <option
-                                v-for="a in accounts"
-                                :key="a.id"
-                                :value="a.id"
-                            >
-                                {{ a.label }}
-                            </option>
-                        </select>
-                        <InputError :message="linkForm.errors.user_id" />
-                    </div>
-                </form>
-                <DialogFooter>
-                    <Button variant="outline" @click="dialog = null"
-                        >Batal</Button
-                    >
-                    <Button
-                        type="submit"
-                        form="account-form"
-                        :disabled="
-                            createForm.processing ||
-                            linkForm.processing ||
-                            (dialog?.mode === 'link' && !linkForm.user_id)
-                        "
-                        >Simpan</Button
-                    >
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-
-        <ConfirmDialog
-            :open="resetting !== null"
-            :title="`Reset wajah ${resetting?.name}?`"
-            description="Sidik dan foto wajahnya dihapus. Ia harus mendaftar ulang di HRIS sebelum bisa absen."
-            confirm-text="Reset wajah"
-            destructive
-            :processing="busy"
-            @update:open="(v) => !v && !busy && (resetting = null)"
-            @confirm="confirmResetFace"
-        />
-
-        <ConfirmDialog
-            :open="unlinking !== null"
-            :title="`Lepas akun dari ${unlinking?.name}?`"
-            description="Karyawan tidak bisa absen sampai ditautkan lagi. Akunnya tetap ada di Kelola User."
-            confirm-text="Lepas akun"
-            destructive
-            :processing="busy"
-            @update:open="(v) => !v && !busy && (unlinking = null)"
-            @confirm="confirmUnlink"
         />
     </div>
 </template>

@@ -171,7 +171,7 @@ export const navigation: NavGroup[] = [
                 permissions: ['expense.view'],
             },
             {
-                title: 'Karyawan',
+                title: 'Karyawan & Akun',
                 href: employeesIndex(),
                 icon: UserCog,
                 permissions: ['employee.view'],

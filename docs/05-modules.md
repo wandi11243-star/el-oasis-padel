@@ -18,7 +18,7 @@ Format: setiap modul berisi route (nama route Laravel), halaman Vue (`resources/
 | Member           | `IdCard`          | members.index         | member.view                                |
 | Pendapatan       | `Wallet`          | incomes.index         | income.view / income.create-basic          |
 | Pengeluaran      | `Receipt`         | expenses.index        | expense.view                               |
-| Karyawan         | `UserCog`         | employees.index       | employee.view                              |
+| Karyawan & Akun  | `UserCog`         | employees.index       | employee.view                              |
 | Laporan          | `FileSpreadsheet` | reports.index         | report.view                                |
 | Pengaturan       | `Settings`        | settings.club         | settings.operational / settings.investment |
 | Kelola User      | `UserPlus`        | users.index           | user.manage                                |
@@ -143,7 +143,7 @@ Pencarian pelanggan form member: `members.customer-search` (GET, `member.manage`
 
 ## M9 — Karyawan & Payroll
 
-`employees.index|store|update|destroy`, `payroll.store` (POST, pilih periode, BR-36). Tabel: Nama, Posisi, Gaji/Bulan, Mulai, Status, aksi + baris TOTAL GAJI (aktif). Tombol "📥 Catat gaji bulan ini ke Pengeluaran" (disabled + info jika periode sudah diposting). Riwayat payroll run.
+`employees.index|store|update|destroy`, `payroll.store` (POST, pilih periode, BR-36). Sejak BR-128 halaman ini bernama **Karyawan & Akun** dan menjadi pusat akun karyawan: daftar per orang berisi nama, posisi, gaji/bulan, mulai, status, lalu akun login (email, peran, status akun, keterangan akses Team/HRIS, status wajah) dan tombol Buat akun (dengan pilihan peran untuk `user.manage`, selain itu Karyawan), Pakai akun yang ada, Ubah akun dan Aktifkan/Nonaktifkan (`user.manage`, lewat `users.update|toggle-active`), Foto wajah, Reset wajah (`attendance.manage`), Lepas akun. Form Tambah karyawan punya pilihan "Buatkan akun login sekarang". Route akun: `employees.account.create|link|unlink` (POST/PUT/DELETE `employees/{employee}/account`, `attendance.manage` atau `user.manage`, dicek controller). Ringkasan jumlah aktif dan TOTAL GAJI di atas daftar. Tombol "📥 Catat gaji bulan ini ke Pengeluaran" (disabled + info jika periode sudah diposting). Riwayat payroll run.
 
 `GET /employees` membutuhkan `employee.view`, mutasi master membutuhkan `employee.manage`, dan `POST /payroll` membutuhkan `payroll.run` (terpisah). Periode default bulan ini; pemilihan periode lain tersedia. Konfirmasi menampilkan jumlah karyawan aktif dan total gaji dari server. Riwayat berisi periode, jumlah karyawan, total, pencatat, dan dialog rincian snapshot nama/gaji. Tidak tersedia aksi edit/hapus payroll; pengeluaran otomatis juga dilindungi BR-37.
 
@@ -174,7 +174,7 @@ Blokir lapangan: `club-settings.court-blocks.store` (POST `/club-settings/court-
 
 ## M12 — Kelola User
 
-`users.index|store|update`, `users.toggle-active`. Kolom: nama, email, HP, peran, status, login terakhir. Form: nama, email, HP, peran (Select dari semua peran, termasuk peran custom), password awal (atau kirim link reset). Tidak bisa menonaktifkan diri sendiri / owner terakhir.
+`users.index|store|update`, `users.toggle-active`. Pilihan tampilan `show`: Akun non-karyawan (bawaan), Akun karyawan, Semua akun (BR-128); bawaan disertai tombol ke Karyawan & Akun. Kolom: nama, email, HP, Karyawan (nama karyawan tertaut), peran, status, login terakhir. Form: nama, email, HP, peran (Select dari semua peran, termasuk peran custom), password awal (atau kirim link reset). Tidak bisa menonaktifkan diri sendiri / owner terakhir.
 
 ## M12b — Peran & Izin
 
@@ -245,13 +245,13 @@ Menu Member & Komunitas membuka Analisa komunitas bagi pengguna dengan community
 
 ## Absensi (HRIS H1)
 
-`GET /attendance` (`attendance.index`, `attendance.view` atau `attendance.manage`, dicek controller) → `pages/attendance/Index.vue`. Menu **Absensi** (ikon `Fingerprint`) di grup Keuangan setelah Karyawan. Tab **Akun karyawan**: daftar karyawan dengan akun tertaut, tombol Buat akun / Pakai akun yang ada / Lepas akun. Tab **Pengaturan**: lokasi klub (input lintang/bujur, tombol "Pakai lokasi saya sekarang", tautan peta) dan aturan absen. Mutasi memakai `attendance.manage`: `attendance.accounts.create|link|unlink` (POST/PUT/DELETE `attendance/employees/{employee}/account`) dan `attendance.settings.update`. Halaman Absensi dipisah dari halaman Karyawan agar tidak bentrok dengan revisi tampilan Karyawan (PR #32); tab persetujuan, jadwal shift, dan rekap ditambahkan di H2–H5.
+`GET /attendance` (`attendance.index`, `attendance.view` atau `attendance.manage`, dicek controller) → `pages/attendance/Index.vue`. Menu **Absensi** (ikon `Fingerprint`) di grup Keuangan setelah Karyawan. Tab Akun karyawan dipindah ke halaman Karyawan & Akun (BR-128); `?tab=accounts` diarahkan ke sana. Tab **Pengaturan**: lokasi klub (input lintang/bujur, tombol "Pakai lokasi saya sekarang", tautan peta) dan aturan absen. Mutasi memakai `attendance.manage`: `attendance.settings.update` dan aksi tab lainnya. Halaman Absensi dipisah dari halaman Karyawan agar tidak bentrok dengan revisi tampilan Karyawan (PR #32); tab persetujuan, jadwal shift, dan rekap ditambahkan di H2–H5.
 
 **HRIS H2:** halaman Absensi mendapat tab **Jadwal shift** (grid karyawan × Senin–Minggu, navigasi minggu `?week=`, Simpan jadwal, Salin minggu lalu) dan **Master shift** (tambah/ubah/hapus, warna, aktif). Tab aktif tersimpan di `?tab=`. Route `attendance.shifts.store|update|destroy`, `attendance.schedule.save` (PUT) dan `attendance.schedule.copy` (POST), semuanya `attendance.manage`.
 
 ## HRIS (H3)
 
-Host `hris.eloasispadel.com` (`config/hris.php`: `HRIS_HOST`, `HRIS_URL`; middleware `EnsureHrisHost`, loopback di lokal/testing/demo). Route `/hris` (`hris.home`), `/hris/face` (`hris.face.create|store`), semuanya `auth` + `can:attendance.self`, layout `HrisLayout` tanpa sidebar. Root host HRIS: tamu → `login?portal=hris`, karyawan → beranda HRIS. Akun yang hanya punya `attendance.self` (peran Karyawan) yang login di Team melihat halaman "Akun ini untuk absensi" dengan tombol ke HRIS, tidak dipindah host (BR-126). Mesin wajah `resources/js/lib/face` (YuNet + SFace di onnxruntime-web, dimuat dinamis hanya di halaman HRIS, model di Cache API). Admin: tab Akun karyawan menampilkan status wajah, tautan foto (`attendance.faces.photo`), dan Reset wajah (`attendance.faces.reset`).
+Host `hris.eloasispadel.com` (`config/hris.php`: `HRIS_HOST`, `HRIS_URL`; middleware `EnsureHrisHost`, loopback di lokal/testing/demo). Route `/hris` (`hris.home`), `/hris/face` (`hris.face.create|store`), semuanya `auth` + `can:attendance.self`, layout `HrisLayout` tanpa sidebar. Root host HRIS: tamu → `login?portal=hris`, karyawan → beranda HRIS. Akun yang hanya punya `attendance.self` (peran Karyawan) yang login di Team melihat halaman "Akun ini untuk absensi" dengan tombol ke HRIS, tidak dipindah host (BR-126). Mesin wajah `resources/js/lib/face` (YuNet + SFace di onnxruntime-web, dimuat dinamis hanya di halaman HRIS, model di Cache API). Admin: halaman Karyawan & Akun menampilkan status wajah, tombol Foto wajah (`attendance.faces.photo`), dan Reset wajah (`attendance.faces.reset`).
 
 **HRIS H4:** beranda HRIS menampilkan jam server, shift hari ini, absen masuk/pulang hari kerja berjalan, tombol absen berikutnya, dan riwayat bulan ini. Halaman `/hris/punch/{in|out}` (`hris.punch.create|store`): lokasi GPS (akurasi terbaik maks 15 detik, berhenti ≤ 20 m), kamera depan, sidik di HP, foto potongan 320 px; bila server meminta alasan, foto dan lokasi dipakai ulang dan karyawan cukup menulis alasan. Pengguna login yang membuka halaman tamu (mis. `/login`) kini diarahkan ke `/` (sesuai izin) alih-alih `/dashboard`.
 

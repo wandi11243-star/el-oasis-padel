@@ -36,22 +36,28 @@ it('izin absensi bawaan per peran', function (string $role, array $expected) {
     ['student', []],
 ]);
 
-it('halaman Absensi terbuka untuk pengelola dan view-only tanpa pilihan akun', function () {
+it('akun karyawan dikelola di halaman Karyawan; view-only tanpa pilihan akun', function () {
     $employee = Employee::factory()->create(['name' => 'Rani']);
     User::factory()->create(['email' => 'lepas@eloasis.test']);
 
     $this->actingAs(User::factory()->withRole('manager')->create())->get(route('attendance.index'))
         ->assertInertia(fn (Assert $page) => $page->component('attendance/Index')->where('canManage', true)
-            ->where('employees.0.name', 'Rani')->where('employees.0.account', null)
-            ->where('settings.radius_m', 30)->where('settings.venue_lat', null)
-            ->where('accounts', fn ($a) => collect($a)->contains(fn ($row) => str_contains($row['label'], 'lepas@eloasis.test'))));
+            ->where('settings.radius_m', 30)->where('settings.venue_lat', null)->missing('accounts'));
+    $this->actingAs(User::factory()->withRole('manager')->create())->get(route('attendance.index', ['tab' => 'accounts']))
+        ->assertRedirect(route('employees.index'));
+
+    $this->actingAs(User::factory()->withRole('manager')->create())->get(route('employees.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('employees.0.name', 'Rani')->where('employees.0.account', null)
+            ->where('can.manageAccounts', true)
+            ->where('accountOptions', fn ($a) => collect($a)->contains(fn ($row) => str_contains($row['label'], 'lepas@eloasis.test'))));
 
     $viewer = User::factory()->create();
-    $viewer->givePermissionTo('attendance.view');
-    $this->actingAs($viewer)->get(route('attendance.index'))
-        ->assertInertia(fn (Assert $page) => $page->where('canManage', false)->where('accounts', []));
+    $viewer->givePermissionTo(['attendance.view', 'employee.view']);
+    $this->actingAs($viewer)->get(route('employees.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('can.manageAccounts', false)->where('accountOptions', [])
+            ->where('employees.0.account', null)->where('employees.0.face', null));
     $this->actingAs($viewer)->put(route('attendance.settings.update'), ['radius_m' => 50])->assertForbidden();
-    $this->actingAs($viewer)->post(route('attendance.accounts.create', $employee), [])->assertForbidden();
+    $this->actingAs($viewer)->post(route('employees.account.create', $employee), [])->assertForbidden();
     expect($employee->fresh()->user_id)->toBeNull();
 });
 
@@ -59,7 +65,7 @@ it('membuat akun Karyawan baru dan menautkannya', function () {
     $employee = Employee::factory()->create(['name' => 'Budi Santoso']);
     $manager = User::factory()->withRole('manager')->create();
 
-    $this->actingAs($manager)->post(route('attendance.accounts.create', $employee), [
+    $this->actingAs($manager)->post(route('employees.account.create', $employee), [
         'email' => 'BUDI@eloasis.test', 'phone' => '0812', 'password' => 'rahasia123',
     ])->assertSessionHasNoErrors();
 
@@ -70,7 +76,7 @@ it('membuat akun Karyawan baru dan menautkannya', function () {
     expect(Activity::query()->where('log_name', 'employee')->where('event', 'account')->count())->toBe(1);
 
     // Karyawan yang sudah punya akun tidak bisa dibuatkan lagi.
-    $this->actingAs($manager)->post(route('attendance.accounts.create', $employee), [
+    $this->actingAs($manager)->post(route('employees.account.create', $employee), [
         'email' => 'budi2@eloasis.test', 'password' => 'rahasia123',
     ])->assertSessionHasErrors('email');
     expect(User::query()->where('email', 'budi2@eloasis.test')->exists())->toBeFalse();
@@ -81,9 +87,9 @@ it('menolak email yang sudah dipakai dan password lemah', function () {
     User::factory()->create(['email' => 'ada@eloasis.test']);
     $manager = User::factory()->withRole('manager')->create();
 
-    $this->actingAs($manager)->post(route('attendance.accounts.create', $employee), ['email' => 'ada@eloasis.test', 'password' => 'rahasia123'])
+    $this->actingAs($manager)->post(route('employees.account.create', $employee), ['email' => 'ada@eloasis.test', 'password' => 'rahasia123'])
         ->assertSessionHasErrors('email');
-    $this->actingAs($manager)->post(route('attendance.accounts.create', $employee), ['email' => 'baru@eloasis.test', 'password' => '1'])
+    $this->actingAs($manager)->post(route('employees.account.create', $employee), ['email' => 'baru@eloasis.test', 'password' => '1'])
         ->assertSessionHasErrors('password');
     expect($employee->fresh()->user_id)->toBeNull();
 });
@@ -93,16 +99,16 @@ it('menautkan akun yang ada tanpa mengubah perannya; satu akun hanya untuk satu 
     $cashier = User::factory()->withRole('cashier')->create();
     $manager = User::factory()->withRole('manager')->create();
 
-    $this->actingAs($manager)->put(route('attendance.accounts.link', $a), ['user_id' => $cashier->id])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->put(route('employees.account.link', $a), ['user_id' => $cashier->id])->assertSessionHasNoErrors();
     expect($a->fresh()->user_id)->toBe($cashier->id)->and($cashier->fresh()->primaryRole()?->name)->toBe('cashier');
 
-    $this->actingAs($manager)->put(route('attendance.accounts.link', $b), ['user_id' => $cashier->id])->assertSessionHasErrors('user_id');
+    $this->actingAs($manager)->put(route('employees.account.link', $b), ['user_id' => $cashier->id])->assertSessionHasErrors('user_id');
     expect($b->fresh()->user_id)->toBeNull();
 
-    $this->actingAs($manager)->delete(route('attendance.accounts.unlink', $a))->assertSessionHasNoErrors();
+    $this->actingAs($manager)->delete(route('employees.account.unlink', $a))->assertSessionHasNoErrors();
     expect($a->fresh()->user_id)->toBeNull()->and(User::query()->whereKey($cashier->id)->exists())->toBeTrue();
 
-    $this->actingAs($manager)->put(route('attendance.accounts.link', $b), ['user_id' => $cashier->id])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->put(route('employees.account.link', $b), ['user_id' => $cashier->id])->assertSessionHasNoErrors();
     expect($b->fresh()->user_id)->toBe($cashier->id);
 });
 
