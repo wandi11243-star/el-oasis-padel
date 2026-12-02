@@ -51,7 +51,9 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Tolak login user nonaktif dengan pesan jelas (docs/02).
         Fortify::authenticateUsing(function (Request $request): ?User {
-            $user = User::query()->where('email', $request->string('email')->toString())->first();
+            $login = mb_strtolower(trim($request->string(Fortify::username())->toString()));
+            $user = $login === '' ? null : User::query()
+                ->where(fn ($q) => $q->where('username', $login)->orWhere('email', $login))->first();
 
             if (! $user || ! Hash::check($request->string('password')->toString(), $user->password)) {
                 return null;

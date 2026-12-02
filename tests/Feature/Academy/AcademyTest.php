@@ -219,7 +219,7 @@ it('cookie login aman dipakai ulang pada host Academy dan penonaktifan akun berl
     config(['session.driver' => 'database', 'session.cookie' => 'academy_test_session', 'session.domain' => '.eloasispadel.com', 'session.secure' => true, 'session.same_site' => 'lax']);
     $this->app['session']->forgetDrivers();
     $this->app->forgetInstance('session.store');
-    $login = $this->post('https://team.eloasispadel.com/login', ['email' => $this->owner->email, 'password' => 'password']);
+    $login = $this->post('https://team.eloasispadel.com/login', ['login' => $this->owner->username, 'password' => 'password']);
     $this->assertAuthenticatedAs($this->owner);
     $cookie = collect($login->headers->getCookies())->first(fn ($cookie) => $cookie->getName() === 'academy_test_session');
     expect($cookie)->not->toBeNull()->and($cookie->getDomain())->toBe('.eloasispadel.com')->and($cookie->isSecure())->toBeTrue()->and($cookie->isHttpOnly())->toBeTrue();

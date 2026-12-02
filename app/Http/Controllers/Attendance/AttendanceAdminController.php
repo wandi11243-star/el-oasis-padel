@@ -55,7 +55,7 @@ class AttendanceAdminController extends Controller
                 ->map(fn (Employee $e): array => [
                     'id' => $e->id, 'name' => $e->name, 'position' => $e->position, 'is_active' => $e->is_active,
                     'account' => $e->user ? [
-                        'id' => $e->user->id, 'name' => $e->user->name, 'email' => $e->user->email,
+                        'id' => $e->user->id, 'name' => $e->user->name, 'email' => $e->user->email, 'username' => $e->user->username,
                         'is_active' => $e->user->is_active, 'role' => $e->user->primaryRole()?->displayName(),
                         'can_attend' => $e->user->can('attendance.self'),
                     ] : null,

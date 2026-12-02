@@ -66,7 +66,7 @@ it('membuat akun Karyawan baru dan menautkannya', function () {
     $manager = User::factory()->withRole('manager')->create();
 
     $this->actingAs($manager)->post(route('employees.account.create', $employee), [
-        'email' => 'BUDI@eloasis.test', 'phone' => '0812', 'password' => 'rahasia123',
+        'username' => 'budi', 'email' => 'BUDI@eloasis.test', 'phone' => '0812', 'password' => 'rahasia123',
     ])->assertSessionHasNoErrors();
 
     $user = User::query()->where('email', 'budi@eloasis.test')->sole();
@@ -77,8 +77,8 @@ it('membuat akun Karyawan baru dan menautkannya', function () {
 
     // Karyawan yang sudah punya akun tidak bisa dibuatkan lagi.
     $this->actingAs($manager)->post(route('employees.account.create', $employee), [
-        'email' => 'budi2@eloasis.test', 'password' => 'rahasia123',
-    ])->assertSessionHasErrors('email');
+        'username' => 'budi2', 'email' => 'budi2@eloasis.test', 'password' => 'rahasia123',
+    ])->assertSessionHasErrors('username');
     expect(User::query()->where('email', 'budi2@eloasis.test')->exists())->toBeFalse();
 });
 
@@ -87,9 +87,9 @@ it('menolak email yang sudah dipakai dan password lemah', function () {
     User::factory()->create(['email' => 'ada@eloasis.test']);
     $manager = User::factory()->withRole('manager')->create();
 
-    $this->actingAs($manager)->post(route('employees.account.create', $employee), ['email' => 'ada@eloasis.test', 'password' => 'rahasia123'])
+    $this->actingAs($manager)->post(route('employees.account.create', $employee), ['username' => 'ada', 'email' => 'ada@eloasis.test', 'password' => 'rahasia123'])
         ->assertSessionHasErrors('email');
-    $this->actingAs($manager)->post(route('employees.account.create', $employee), ['email' => 'baru@eloasis.test', 'password' => '1'])
+    $this->actingAs($manager)->post(route('employees.account.create', $employee), ['username' => 'baru', 'email' => 'baru@eloasis.test', 'password' => '1'])
         ->assertSessionHasErrors('password');
     expect($employee->fresh()->user_id)->toBeNull();
 });

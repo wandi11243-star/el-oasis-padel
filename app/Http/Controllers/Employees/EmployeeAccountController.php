@@ -51,26 +51,32 @@ class EmployeeAccountController extends Controller
     /**
      * Isian akun baru. Tanpa `user.manage`, peran selalu Karyawan.
      *
-     * @return array{email: string, phone: string|null, password: string, role: string}
+     * @return array{username: string, email: string|null, phone: string|null, password: string|null, role: string}
      */
     public static function validatedAccount(Request $request, User $by, string $prefix = ''): array
     {
         $canPickRole = $by->can('user.manage');
+        $key = $prefix === '' ? 'username' : rtrim($prefix, '.').'.username';
+        $input = $request->all();
+        data_set($input, $key, mb_strtolower(trim((string) data_get($input, $key))));
+        $request->merge($input);
         $data = $request->validate([
-            $prefix.'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
+            $prefix.'username' => ['required', 'string', 'regex:'.User::USERNAME_PATTERN, Rule::unique('users', 'username')],
+            $prefix.'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')],
             $prefix.'phone' => ['nullable', 'string', 'max:20'],
-            $prefix.'password' => ['required', 'string', Password::defaults()],
+            $prefix.'password' => ['nullable', 'string', Password::defaults()],
             $prefix.'role' => $canPickRole
                 ? ['nullable', Rule::exists('roles', 'name')]
                 : ['nullable', Rule::in([Permissions::STAFF_ROLE])],
-        ], [], [$prefix.'phone' => 'no. HP', $prefix.'role' => 'peran', $prefix.'email' => 'email', $prefix.'password' => 'password']);
+        ], [], [$prefix.'phone' => 'no. HP', $prefix.'role' => 'peran', $prefix.'username' => 'username', $prefix.'email' => 'email', $prefix.'password' => 'password']);
 
         $get = fn (string $key): mixed => data_get($data, $prefix === '' ? $key : rtrim($prefix, '.').'.'.$key);
 
         return [
-            'email' => mb_strtolower((string) $get('email')),
+            'username' => mb_strtolower((string) $get('username')),
+            'email' => $get('email') ? mb_strtolower((string) $get('email')) : null,
             'phone' => $get('phone') ?: null,
-            'password' => (string) $get('password'),
+            'password' => $get('password') ? (string) $get('password') : null,
             'role' => (string) ($get('role') ?: Permissions::STAFF_ROLE),
         ];
     }

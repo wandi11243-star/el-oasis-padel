@@ -37,7 +37,7 @@ final class LinkEmployeeAccount
                 activity('employee')->performedOn($record)->causedBy($by)->event('account')
                     ->withProperties(['old' => ['user_id' => $before], 'attributes' => ['user_id' => $record->user_id]])
                     ->log($account
-                        ? "Menautkan akun {$account->email} ke karyawan {$record->name}"
+                        ? "Menautkan akun @{$account->username} ke karyawan {$record->name}"
                         : "Melepas akun dari karyawan {$record->name}");
             }
 

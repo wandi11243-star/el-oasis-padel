@@ -8,7 +8,7 @@ import {
     Trash2,
     UserPlus,
 } from '@lucide/vue';
-import { computed, h, ref } from 'vue';
+import { computed, h, ref, watch } from 'vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import DataTable from '@/components/app/DataTable.vue';
@@ -50,7 +50,8 @@ import {
 type Account = {
     id: number;
     name: string;
-    email: string;
+    username: string;
+    email: string | null;
     phone: string | null;
     is_active: boolean;
     role: string | null;
@@ -111,6 +112,7 @@ const open = ref(false);
 const editing = ref<Employee | null>(null);
 const deleting = ref<Employee | null>(null);
 const blankAccount = () => ({
+    username: '',
     email: '',
     phone: '',
     password: '',
@@ -164,6 +166,27 @@ function remove(): void {
     });
 }
 
+/** Usulan username dari kata pertama nama (BR-131); tetap bisa diubah. */
+function usernameFrom(name: string): string {
+    return (
+        name
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim()
+            .split(/\s+/)[0]
+            ?.replace(/[^a-z0-9._-]/g, '')
+            .slice(0, 50) ?? ''
+    );
+}
+watch(
+    () => form.create_account,
+    (on) => {
+        if (on && !form.account.username)
+            form.account.username = usernameFrom(form.name);
+    },
+);
+
 // ---------- Akun login ----------
 const accountDialog = ref<{
     employee: Employee;
@@ -173,6 +196,7 @@ const createForm = useForm(blankAccount());
 const linkForm = useForm({ user_id: null as number | null });
 const editForm = useForm({
     name: '',
+    username: '',
     email: '',
     phone: '',
     role: '',
@@ -188,10 +212,12 @@ function openAccount(
     linkForm.reset();
     linkForm.clearErrors();
     editForm.clearErrors();
+    if (mode === 'create') createForm.username = usernameFrom(employee.name);
     if (mode === 'edit' && employee.account) {
         Object.assign(editForm, {
             name: employee.account.name,
-            email: employee.account.email,
+            username: employee.account.username,
+            email: employee.account.email ?? '',
             phone: employee.account.phone ?? '',
             role: employee.account.role ?? STAFF,
             password: '',
@@ -425,7 +451,10 @@ const historyColumns: ColumnDef<PayrollRun, unknown>[] = [
                             <p class="break-all">
                                 <KeyRound
                                     class="mr-1 inline size-3.5 text-muted-foreground"
-                                />{{ e.account.email }}
+                                />@{{ e.account.username
+                                }}<template v-if="e.account.email">
+                                    · {{ e.account.email }}</template
+                                >
                             </p>
                             <p class="mt-1 flex flex-wrap items-center gap-1">
                                 <StatusBadge
@@ -685,7 +714,25 @@ const historyColumns: ColumnDef<PayrollRun, unknown>[] = [
                         >
                         <template v-if="form.create_account">
                             <div class="grid gap-1.5">
-                                <Label for="new_acc_email">Email login</Label>
+                                <Label for="new_acc_username"
+                                    >Username (untuk login)</Label
+                                >
+                                <Input
+                                    id="new_acc_username"
+                                    v-model="form.account.username"
+                                    autocapitalize="none"
+                                    spellcheck="false"
+                                    autocomplete="off"
+                                    placeholder="contoh: rizki"
+                                />
+                                <InputError
+                                    :message="form.errors['account.username']"
+                                />
+                            </div>
+                            <div class="grid gap-1.5">
+                                <Label for="new_acc_email"
+                                    >Email (opsional)</Label
+                                >
                                 <Input
                                     id="new_acc_email"
                                     v-model="form.account.email"
@@ -734,14 +781,18 @@ const historyColumns: ColumnDef<PayrollRun, unknown>[] = [
                             </div>
                             <div class="grid gap-1.5">
                                 <Label for="new_acc_password"
-                                    >Password awal</Label
+                                    >Password awal (opsional)</Label
                                 >
                                 <Input
                                     id="new_acc_password"
                                     v-model="form.account.password"
                                     type="password"
                                     autocomplete="new-password"
+                                    placeholder="Kosongkan = password default"
                                 />
+                                <p class="text-xs text-muted-foreground">
+                                    Wajib diganti karyawan saat login pertama.
+                                </p>
                                 <InputError
                                     :message="form.errors['account.password']"
                                 />
@@ -792,7 +843,21 @@ const historyColumns: ColumnDef<PayrollRun, unknown>[] = [
                 >
                     <template v-if="accountDialog?.mode === 'create'">
                         <div class="grid gap-1.5">
-                            <Label for="acc_email">Email login</Label>
+                            <Label for="acc_username"
+                                >Username (untuk login)</Label
+                            >
+                            <Input
+                                id="acc_username"
+                                v-model="createForm.username"
+                                autocapitalize="none"
+                                spellcheck="false"
+                                autocomplete="off"
+                                placeholder="contoh: rizki"
+                            />
+                            <InputError :message="createForm.errors.username" />
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label for="acc_email">Email (opsional)</Label>
                             <Input
                                 id="acc_email"
                                 v-model="createForm.email"
@@ -828,16 +893,20 @@ const historyColumns: ColumnDef<PayrollRun, unknown>[] = [
                             <InputError :message="createForm.errors.phone" />
                         </div>
                         <div class="grid gap-1.5">
-                            <Label for="acc_password">Password awal</Label>
+                            <Label for="acc_password"
+                                >Password awal (opsional)</Label
+                            >
                             <Input
                                 id="acc_password"
                                 v-model="createForm.password"
                                 type="password"
                                 autocomplete="new-password"
+                                placeholder="Kosongkan = password default"
                             />
                             <p class="text-xs text-muted-foreground">
-                                Berikan ke karyawan. Ia bisa menggantinya di
-                                pengaturan akun.
+                                Berikan username dan password ini ke karyawan.
+                                Ia wajib membuat password baru saat login
+                                pertama.
                             </p>
                             <InputError :message="createForm.errors.password" />
                         </div>
@@ -865,7 +934,21 @@ const historyColumns: ColumnDef<PayrollRun, unknown>[] = [
                     </div>
                     <template v-else>
                         <div class="grid gap-1.5">
-                            <Label for="edit_acc_email">Email login</Label>
+                            <Label for="edit_acc_username"
+                                >Username (untuk login)</Label
+                            >
+                            <Input
+                                id="edit_acc_username"
+                                v-model="editForm.username"
+                                autocapitalize="none"
+                                spellcheck="false"
+                                autocomplete="off"
+                                placeholder="contoh: rizki"
+                            />
+                            <InputError :message="editForm.errors.username" />
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label for="edit_acc_email">Email (opsional)</Label>
                             <Input
                                 id="edit_acc_email"
                                 v-model="editForm.email"

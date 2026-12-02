@@ -14,7 +14,7 @@ it('Owner bisa membuat akun berperan Kasir langsung dari karyawan', function ():
     $owner = User::factory()->withRole('owner')->create();
 
     $this->actingAs($owner)->post(route('employees.account.create', $employee), [
-        'email' => 'regga@eloasis.test', 'password' => 'rahasia123', 'role' => 'cashier',
+        'username' => 'regga', 'email' => 'regga@eloasis.test', 'password' => 'rahasia123', 'role' => 'cashier',
     ])->assertSessionHasNoErrors();
 
     $user = User::query()->where('email', 'regga@eloasis.test')->sole();
@@ -30,12 +30,12 @@ it('tanpa izin Kelola User, akun baru selalu berperan Karyawan', function (): vo
     $attendanceAdmin->givePermissionTo(['attendance.manage', 'employee.view']);
 
     $this->actingAs($attendanceAdmin)->post(route('employees.account.create', $employee), [
-        'email' => 'staf@eloasis.test', 'password' => 'rahasia123', 'role' => 'manager',
+        'username' => 'staf', 'email' => 'staf@eloasis.test', 'password' => 'rahasia123', 'role' => 'manager',
     ])->assertSessionHasErrors('role');
     expect($employee->fresh()->user_id)->toBeNull();
 
     $this->actingAs($attendanceAdmin)->post(route('employees.account.create', $employee), [
-        'email' => 'staf@eloasis.test', 'password' => 'rahasia123',
+        'username' => 'staf', 'email' => 'staf@eloasis.test', 'password' => 'rahasia123',
     ])->assertSessionHasNoErrors();
     expect(User::query()->where('email', 'staf@eloasis.test')->sole()->primaryRole()?->name)->toBe(Permissions::STAFF_ROLE);
 
@@ -54,7 +54,7 @@ it('menambah karyawan sekaligus akun loginnya dalam satu simpan', function (): v
     expect(Employee::query()->where('name', 'Sinta')->exists())->toBeFalse();
 
     $this->actingAs($owner)->post(route('employees.store'), $payload + [
-        'create_account' => true, 'account' => ['email' => 'sinta@eloasis.test', 'password' => 'rahasia123', 'role' => 'cashier'],
+        'create_account' => true, 'account' => ['username' => 'sinta', 'email' => 'sinta@eloasis.test', 'password' => 'rahasia123', 'role' => 'cashier'],
     ])->assertSessionHasNoErrors();
 
     $employee = Employee::query()->where('name', 'Sinta')->sole();
@@ -83,7 +83,7 @@ it('pengelola karyawan tanpa izin akun tidak menerima data akun', function (): v
     $this->actingAs($hr)->delete(route('employees.account.unlink', $employee))->assertForbidden();
     $this->actingAs($hr)->post(route('employees.store'), [
         'name' => 'X', 'position' => 'Y', 'monthly_salary' => 1, 'start_date' => '2026-12-01', 'is_active' => true,
-        'create_account' => true, 'account' => ['email' => 'x@eloasis.test', 'password' => 'rahasia123'],
+        'create_account' => true, 'account' => ['username' => 'x', 'email' => 'x@eloasis.test', 'password' => 'rahasia123'],
     ])->assertForbidden();
     expect($employee->fresh()->user_id)->not->toBeNull();
 });

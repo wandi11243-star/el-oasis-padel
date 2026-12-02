@@ -33,7 +33,7 @@ const user = computed(() => page.props.auth.user);
         <Heading
             variant="small"
             title="Profile"
-            description="Perbarui nama dan alamat email Anda"
+            description="Perbarui nama dan alamat email Anda. Username diubah oleh admin di Kelola User."
         />
 
         <Form
@@ -56,15 +56,25 @@ const user = computed(() => page.props.auth.user);
             </div>
 
             <div class="grid gap-2">
-                <Label for="email">Alamat email</Label>
+                <Label for="username">Username (untuk login)</Label>
+                <Input
+                    id="username"
+                    class="mt-1 block w-full"
+                    :model-value="'@' + user.username"
+                    readonly
+                    disabled
+                />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="email">Alamat email (opsional)</Label>
                 <Input
                     id="email"
                     type="email"
                     class="mt-1 block w-full"
                     name="email"
-                    :default-value="user.email"
-                    required
-                    autocomplete="username"
+                    :default-value="user.email ?? ''"
+                    autocomplete="email"
                     placeholder="Alamat email"
                 />
                 <InputError class="mt-2" :message="errors.email" />

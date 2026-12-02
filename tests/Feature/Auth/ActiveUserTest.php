@@ -11,9 +11,9 @@ it('menolak login user nonaktif dengan pesan jelas', function () {
     $user = User::factory()->inactive()->create();
 
     $this->post(route('login.store'), [
-        'email' => $user->email,
+        'login' => $user->username,
         'password' => 'password',
-    ])->assertSessionHasErrors(['email' => 'Akun Anda dinonaktifkan. Hubungi Owner.']);
+    ])->assertSessionHasErrors(['login' => 'Akun Anda dinonaktifkan. Hubungi Owner.']);
 
     $this->assertGuest();
 });
@@ -33,7 +33,7 @@ it('mencatat waktu login terakhir & activity log saat login', function () {
     $user = User::factory()->withRole('cashier')->create();
 
     $this->post(route('login.store'), [
-        'email' => $user->email,
+        'login' => $user->username,
         'password' => 'password',
     ])->assertRedirect(route('home', absolute: false));
 

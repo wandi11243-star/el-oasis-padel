@@ -45,7 +45,8 @@ return [
     |
     */
 
-    'username' => 'email',
+    // BR-131: satu kolom login menerima username atau email.
+    'username' => 'login',
 
     'email' => 'email',
 

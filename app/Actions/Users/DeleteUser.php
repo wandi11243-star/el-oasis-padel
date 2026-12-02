@@ -37,8 +37,8 @@ final class DeleteUser
         try {
             DB::transaction(function () use ($user, $by): void {
                 activity('user')->performedOn($user)->causedBy($by)->event('deleted')
-                    ->withProperties(['old' => ['name' => $user->name, 'email' => $user->email, 'role' => $user->primaryRole()?->name]])
-                    ->log("Menghapus akun {$user->email}");
+                    ->withProperties(['old' => ['name' => $user->name, 'username' => $user->username, 'email' => $user->email, 'role' => $user->primaryRole()?->name]])
+                    ->log("Menghapus akun @{$user->username}");
                 $user->syncRoles([]);
                 $user->delete();
             });

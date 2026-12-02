@@ -27,7 +27,8 @@ import { update as updateSettings } from '@/routes/attendance/settings';
 type Account = {
     id: number;
     name: string;
-    email: string;
+    email: string | null;
+    username: string;
     is_active: boolean;
     role: string | null;
     can_attend: boolean;

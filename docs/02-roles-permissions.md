@@ -120,3 +120,7 @@ Grup izin baru **Absensi**: `attendance.self` (daftar wajah, absen, riwayat send
 ## Akses per akun (BR-130)
 
 Peran tetap satu per akun dan menjadi **titik awal**. Di Kelola User, `user.manage` bisa mencentang atau menghapus centang izin per akun: izin di luar peran disimpan sebagai *direct permission* spatie (tambahan), izin peran yang tidak dicentang disimpan di kolom `users.denied_permissions` (dicabut). Izin efektif = izin peran + tambahan − dicabut. `User::hasPermissionTo` dan `Gate::before` menolak izin yang dicabut, dan `permissionNames()` (menu, prop `auth.permissions`) ikut menguranginya. Owner selalu semua; tidak bisa mengubah modul akun sendiri. Mengganti peran tanpa daftar modul (misalnya dari halaman Karyawan) menghapus penyesuaian dan kembali ke bawaan peran baru. Contoh: akun berperan Karyawan bisa diberi modul Karyawan dan Absensi agar Admin/HRD membuka Team sekaligus tetap absen di HRIS.
+
+## Username dan password sementara (BR-131)
+
+Login memakai satu kolom **Username atau email** (`fortify.username = login`). Username wajib, unik, huruf kecil `a-z 0-9 . _ -`, 3–50 karakter; email opsional. Akun lama diberi username dari bagian depan emailnya saat migrasi. Password yang ditetapkan admin untuk akun orang lain (akun baru, ubah password, atau reset ke password default) bersifat sementara: `must_change_password` aktif dan middleware `EnsurePasswordChanged` mengarahkan semua halaman ke `/password/change` sampai pemilik akun membuat password baru.

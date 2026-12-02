@@ -58,7 +58,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'auth' => [
                 'user' => $user?->only([
-                    'id', 'name', 'email', 'phone', 'email_verified_at',
+                    'id', 'name', 'username', 'email', 'phone', 'email_verified_at',
                     'two_factor_confirmed_at', 'created_at', 'updated_at',
                 ]),
                 'role' => $role ? ['name' => $role->name, 'label' => $role->displayName()] : null,

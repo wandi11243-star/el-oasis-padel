@@ -20,7 +20,9 @@ use Spatie\Permission\Traits\HasRoles;
 /**
  * @property int $id
  * @property string $name
- * @property string $email
+ * @property string $username login utama (BR-131)
+ * @property string|null $email opsional sejak BR-131
+ * @property bool $must_change_password wajib ganti password sebelum memakai aplikasi
  * @property string|null $phone
  * @property bool $is_active user nonaktif tidak bisa login (EnsureUserIsActive)
  * @property list<string>|null $denied_permissions izin peran yang dicabut khusus akun ini (BR-130)
@@ -35,7 +37,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $updated_at
  * @property-read Employee|null $employee
  */
-#[Fillable(['name', 'email', 'phone', 'is_active', 'password'])]
+#[Fillable(['name', 'username', 'email', 'phone', 'is_active', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -74,6 +76,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
             'denied_permissions' => 'array',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
@@ -126,6 +129,46 @@ class User extends Authenticatable
         return $names;
     }
 
+    protected static function booted(): void
+    {
+        // Jaring pengaman untuk seeder/skrip lama yang belum mengisi username.
+        static::creating(function (User $user): void {
+            if (blank($user->username)) {
+                $user->username = self::uniqueUsername(self::usernameBase((string) $user->email, (string) $user->name));
+            }
+        });
+    }
+
+    /** Huruf kecil, angka, titik, minus, garis bawah; 3–50 karakter (BR-131). */
+    public const string USERNAME_PATTERN = '/^[a-z0-9._-]{3,50}$/';
+
+    public static function usernameBase(string $email, string $name): string
+    {
+        $raw = $email !== '' ? (string) strstr($email, '@', true) : $name;
+        $base = trim((string) preg_replace('/[^a-z0-9._-]+/', '', str_replace(' ', '.', mb_strtolower($raw))), '.-_');
+
+        return str_pad(mb_substr($base, 0, 45), 3, '0');
+    }
+
+    /**
+     * @param  list<string>  $taken  username yang sudah dipakai tetapi belum tersimpan
+     */
+    public static function uniqueUsername(string $base, array $taken = []): string
+    {
+        $candidate = $base;
+        for ($i = 2; in_array($candidate, $taken, true) || self::query()->where('username', $candidate)->exists(); $i++) {
+            $candidate = $base.$i;
+        }
+
+        return $candidate;
+    }
+
+    /** Label singkat akun untuk daftar pilihan dan log: @username (email bila ada). */
+    public function accountLabel(): string
+    {
+        return '@'.$this->username.($this->email ? " · {$this->email}" : '');
+    }
+
     /**
      * Izin dari peran yang dicabut khusus akun ini (BR-130). Owner tidak pernah dicabut.
      *
@@ -146,7 +189,7 @@ class User extends Authenticatable
     {
         return LogOptions::defaults()
             ->useLogName('user')
-            ->logOnly(['name', 'email', 'phone', 'is_active'])
+            ->logOnly(['name', 'username', 'email', 'phone', 'is_active'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }
