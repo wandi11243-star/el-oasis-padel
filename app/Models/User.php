@@ -94,6 +94,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Data murid Academy yang ditautkan ke akun ini (BR-132).
+     *
+     * @return HasOne<AcademyStudent, $this>
+     */
+    public function academyStudent(): HasOne
+    {
+        return $this->hasOne(AcademyStudent::class);
+    }
+
+    /**
      * Peran utama user (satu user = satu peran, lihat docs/02).
      */
     public function primaryRole(): ?Role

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SharedEvent } from './calendar';
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { watch, toRaw, computed } from 'vue';
 import MoneyInput from '@/components/app/MoneyInput.vue';
 import { Button } from '@/components/ui/button';
@@ -172,6 +172,11 @@ function save(): void {
         );
     else form.post(store(props.resource).url, options);
 }
+const page = usePage();
+const teamUsersUrl = computed(
+    () =>
+        `${String((page.props.portals as { team: string }).team).replace(/\/+$/, '')}/users`,
+);
 const selectClass =
     'h-9 w-full rounded-md border border-input bg-background px-3 text-sm';
 </script>
@@ -284,27 +289,17 @@ const selectClass =
                             required
                         />
                     </div>
-                    <div v-if="workspace.can.linkAccounts" class="grid gap-1.5">
-                        <Label for="academy-account">Akun login murid</Label
-                        ><select
-                            id="academy-account"
-                            v-model.number="form.user_id"
-                            :class="selectClass"
-                        >
-                            <option :value="null">Belum dihubungkan</option>
-                            <option
-                                v-for="u in workspace.accounts"
-                                :key="u.id"
-                                :value="u.id"
-                            >
-                                {{ u.name }} · @{{ u.username }}
-                            </option>
-                        </select>
-                        <p class="text-xs text-muted-foreground">
-                            Buat akun dengan izin Portal Murid di Kelola User,
-                            lalu hubungkan di sini.
-                        </p>
-                    </div>
+                    <p
+                        v-if="workspace.can.linkAccounts"
+                        class="rounded-lg bg-muted/60 p-2.5 text-xs text-muted-foreground"
+                    >
+                        Akun login murid diatur di Team: buka
+                        <a
+                            :href="teamUsersUrl"
+                            class="font-semibold text-primary hover:underline"
+                            >Kelola User</a
+                        >, pilih akunnya, lalu tautkan ke murid ini.
+                    </p>
                     <label class="flex gap-2 text-sm"
                         ><input
                             v-model="form.video_consent"

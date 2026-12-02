@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\Users\DeleteUser;
+use App\Actions\Users\LinkAcademyStudentAccount;
 use App\Actions\Users\SaveUser;
 use App\Authorization\Permissions;
+use App\Models\AcademyClass;
+use App\Models\AcademyStudent;
 use App\Models\Role;
 use App\Models\User;
 use App\Settings\AccountSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -31,7 +35,7 @@ class UserController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'in:active,inactive,all'],
-            'type' => ['nullable', 'in:all,employees,others'],
+            'type' => ['nullable', 'in:all,employees,others,academy'],
         ]);
         $status = $filters['status'] ?? 'active';
         $type = $filters['type'] ?? 'all';
@@ -39,31 +43,37 @@ class UserController extends Controller
         $base = User::query()
             ->when($type === 'others', fn ($q) => $q->whereDoesntHave('employee'))
             ->when($type === 'employees', fn ($q) => $q->whereHas('employee'))
+            ->when($type === 'academy', fn ($q) => $q->permission('academy.access'))
             ->when($filters['q'] ?? null, fn ($q, $t) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$t}%")->orWhere('username', 'like', "%{$t}%")->orWhere('email', 'like', "%{$t}%")));
 
         $users = (clone $base)
-            ->with(['roles.permissions', 'permissions', 'employee'])
+            ->with(['roles.permissions', 'permissions', 'employee', 'academyStudent'])
             ->when($status !== 'all', fn ($q) => $q->where('is_active', $status === 'active'))
             ->orderBy('name')
-            ->paginate(25)->withQueryString()
-            ->through(fn (User $u): array => [
-                'id' => $u->id,
-                'name' => $u->name,
-                'username' => $u->username,
-                'email' => $u->email,
-                'phone' => $u->phone,
-                'must_change_password' => $u->must_change_password,
-                'is_active' => $u->is_active,
-                'role' => $u->primaryRole()?->name,
-                'role_label' => $u->primaryRole()?->displayName(),
-                'is_owner' => $u->isOwner(),
-                'permissions' => $u->permissionNames(),
-                'custom' => ! $u->isOwner() && $u->hasCustomAccess(),
-                'last_login_at' => $u->last_login_at?->toIso8601String(),
-                'is_self' => $u->id === $request->user()?->id,
-                'employee' => $u->employee?->name,
-            ]);
+            ->paginate(25)->withQueryString();
+        $taught = AcademyClass::query()->whereIn('coach_user_id', $users->getCollection()->pluck('id'))
+            ->orderBy('name')->get(['name', 'coach_user_id'])->groupBy('coach_user_id');
+        $users = $users->through(fn (User $u): array => [
+            'id' => $u->id,
+            'name' => $u->name,
+            'username' => $u->username,
+            'email' => $u->email,
+            'phone' => $u->phone,
+            'must_change_password' => $u->must_change_password,
+            'is_active' => $u->is_active,
+            'role' => $u->primaryRole()?->name,
+            'role_label' => $u->primaryRole()?->displayName(),
+            'is_owner' => $u->isOwner(),
+            'permissions' => $permissions = $u->permissionNames(),
+            'academy_label' => Permissions::academyLabel($permissions),
+            'academy_student' => $u->academyStudent ? ['id' => $u->academyStudent->id, 'name' => $u->academyStudent->name] : null,
+            'academy_classes' => ($taught->get($u->id) ?? collect())->pluck('name')->values()->all(),
+            'custom' => ! $u->isOwner() && $u->hasCustomAccess(),
+            'last_login_at' => $u->last_login_at?->toIso8601String(),
+            'is_self' => $u->id === $request->user()?->id,
+            'employee' => $u->employee?->name,
+        ]);
 
         return Inertia::render('users/Index', [
             'users' => $users,
@@ -81,22 +91,31 @@ class UserController extends Controller
                     'permissions' => $r->name === Role::OWNER ? Permissions::all() : $r->permissions->pluck('name')->values()->all(),
                 ]),
             'groups' => Permissions::groupsForUi(),
+            'academyPresets' => array_map(fn (string $key): array => ['key' => $key] + Permissions::ACADEMY_PRESETS[$key], array_keys(Permissions::ACADEMY_PRESETS)),
+            'academyStudents' => AcademyStudent::query()->orderBy('name')->get(['id', 'name', 'user_id', 'is_active'])
+                ->map(fn (AcademyStudent $s): array => ['id' => $s->id, 'name' => $s->name.($s->is_active ? '' : ' (nonaktif)'), 'user_id' => $s->user_id]),
             // Ditampilkan hanya untuk pemegang user.manage agar bisa diberikan ke karyawan baru.
             'defaultPassword' => app(AccountSettings::class)->default_password,
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]);
     }
 
-    public function store(Request $request, SaveUser $action): RedirectResponse
+    public function store(Request $request, SaveUser $action, LinkAcademyStudentAccount $link): RedirectResponse
     {
         /** @var User $by */
         $by = $request->user();
-        $user = $action->handle(null, $this->validated($request), $by);
+        $data = $this->validated($request);
+        $user = DB::transaction(function () use ($request, $action, $data, $by, $link): User {
+            $user = $action->handle(null, $data, $by);
+            $this->linkStudent($request, $link, $user, $by);
+
+            return $user;
+        });
 
         return $this->toast(__('Akun :name dibuat.', ['name' => $user->name]));
     }
 
-    public function update(Request $request, User $user, SaveUser $action): RedirectResponse
+    public function update(Request $request, User $user, SaveUser $action, LinkAcademyStudentAccount $link): RedirectResponse
     {
         /** @var User $by */
         $by = $request->user();
@@ -113,7 +132,10 @@ class UserController extends Controller
             }
         }
 
-        $action->handle($user, $data, $by);
+        DB::transaction(function () use ($request, $action, $data, $user, $by, $link): void {
+            $action->handle($user, $data, $by);
+            $this->linkStudent($request, $link, $user, $by);
+        });
 
         return $this->toast(__('Akun :name diperbarui.', ['name' => $user->name]));
     }
@@ -198,6 +220,16 @@ class UserController extends Controller
             'password' => $request->filled('password') ? $request->string('password')->toString() : null,
             'permissions' => $request->has('permissions') ? array_values(array_unique(array_map('strval', (array) $request->input('permissions', [])))) : null,
         ];
+    }
+
+    /** BR-132: tautan murid Academy hanya diproses bila dikirim (null = lepas). */
+    private function linkStudent(Request $request, LinkAcademyStudentAccount $link, User $user, User $by): void
+    {
+        if (! $request->has('academy_student_id')) {
+            return;
+        }
+        $request->validate(['academy_student_id' => ['nullable', 'integer', 'exists:academy_students,id']], [], ['academy_student_id' => 'murid']);
+        $link->handle($user, $request->filled('academy_student_id') ? $request->integer('academy_student_id') : null, $by);
     }
 
     private function toast(string $message, string $type = 'success'): RedirectResponse

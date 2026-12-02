@@ -56,6 +56,9 @@ type Row = {
     role_label: string | null;
     is_owner: boolean;
     permissions: string[];
+    academy_label: string | null;
+    academy_student: { id: number; name: string } | null;
+    academy_classes: string[];
     custom: boolean;
     last_login_at: string | null;
     is_self: boolean;
@@ -73,7 +76,18 @@ type Group = {
     permissions: { name: string; label: string }[];
 };
 type Status = 'active' | 'inactive' | 'all';
-type Kind = 'all' | 'employees' | 'others';
+type Kind = 'all' | 'employees' | 'others' | 'academy';
+type AcademyPreset = {
+    key: string;
+    label: string;
+    hint: string;
+    permissions: string[];
+};
+type AcademyStudentOption = {
+    id: number;
+    name: string;
+    user_id: number | null;
+};
 
 const props = defineProps<{
     users: Paginated<Row>;
@@ -81,6 +95,8 @@ const props = defineProps<{
     counts: { active: number; inactive: number; all: number };
     roles: RoleOption[];
     groups: Group[];
+    academyPresets: AcademyPreset[];
+    academyStudents: AcademyStudentOption[];
     defaultPassword: string | null;
     passwordRules: string;
 }>();
@@ -123,6 +139,7 @@ const KINDS = [
     { value: 'all', label: 'Semua akun' },
     { value: 'employees', label: 'Akun karyawan' },
     { value: 'others', label: 'Bukan karyawan' },
+    { value: 'academy', label: 'Akun Academy' },
 ] as const;
 
 /** Modul (grup) yang bisa dibuka akun ini, urut katalog. */
@@ -217,6 +234,7 @@ const form = useForm({
     role: DEFAULT_ROLE,
     password: '',
     permissions: [] as string[],
+    academy_student_id: null as number | null,
 });
 const expanded = ref<Set<string>>(new Set());
 
@@ -239,6 +257,7 @@ function openForm(row: Row | null = null): void {
     form.permissions = row
         ? [...row.permissions]
         : [...(roleOf(DEFAULT_ROLE)?.permissions ?? [])];
+    form.academy_student_id = row?.academy_student?.id ?? null;
     expanded.value = new Set();
     open.value = true;
 }
@@ -301,6 +320,57 @@ const removed = computed(() =>
 );
 const formPortals = computed(() => portalsOf(form.permissions));
 
+// ---------- Academy (BR-132) ----------
+const academyGroup = computed(() =>
+    props.groups.find((g) => g.key === 'academy'),
+);
+const academyPerms = computed(
+    () => academyGroup.value?.permissions.map((p) => p.name) ?? [],
+);
+/** Preset mengganti hanya centang grup Academy; grup lain tidak disentuh. */
+function applyPreset(preset: AcademyPreset): void {
+    form.permissions = [
+        ...form.permissions.filter((p) => !academyPerms.value.includes(p)),
+        ...preset.permissions,
+    ];
+    if (!preset.permissions.includes('academy.portal'))
+        form.academy_student_id = null;
+}
+function clearAcademy(): void {
+    form.permissions = form.permissions.filter(
+        (p) => !academyPerms.value.includes(p),
+    );
+    form.academy_student_id = null;
+}
+const hasPortal = computed(
+    () => isOwnerRole.value === false && has('academy.portal'),
+);
+const studentChoices = computed(() =>
+    props.academyStudents.filter(
+        (s) => s.user_id === null || s.user_id === editing.value?.id,
+    ),
+);
+const academyLabelNow = computed(() => {
+    const ps = isOwnerRole.value ? academyPerms.value : form.permissions;
+    return (
+        props.academyPresets.find(
+            (x) =>
+                x.permissions.length ===
+                    academyPerms.value.filter((n) => ps.includes(n)).length &&
+                x.permissions.every((n) => ps.includes(n)),
+        )?.label ?? null
+    );
+});
+// Murid baru: nama kosong terisi dari murid yang dipilih.
+watch(
+    () => form.academy_student_id,
+    (id) => {
+        if (!id || editing.value || form.name) return;
+        form.name =
+            props.academyStudents.find((x) => x.id === id)?.name ?? form.name;
+    },
+);
+
 function submit(): void {
     const opts = {
         preserveScroll: true,
@@ -358,6 +428,13 @@ const columns: ColumnDef<Row, unknown>[] = [
                               `Karyawan: ${row.original.employee}`,
                           )
                         : null,
+                    studentLine(row.original)
+                        ? h(
+                              'div',
+                              { class: 'text-xs text-muted-foreground' },
+                              studentLine(row.original),
+                          )
+                        : null,
                 ]),
             ]),
     },
@@ -369,6 +446,12 @@ const columns: ColumnDef<Row, unknown>[] = [
                     label: row.original.role_label ?? 'Tanpa peran',
                     color: row.original.role ? 'info' : 'muted',
                 }),
+                row.original.academy_label
+                    ? h(StatusBadge, {
+                          label: row.original.academy_label,
+                          color: 'success',
+                      })
+                    : null,
                 row.original.custom
                     ? h(StatusBadge, { label: 'Disesuaikan', color: 'warning' })
                     : null,
@@ -413,6 +496,9 @@ const columns: ColumnDef<Row, unknown>[] = [
     },
     { id: 'actions', header: '', cell: ({ row }) => actions(row.original) },
 ];
+
+const studentLine = (u: Row): string =>
+    u.academy_student ? `Murid: ${u.academy_student.name}` : '';
 
 const accountLine = (u: Row): string =>
     `@${u.username}${u.email ? ` · ${u.email}` : ''}`;
@@ -631,7 +717,7 @@ const selectClass =
                     <li
                         v-for="u in users.data"
                         :key="u.id"
-                        class="flex items-start gap-3 py-3"
+                        class="flex flex-wrap items-start gap-x-3 gap-y-2 py-3"
                     >
                         <AvatarInitials :name="u.name" />
                         <div class="grid min-w-0 flex-1 gap-1">
@@ -651,6 +737,11 @@ const selectClass =
                                 <StatusBadge
                                     :label="u.role_label ?? 'Tanpa peran'"
                                     :color="u.role ? 'info' : 'muted'"
+                                />
+                                <StatusBadge
+                                    v-if="u.academy_label"
+                                    :label="u.academy_label"
+                                    color="success"
                                 />
                                 <StatusBadge
                                     v-if="u.custom"
@@ -678,7 +769,7 @@ const selectClass =
                                 >
                             </span>
                         </div>
-                        <component :is="actions(u)" />
+                        <div class="w-full"><component :is="actions(u)" /></div>
                     </li>
                 </ul>
             </template>
@@ -979,6 +1070,106 @@ const selectClass =
                             </li>
                         </ul>
                         <InputError :message="form.errors.permissions" />
+
+                        <section
+                            v-if="!isOwnerRole && academyGroup"
+                            class="grid gap-3 rounded-lg border p-3"
+                            aria-labelledby="academy-block"
+                        >
+                            <div>
+                                <h3
+                                    id="academy-block"
+                                    class="text-sm font-bold"
+                                >
+                                    Akses Academy
+                                    <span
+                                        v-if="academyLabelNow"
+                                        class="ml-1 rounded-full bg-success/15 px-2 py-0.5 text-xs font-semibold text-success"
+                                        >{{ academyLabelNow }}</span
+                                    >
+                                </h3>
+                                <p class="text-xs text-muted-foreground">
+                                    Pilih peran cepat; hanya centang grup
+                                    Academy yang berubah. Rincian izin ada di
+                                    grup Academy di atas.
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <Button
+                                    v-for="pr in academyPresets"
+                                    :key="pr.key"
+                                    type="button"
+                                    size="sm"
+                                    :variant="
+                                        academyLabelNow === pr.label
+                                            ? 'default'
+                                            : 'outline'
+                                    "
+                                    :disabled="locked"
+                                    :title="pr.hint"
+                                    @click="applyPreset(pr)"
+                                    >{{ pr.label }}</Button
+                                >
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    :disabled="locked || !has('academy.access')"
+                                    @click="clearAcademy"
+                                    >Tanpa Academy</Button
+                                >
+                            </div>
+                            <p
+                                v-if="academyLabelNow"
+                                class="text-xs text-muted-foreground"
+                            >
+                                {{
+                                    academyPresets.find(
+                                        (x) => x.label === academyLabelNow,
+                                    )?.hint
+                                }}
+                            </p>
+
+                            <div v-if="hasPortal" class="grid gap-1.5">
+                                <Label for="u_student"
+                                    >Tautkan ke data murid</Label
+                                >
+                                <select
+                                    id="u_student"
+                                    v-model.number="form.academy_student_id"
+                                    :class="[selectClass, 'w-full']"
+                                >
+                                    <option :value="null">
+                                        Belum ditautkan
+                                    </option>
+                                    <option
+                                        v-for="st in studentChoices"
+                                        :key="st.id"
+                                        :value="st.id"
+                                    >
+                                        {{ st.name }}
+                                    </option>
+                                </select>
+                                <p class="text-xs text-muted-foreground">
+                                    Hanya murid yang belum punya akun yang
+                                    tampil. Data murid baru dibuat di Academy.
+                                </p>
+                                <InputError
+                                    :message="form.errors.academy_student_id"
+                                />
+                            </div>
+
+                            <div
+                                v-if="editing?.academy_classes.length"
+                                class="text-xs text-muted-foreground"
+                            >
+                                <b class="text-foreground"
+                                    >Kelas yang diajar:</b
+                                >
+                                {{ editing.academy_classes.join(', ') }}.
+                                Pengajar kelas diganti di Academy.
+                            </div>
+                        </section>
                     </fieldset>
 
                     <div class="flex justify-end gap-2">
