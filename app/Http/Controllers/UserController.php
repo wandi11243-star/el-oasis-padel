@@ -218,7 +218,7 @@ class UserController extends Controller
             'phone' => $request->filled('phone') ? $request->string('phone')->toString() : null,
             'role' => $request->string('role')->toString(),
             'password' => $request->filled('password') ? $request->string('password')->toString() : null,
-            'permissions' => $request->has('permissions') ? array_values(array_unique(array_map('strval', (array) $request->input('permissions', [])))) : null,
+            'permissions' => $request->input('permissions') !== null ? array_values(array_unique(array_map('strval', (array) $request->input('permissions', [])))) : null,
         ];
     }
 

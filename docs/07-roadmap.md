@@ -176,3 +176,5 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 - [x] **Academy A2 (plan 27): Academy di HP untuk murid** (BR-133): menu bawah, Beranda ringkas dari server, agenda per hari, dialog layar penuh. Menunggu review PR.
 
 - [x] **Academy A4 PWA dan panduan pemasangan (lokal, BR-134):** tiga manifest, ikon El Oasis sesuai host, panduan /install, ajakan di HP, service worker dengan halaman luring.
+
+- [x] **Perbaikan Simpan di Kelola User (BR-130):** simpan identitas akun dengan modul terkunci tanpa mengubah izin. Panel menampilkan status simpan dan ringkasan validasi di dekat tombol.
