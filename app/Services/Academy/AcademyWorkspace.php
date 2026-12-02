@@ -23,7 +23,7 @@ use App\Services\Events\EventCatalogue;
 
 final class AcademyWorkspace
 {
-    public function __construct(private readonly AcademyRules $rules, private readonly AcademyCompetitionService $competition) {}
+    public function __construct(private readonly AcademyRules $rules, private readonly AcademyCompetitionService $competition, private readonly StudentHome $home) {}
 
     /** @return array<string, mixed> */
     public function for(User $by, ?string $section = null): array
@@ -66,6 +66,7 @@ final class AcademyWorkspace
 
         return [
             'staff' => $staff, 'ownStudentId' => $own?->id,
+            'studentHome' => ! $staff && $own && ($section === null || $section === 'overview') ? $this->home->summary($own, $sessions, $classes, $enrollments, $assessments) : null,
             'requestSummary' => $requestSummary,
             'can' => ['manage' => $manage, 'view' => $view, 'teach' => $teach, 'finance' => $finance, 'linkAccounts' => $by->can('user.manage')],
             'today' => today()->toDateString(), 'serverNow' => now()->toIso8601String(),

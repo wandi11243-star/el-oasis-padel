@@ -13,6 +13,24 @@ import {
 import { index } from '@/routes/academy';
 import type { NavGroup } from '@/types';
 
+/** Murid = punya portal murid tetapi bukan staf Academy (sama dengan sidebar). */
+export function isAcademyStudent(permissions: string[]): boolean {
+    return (
+        permissions.includes('academy.portal') &&
+        !permissions.some((p) =>
+            ['academy.view', 'academy.manage', 'academy.teach'].includes(p),
+        )
+    );
+}
+
+/** Menu bawah di HP untuk murid (plan 27 A2). Akun membuka halaman profil. */
+export const STUDENT_BOTTOM_NAV = [
+    { section: 'overview', title: 'Beranda', icon: LayoutDashboard },
+    { section: 'schedule', title: 'Jadwal', icon: CalendarDays },
+    { section: 'progress', title: 'Progres', icon: ChartNoAxesCombined },
+    { section: 'play', title: 'Main', icon: Trophy },
+] as const;
+
 export function academyNavigation(staff: boolean): NavGroup[] {
     const items = staff
         ? [

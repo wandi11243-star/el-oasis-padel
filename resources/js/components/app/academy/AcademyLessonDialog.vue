@@ -100,7 +100,8 @@ function name(id: number): string {
                 if (!value) selected = null;
             }
         "
-        ><DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"
+        ><DialogContent
+            class="max-h-[90dvh] overflow-y-auto max-sm:h-dvh max-sm:max-h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none sm:max-w-3xl"
             ><DialogHeader
                 ><DialogTitle>{{ selected?.theme }}</DialogTitle
                 ><DialogDescription v-if="selected"
