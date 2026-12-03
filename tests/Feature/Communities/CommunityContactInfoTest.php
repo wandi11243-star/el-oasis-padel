@@ -63,3 +63,23 @@ it('nomor telepon komunitas hanya dikirim untuk yang boleh menghubungi', functio
     ])->assertSessionHasNoErrors();
     expect(DB::table('communities')->where('id', $community->id)->value('phone'))->toBe('081299990000');
 });
+
+it('menambah, menampilkan, mengubah, dan melepas tautan Reclub opsional', function (): void {
+    $manager = User::factory()->create()->assignRole('manager');
+    $profile = ['name' => 'Padel Pagi', 'city' => 'Jakarta', 'status' => 'aktif'];
+    $this->actingAs($manager)->post(route('communities.store'), $profile + ['reclub_url' => 'https://reclub.co/clubs/padel-pagi'])
+        ->assertSessionHasNoErrors();
+    $community = Community::query()->sole();
+    $this->get(route('communities.show', $community))
+        ->assertInertia(fn (Assert $page) => $page->where('community.reclub_url', 'https://reclub.co/clubs/padel-pagi'));
+
+    $this->put(route('communities.update', $community), $profile + ['reclub_url' => 'http://reclub.co/clubs/padel-pagi'])
+        ->assertSessionHasErrors('reclub_url');
+    $this->put(route('communities.update', $community), $profile + ['reclub_url' => 'https://reclub.co/clubs/padel-baru'])
+        ->assertSessionHasNoErrors();
+    $this->put(route('communities.update', $community), $profile)->assertSessionHasNoErrors();
+    expect($community->fresh()->reclub_url)->toBe('https://reclub.co/clubs/padel-baru');
+    $this->put(route('communities.update', $community), $profile + ['reclub_url' => ''])
+        ->assertSessionHasNoErrors();
+    expect($community->fresh()->reclub_url)->toBeNull();
+});

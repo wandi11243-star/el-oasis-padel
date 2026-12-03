@@ -235,6 +235,7 @@ class CommunityController extends Controller
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^[+\d ().-]+$/'],
             'instagram' => ['nullable', 'string', 'max:100', $this->socialHandle($community, 'instagram', 'Instagram')],
             'tiktok' => ['nullable', 'string', 'max:100', $this->socialHandle($community, 'tiktok', 'TikTok')],
+            'reclub_url' => 'nullable|url:https|max:500',
             'wa_group_url' => 'nullable|url:https|max:500',
             'other_url' => 'nullable|url:https|max:500',
             'routine_days' => 'nullable|array|max:7',
@@ -249,6 +250,7 @@ class CommunityController extends Controller
             'character_notes' => 'nullable|string|max:4000',
             'pic_user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
         ], [
+            'reclub_url.url' => 'Tautan Reclub harus berupa URL HTTPS.',
             'phone.regex' => 'Nomor telepon hanya boleh berisi angka, spasi, +, -, titik, atau tanda kurung.',
         ]);
 
