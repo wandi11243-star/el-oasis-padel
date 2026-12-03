@@ -41,6 +41,7 @@ const community = useForm({
     phone: '',
     instagram: '',
     tiktok: '',
+    reclub_url: '',
     status: 'prospek',
     return_to_list: true,
 });
@@ -203,6 +204,15 @@ function save(): void {
                                 placeholder="@namaakun atau tautan"
                         /></label>
                     </div>
+                    <label class="grid gap-1.5 text-sm">
+                        Tautan Reclub (opsional)
+                        <Input
+                            v-model="community.reclub_url"
+                            type="url"
+                            maxlength="500"
+                            placeholder="https://…"
+                        />
+                    </label>
                     <p class="text-xs text-muted-foreground">
                         Pengurus dan anggota bisa ditambahkan setelah komunitas
                         dibuat.

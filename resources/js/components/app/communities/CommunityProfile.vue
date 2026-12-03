@@ -23,6 +23,7 @@ type Profile = {
     active_since: string | null;
     instagram: string | null;
     tiktok: string | null;
+    reclub_url: string | null;
     wa_group_url: string | null;
     other_url: string | null;
     routine_days: number[] | null;
@@ -57,6 +58,7 @@ const form = useForm({
     active_since: record?.active_since ?? '',
     instagram: record?.instagram ?? '',
     tiktok: record?.tiktok ?? '',
+    reclub_url: record?.reclub_url ?? '',
     wa_group_url: record?.wa_group_url ?? '',
     other_url: record?.other_url ?? '',
     routine_days: record?.routine_days ?? [],
@@ -81,6 +83,7 @@ const fields = [
     ['active_since', 'Aktif sejak', 'date'],
     ['instagram', 'Instagram (@akun atau tautan)', 'text'],
     ['tiktok', 'TikTok (@akun atau tautan)', 'text'],
+    ['reclub_url', 'Tautan Reclub (opsional)', 'url'],
     ['wa_group_url', 'URL grup WhatsApp', 'url'],
     ['other_url', 'URL lain', 'url'],
     ['routine_time', 'Jam rutin', 'time'],
@@ -159,6 +162,19 @@ function save(): void {
                     target="_blank"
                     rel="noopener noreferrer"
                     ><ExternalLink /> TikTok</a
+                >
+            </Button>
+            <Button
+                v-if="record.reclub_url?.startsWith('https://')"
+                as-child
+                variant="outline"
+                size="sm"
+            >
+                <a
+                    :href="record.reclub_url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    ><ExternalLink /> Reclub</a
                 >
             </Button>
             <Button
