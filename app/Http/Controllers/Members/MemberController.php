@@ -8,6 +8,7 @@ use App\Actions\Members\DeleteMember;
 use App\Actions\Members\RegisterMember;
 use App\Actions\Members\RenewMember;
 use App\Actions\Members\UpdateMember;
+use App\Exports\Sheets\MembersSheet;
 use App\Http\Controllers\Controller;
 use App\Models\Member;
 use App\Models\MembershipPeriod;
@@ -19,6 +20,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class MemberController extends Controller
 {
@@ -48,6 +51,13 @@ class MemberController extends Controller
             'defaults' => ['monthly_fee' => $settings->default_member_fee, 'start_date' => today()->toDateString()],
             'can' => ['manage' => (bool) $request->user()?->can('member.manage'),
                 'renew' => (bool) $request->user()?->can('member.renew')],
+        ]);
+    }
+
+    public function export(Excel $excel): BinaryFileResponse
+    {
+        return $excel->download(new MembersSheet, 'El Oasis - Membership '.today()->toDateString().'.xlsx', Excel::XLSX, [
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 

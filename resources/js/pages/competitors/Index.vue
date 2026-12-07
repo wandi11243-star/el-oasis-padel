@@ -60,6 +60,8 @@ type Row = {
     website: string | null;
     opened_on: string | null;
     checked_on: string | null;
+    membership_promos: string[];
+    membership_coaches: string | null;
     notes: string | null;
 };
 
@@ -162,6 +164,8 @@ type CompetitorForm = {
     website: string;
     opened_on: string;
     checked_on: string;
+    membership_promos: string[];
+    membership_coaches: string;
     notes: string;
 };
 const blank = (): CompetitorForm => ({
@@ -183,6 +187,8 @@ const blank = (): CompetitorForm => ({
     website: '',
     opened_on: '',
     checked_on: '',
+    membership_promos: [],
+    membership_coaches: '',
     notes: '',
 });
 const form = useForm<CompetitorForm>(blank());
@@ -202,6 +208,7 @@ function openForm(row: Row | null = null): void {
                   offpeak_price: row.offpeak_price,
                   peak_price: row.peak_price,
                   facilities: [...row.facilities],
+                  membership_promos: [...row.membership_promos],
               }
             : { ...empty, checked_on: new Date().toLocaleDateString('sv') },
     );
@@ -215,6 +222,9 @@ function toggleFacility(key: string, on: boolean): void {
 }
 
 function submit(): void {
+    form.membership_promos = form.membership_promos
+        .map((promo) => promo.trim())
+        .filter(Boolean);
     const payload = form.transform((d) =>
         Object.fromEntries(
             Object.entries(d).map(([k, v]) => [k, v === '' ? null : v]),
@@ -474,6 +484,33 @@ const selectClass =
                             >{{ FACILITIES[f] ?? f }}</span
                         >
                     </div>
+
+                    <section
+                        v-if="
+                            c.membership_promos.length || c.membership_coaches
+                        "
+                        class="grid gap-2 rounded-md border p-3 text-sm"
+                    >
+                        <h3 class="font-semibold">Membership</h3>
+                        <div v-if="c.membership_promos.length">
+                            <strong>Promo</strong>
+                            <ul class="list-disc space-y-1 pl-5">
+                                <li
+                                    v-for="(promo, i) in c.membership_promos"
+                                    :key="i"
+                                    class="break-words whitespace-pre-line"
+                                >
+                                    {{ promo }}
+                                </li>
+                            </ul>
+                        </div>
+                        <p
+                            v-if="c.membership_coaches"
+                            class="break-words whitespace-pre-line"
+                        >
+                            <strong>Coach</strong> {{ c.membership_coaches }}
+                        </p>
+                    </section>
 
                     <p v-if="c.address" class="text-xs text-muted-foreground">
                         {{ c.address }}
@@ -737,6 +774,78 @@ const selectClass =
                         />
                         <InputError :message="form.errors.checked_on" />
                     </div>
+                    <fieldset
+                        class="grid gap-3 rounded-md border p-3 sm:col-span-2"
+                    >
+                        <legend class="px-1 text-sm font-semibold">
+                            Membership
+                        </legend>
+                        <div class="grid gap-2">
+                            <p class="text-sm font-medium">
+                                Promo membership (opsional)
+                            </p>
+                            <div
+                                v-for="(_, i) in form.membership_promos"
+                                :key="i"
+                                class="flex items-start gap-2"
+                            >
+                                <div class="grid flex-1 gap-1.5">
+                                    <Label :for="`c_membership_promo_${i}`"
+                                        >Promo {{ i + 1 }}</Label
+                                    >
+                                    <Textarea
+                                        :id="`c_membership_promo_${i}`"
+                                        v-model="form.membership_promos[i]"
+                                        rows="2"
+                                        maxlength="2000"
+                                        placeholder="Contoh: diskon 20% untuk pendaftaran bulan ini"
+                                    />
+                                    <InputError
+                                        :message="
+                                            form.errors[
+                                                `membership_promos.${i}`
+                                            ]
+                                        "
+                                    />
+                                </div>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    class="mt-5"
+                                    :aria-label="`Hapus promo ${i + 1}`"
+                                    @click="form.membership_promos.splice(i, 1)"
+                                    ><Trash2
+                                /></Button>
+                            </div>
+                            <InputError
+                                :message="form.errors.membership_promos"
+                            />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                class="justify-self-start"
+                                @click="form.membership_promos.push('')"
+                                ><Plus /> Tambah promo</Button
+                            >
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label for="c_membership_coaches"
+                                >Nama coach membership (opsional)</Label
+                            >
+                            <Textarea
+                                id="c_membership_coaches"
+                                v-model="form.membership_coaches"
+                                rows="2"
+                                maxlength="500"
+                                placeholder="Contoh: Coach Raka, Coach Dina"
+                            />
+                            <InputError
+                                :message="form.errors.membership_coaches"
+                            />
+                        </div>
+                    </fieldset>
                     <div class="grid gap-1.5 sm:col-span-2">
                         <Label for="c_notes">Catatan (opsional)</Label>
                         <Textarea

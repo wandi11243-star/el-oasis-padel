@@ -10,8 +10,10 @@ use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithMapping;
 
 /** @implements WithMapping<Member> */
-final class MembersSheet extends ReportSheet implements FromQuery, WithMapping
+final class MembersSheet extends SpreadsheetSheet implements FromQuery, WithMapping
 {
+    public function __construct(private readonly ?string $from = null, private readonly ?string $to = null) {}
+
     public function title(): string
     {
         return 'Member';
@@ -26,7 +28,12 @@ final class MembersSheet extends ReportSheet implements FromQuery, WithMapping
     /** @return Builder<Member> */
     public function query(): Builder
     {
-        return Member::query()->with('customer')->where('start_date', '<=', $this->to)->where('end_date', '>=', $this->from)->orderBy('id');
+        $query = Member::query()->with('customer')->orderBy('id');
+        if ($this->from !== null && $this->to !== null) {
+            $query->where('start_date', '<=', $this->to)->where('end_date', '>=', $this->from);
+        }
+
+        return $query;
     }
 
     /** @param Member $row

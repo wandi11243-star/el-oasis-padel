@@ -202,6 +202,7 @@ Route::middleware(['auth'])->group(function () {
     // M7 — Member
     Route::get('members/customer-search', CustomerSearchController::class)->middleware('can:member.manage')->name('members.customer-search');
     Route::get('members', [MemberController::class, 'index'])->middleware('can:member.view')->name('members.index');
+    Route::get('members/export', [MemberController::class, 'export'])->middleware(['verified', 'can:member.view', 'can:report.export'])->name('members.export');
     Route::middleware('can:member.manage')->group(function () {
         Route::post('members', [MemberController::class, 'store'])->name('members.store');
         Route::put('members/{member}', [MemberController::class, 'update'])->name('members.update');

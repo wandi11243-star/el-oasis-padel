@@ -50,6 +50,8 @@ class CompetitorController extends Controller
                 'website' => $c->website,
                 'opened_on' => $c->opened_on?->toDateString(),
                 'checked_on' => $c->checked_on?->toDateString(),
+                'membership_promos' => $c->membership_promos ?? [],
+                'membership_coaches' => $c->membership_coaches,
                 'notes' => $c->notes,
             ]);
 
@@ -108,6 +110,9 @@ class CompetitorController extends Controller
             'website' => ['nullable', 'url:https', 'max:255'],
             'opened_on' => ['nullable', 'date_format:Y-m-d'],
             'checked_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'membership_promos' => ['sometimes', 'array', 'list'],
+            'membership_promos.*' => ['required', 'string', 'max:2000'],
+            'membership_coaches' => ['nullable', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:3000'],
         ], [
             'phone.regex' => __('Nomor telepon hanya boleh berisi angka, spasi, +, -, titik, dan tanda kurung.'),
@@ -129,6 +134,9 @@ class CompetitorController extends Controller
             'phone' => 'nomor telepon',
             'opened_on' => 'tanggal buka',
             'checked_on' => 'tanggal dicek',
+            'membership_promos' => 'daftar promo membership',
+            'membership_promos.*' => 'promo membership',
+            'membership_coaches' => 'nama coach membership',
             'notes' => 'catatan',
         ]);
 
