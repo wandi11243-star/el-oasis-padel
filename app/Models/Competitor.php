@@ -32,7 +32,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property Carbon|null $opened_on
  * @property Carbon|null $checked_on
  * @property list<string>|null $membership_promos
- * @property string|null $membership_coaches
+ * @property list<array{name: string, price_per_session: int|null}>|null $membership_coaches
  * @property string|null $notes
  * @property int|null $created_by
  * @property Carbon|null $created_at
@@ -66,6 +66,7 @@ class Competitor extends Model
             'peak_price' => 'integer',
             'facilities' => 'array',
             'membership_promos' => 'array',
+            'membership_coaches' => 'array',
             'opened_on' => 'date',
             'checked_on' => 'date',
         ];
