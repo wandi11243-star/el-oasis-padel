@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, h, ref } from 'vue';
-import { Banknote, IdCard, Users } from '@lucide/vue';
+import { Banknote, Download, IdCard, Users } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
@@ -27,6 +27,7 @@ import { show as showCustomer } from '@/routes/customers';
 import {
     customerSearch,
     destroy,
+    exportMethod as exportMembership,
     index,
     renew,
     store,
@@ -290,6 +291,13 @@ const columns: ColumnDef<Row, unknown>[] = [
             title="Member & Komunitas"
             description="Membership: keanggotaan bulanan dan riwayat pembayarannya."
         >
+            <Button
+                v-if="hasPermission('report.export')"
+                variant="outline"
+                as-child
+            >
+                <a :href="exportMembership().url"><Download /> Ekspor Excel</a>
+            </Button>
             <Button
                 v-if="can.manage"
                 class="bg-brand-gradient"

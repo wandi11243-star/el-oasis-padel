@@ -97,3 +97,27 @@ it('hanya yang berizin yang bisa melihat dan mengubah kompetitor', function (): 
 
     expect(Competitor::query()->count())->toBe(1);
 });
+
+it('saves optional membership promo and coaches on the corresponding competitor', function (): void {
+    $manager = User::factory()->create()->assignRole('manager');
+    $this->actingAs($manager)->post(route('competitors.store'), competitorPayload([
+        'membership_promos' => ['Diskon 20% pendaftaran pertama', 'Gratis satu sesi latihan'],
+        'membership_coaches' => 'Coach Dina, Coach Raka',
+    ]))->assertSessionHasNoErrors();
+    $competitor = Competitor::query()->sole();
+    $this->get(route('competitors.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('competitors.0.membership_promos', ['Diskon 20% pendaftaran pertama', 'Gratis satu sesi latihan'])
+        ->where('competitors.0.membership_coaches', 'Coach Dina, Coach Raka'));
+    $this->put(route('competitors.update', $competitor), competitorPayload(['membership_coaches' => str_repeat('a', 501)]))
+        ->assertSessionHasErrors('membership_coaches');
+    $this->put(route('competitors.update', $competitor), competitorPayload(['membership_promos' => [str_repeat('a', 2001)]]))
+        ->assertSessionHasErrors('membership_promos.0');
+    $this->put(route('competitors.update', $competitor), competitorPayload(['membership_promos' => ['Gratis satu sesi latihan']]))
+        ->assertSessionHasNoErrors();
+    expect($competitor->fresh()->membership_promos)->toBe(['Gratis satu sesi latihan']);
+
+    $this->put(route('competitors.update', $competitor), competitorPayload(['membership_promos' => [], 'membership_coaches' => 'Coach Dina']))
+        ->assertSessionHasNoErrors();
+    expect($competitor->fresh()->membership_promos)->toBe([])
+        ->and($competitor->fresh()->membership_coaches)->toBe('Coach Dina');
+});

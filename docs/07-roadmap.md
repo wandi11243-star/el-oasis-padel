@@ -180,3 +180,5 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 - [x] **Perbaikan Simpan di Kelola User (BR-130):** simpan identitas akun dengan modul terkunci tanpa mengubah izin. Panel menampilkan status simpan dan ringkasan validasi di dekat tombol.
 
 - [x] **Tautan Reclub komunitas:** kolom HTTPS opsional di form tambah dan ubah, serta tombol Reclub di profil bila ada tautan.
+
+- [x] **Ekspor Membership dan penawaran kompetitor:** unduh daftar membership sebagai Excel dan catat beberapa promo serta coach secara opsional di tiap kompetitor (BR-127, BR-135).

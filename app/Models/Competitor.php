@@ -31,6 +31,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $website
  * @property Carbon|null $opened_on
  * @property Carbon|null $checked_on
+ * @property list<string>|null $membership_promos
+ * @property string|null $membership_coaches
  * @property string|null $notes
  * @property int|null $created_by
  * @property Carbon|null $created_at
@@ -52,7 +54,7 @@ class Competitor extends Model
     protected $fillable = [
         'name', 'status', 'area', 'address', 'maps_url', 'distance_km', 'courts_count', 'court_type',
         'open_time', 'close_time', 'offpeak_price', 'peak_price', 'facilities', 'phone', 'instagram',
-        'website', 'opened_on', 'checked_on', 'notes', 'created_by',
+        'website', 'opened_on', 'checked_on', 'membership_promos', 'membership_coaches', 'notes', 'created_by',
     ];
 
     protected function casts(): array
@@ -63,6 +65,7 @@ class Competitor extends Model
             'offpeak_price' => 'integer',
             'peak_price' => 'integer',
             'facilities' => 'array',
+            'membership_promos' => 'array',
             'opened_on' => 'date',
             'checked_on' => 'date',
         ];
