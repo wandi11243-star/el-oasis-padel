@@ -61,7 +61,7 @@ type Row = {
     opened_on: string | null;
     checked_on: string | null;
     membership_promos: string[];
-    membership_coaches: string | null;
+    membership_coaches: CoachOffer[];
     notes: string | null;
 };
 
@@ -165,9 +165,11 @@ type CompetitorForm = {
     opened_on: string;
     checked_on: string;
     membership_promos: string[];
-    membership_coaches: string;
+    membership_coaches: CoachOffer[];
     notes: string;
 };
+/** Coach di membership kompetitor; harga per sesi integer Rupiah, boleh kosong. */
+type CoachOffer = { name: string; price_per_session: number | null };
 const blank = (): CompetitorForm => ({
     name: '',
     status: 'operating',
@@ -188,7 +190,7 @@ const blank = (): CompetitorForm => ({
     opened_on: '',
     checked_on: '',
     membership_promos: [],
-    membership_coaches: '',
+    membership_coaches: [],
     notes: '',
 });
 const form = useForm<CompetitorForm>(blank());
@@ -209,6 +211,9 @@ function openForm(row: Row | null = null): void {
                   peak_price: row.peak_price,
                   facilities: [...row.facilities],
                   membership_promos: [...row.membership_promos],
+                  membership_coaches: row.membership_coaches.map((coach) => ({
+                      ...coach,
+                  })),
               }
             : { ...empty, checked_on: new Date().toLocaleDateString('sv') },
     );
@@ -225,6 +230,9 @@ function submit(): void {
     form.membership_promos = form.membership_promos
         .map((promo) => promo.trim())
         .filter(Boolean);
+    form.membership_coaches = form.membership_coaches
+        .map((coach) => ({ ...coach, name: coach.name.trim() }))
+        .filter((coach) => coach.name || coach.price_per_session !== null);
     const payload = form.transform((d) =>
         Object.fromEntries(
             Object.entries(d).map(([k, v]) => [k, v === '' ? null : v]),
@@ -487,7 +495,8 @@ const selectClass =
 
                     <section
                         v-if="
-                            c.membership_promos.length || c.membership_coaches
+                            c.membership_promos.length ||
+                            c.membership_coaches.length
                         "
                         class="grid gap-2 rounded-md border p-3 text-sm"
                     >
@@ -504,12 +513,28 @@ const selectClass =
                                 </li>
                             </ul>
                         </div>
-                        <p
-                            v-if="c.membership_coaches"
-                            class="break-words whitespace-pre-line"
-                        >
-                            <strong>Coach</strong> {{ c.membership_coaches }}
-                        </p>
+                        <div v-if="c.membership_coaches.length">
+                            <strong>Coach</strong>
+                            <ul class="space-y-1">
+                                <li
+                                    v-for="(coach, i) in c.membership_coaches"
+                                    :key="i"
+                                    class="flex flex-wrap justify-between gap-x-3"
+                                >
+                                    <span class="break-words">{{
+                                        coach.name
+                                    }}</span>
+                                    <span
+                                        class="text-muted-foreground tabular-nums"
+                                        >{{
+                                            coach.price_per_session === null
+                                                ? 'Harga belum diisi'
+                                                : `${formatRupiah(coach.price_per_session)} / sesi`
+                                        }}</span
+                                    >
+                                </li>
+                            </ul>
+                        </div>
                     </section>
 
                     <p v-if="c.address" class="text-xs text-muted-foreground">
@@ -830,20 +855,77 @@ const selectClass =
                                 ><Plus /> Tambah promo</Button
                             >
                         </div>
-                        <div class="grid gap-1.5">
-                            <Label for="c_membership_coaches"
-                                >Nama coach membership (opsional)</Label
+                        <div class="grid gap-2">
+                            <p class="text-sm font-medium">
+                                Coach dan harga per sesi (opsional)
+                            </p>
+                            <div
+                                v-for="(coach, i) in form.membership_coaches"
+                                :key="i"
+                                class="grid gap-2 rounded-md border p-2 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-start"
                             >
-                            <Textarea
-                                id="c_membership_coaches"
-                                v-model="form.membership_coaches"
-                                rows="2"
-                                maxlength="500"
-                                placeholder="Contoh: Coach Raka, Coach Dina"
-                            />
+                                <div class="grid gap-1.5">
+                                    <Label :for="`c_coach_name_${i}`"
+                                        >Nama coach {{ i + 1 }}</Label
+                                    >
+                                    <Input
+                                        :id="`c_coach_name_${i}`"
+                                        v-model="coach.name"
+                                        maxlength="100"
+                                        placeholder="Contoh: Coach Raka"
+                                    />
+                                    <InputError
+                                        :message="
+                                            form.errors[
+                                                `membership_coaches.${i}.name`
+                                            ]
+                                        "
+                                    />
+                                </div>
+                                <div class="grid gap-1.5">
+                                    <Label :for="`c_coach_price_${i}`"
+                                        >Harga per sesi</Label
+                                    >
+                                    <MoneyInput
+                                        :id="`c_coach_price_${i}`"
+                                        v-model="coach.price_per_session"
+                                    />
+                                    <InputError
+                                        :message="
+                                            form.errors[
+                                                `membership_coaches.${i}.price_per_session`
+                                            ]
+                                        "
+                                    />
+                                </div>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    class="justify-self-end sm:mt-5"
+                                    :aria-label="`Hapus coach ${i + 1}`"
+                                    @click="
+                                        form.membership_coaches.splice(i, 1)
+                                    "
+                                    ><Trash2
+                                /></Button>
+                            </div>
                             <InputError
                                 :message="form.errors.membership_coaches"
                             />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                class="justify-self-start"
+                                @click="
+                                    form.membership_coaches.push({
+                                        name: '',
+                                        price_per_session: null,
+                                    })
+                                "
+                                ><Plus /> Tambah coach</Button
+                            >
                         </div>
                     </fieldset>
                     <div class="grid gap-1.5 sm:col-span-2">

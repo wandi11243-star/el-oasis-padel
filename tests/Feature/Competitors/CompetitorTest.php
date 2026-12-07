@@ -102,22 +102,32 @@ it('saves optional membership promo and coaches on the corresponding competitor'
     $manager = User::factory()->create()->assignRole('manager');
     $this->actingAs($manager)->post(route('competitors.store'), competitorPayload([
         'membership_promos' => ['Diskon 20% pendaftaran pertama', 'Gratis satu sesi latihan'],
-        'membership_coaches' => 'Coach Dina, Coach Raka',
+        'membership_coaches' => [
+            ['name' => 'Coach Dina', 'price_per_session' => 250000],
+            ['name' => 'Coach Raka', 'price_per_session' => null],
+        ],
     ]))->assertSessionHasNoErrors();
     $competitor = Competitor::query()->sole();
     $this->get(route('competitors.index'))->assertInertia(fn (Assert $page) => $page
         ->where('competitors.0.membership_promos', ['Diskon 20% pendaftaran pertama', 'Gratis satu sesi latihan'])
-        ->where('competitors.0.membership_coaches', 'Coach Dina, Coach Raka'));
-    $this->put(route('competitors.update', $competitor), competitorPayload(['membership_coaches' => str_repeat('a', 501)]))
-        ->assertSessionHasErrors('membership_coaches');
+        ->where('competitors.0.membership_coaches', [
+            ['name' => 'Coach Dina', 'price_per_session' => 250000],
+            ['name' => 'Coach Raka', 'price_per_session' => null],
+        ]));
+    $this->put(route('competitors.update', $competitor), competitorPayload(['membership_coaches' => [['name' => str_repeat('a', 101), 'price_per_session' => 1]]]))
+        ->assertSessionHasErrors('membership_coaches.0.name');
+    $this->put(route('competitors.update', $competitor), competitorPayload(['membership_coaches' => [['name' => 'Coach Dina', 'price_per_session' => -1]]]))
+        ->assertSessionHasErrors('membership_coaches.0.price_per_session');
+    $this->put(route('competitors.update', $competitor), competitorPayload(['membership_coaches' => [['name' => '', 'price_per_session' => 100000]]]))
+        ->assertSessionHasErrors('membership_coaches.0.name');
     $this->put(route('competitors.update', $competitor), competitorPayload(['membership_promos' => [str_repeat('a', 2001)]]))
         ->assertSessionHasErrors('membership_promos.0');
     $this->put(route('competitors.update', $competitor), competitorPayload(['membership_promos' => ['Gratis satu sesi latihan']]))
         ->assertSessionHasNoErrors();
     expect($competitor->fresh()->membership_promos)->toBe(['Gratis satu sesi latihan']);
 
-    $this->put(route('competitors.update', $competitor), competitorPayload(['membership_promos' => [], 'membership_coaches' => 'Coach Dina']))
+    $this->put(route('competitors.update', $competitor), competitorPayload(['membership_promos' => [], 'membership_coaches' => [['name' => 'Coach Dina', 'price_per_session' => 300000]]]))
         ->assertSessionHasNoErrors();
     expect($competitor->fresh()->membership_promos)->toBe([])
-        ->and($competitor->fresh()->membership_coaches)->toBe('Coach Dina');
+        ->and($competitor->fresh()->membership_coaches)->toBe([['name' => 'Coach Dina', 'price_per_session' => 300000]]);
 });

@@ -51,7 +51,7 @@ class CompetitorController extends Controller
                 'opened_on' => $c->opened_on?->toDateString(),
                 'checked_on' => $c->checked_on?->toDateString(),
                 'membership_promos' => $c->membership_promos ?? [],
-                'membership_coaches' => $c->membership_coaches,
+                'membership_coaches' => $c->membership_coaches ?? [],
                 'notes' => $c->notes,
             ]);
 
@@ -112,7 +112,9 @@ class CompetitorController extends Controller
             'checked_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'membership_promos' => ['sometimes', 'array', 'list'],
             'membership_promos.*' => ['required', 'string', 'max:2000'],
-            'membership_coaches' => ['nullable', 'string', 'max:500'],
+            'membership_coaches' => ['sometimes', 'array', 'list', 'max:20'],
+            'membership_coaches.*.name' => ['required', 'string', 'max:100'],
+            'membership_coaches.*.price_per_session' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'notes' => ['nullable', 'string', 'max:3000'],
         ], [
             'phone.regex' => __('Nomor telepon hanya boleh berisi angka, spasi, +, -, titik, dan tanda kurung.'),
@@ -136,11 +138,20 @@ class CompetitorController extends Controller
             'checked_on' => 'tanggal dicek',
             'membership_promos' => 'daftar promo membership',
             'membership_promos.*' => 'promo membership',
-            'membership_coaches' => 'nama coach membership',
+            'membership_coaches' => 'daftar coach membership',
+            'membership_coaches.*.name' => 'nama coach',
+            'membership_coaches.*.price_per_session' => 'harga per sesi coach',
             'notes' => 'catatan',
         ]);
 
         $data['facilities'] = array_values($data['facilities'] ?? []);
+        if (array_key_exists('membership_coaches', $data)) {
+            // Bentuk tetap {name, price_per_session}; harga integer Rupiah atau null.
+            $data['membership_coaches'] = array_map(fn (array $coach): array => [
+                'name' => trim((string) $coach['name']),
+                'price_per_session' => isset($coach['price_per_session']) ? (int) $coach['price_per_session'] : null,
+            ], $data['membership_coaches'] ?? []);
+        }
 
         return $data;
     }
