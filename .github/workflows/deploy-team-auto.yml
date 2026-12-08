@@ -61,7 +61,7 @@ jobs:
       - name: Siapkan aplikasi dan database client pengujian
         run: |
           sudo apt-get update
-          sudo apt-get install -y mysql-client
+          command -v mysqldump || sudo apt-get install -y --no-upgrade mysql-client
           cp .env.example .env
           composer install --prefer-dist --no-interaction
           composer check-platform-reqs
