@@ -3,6 +3,7 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { CheckCircle2, Pencil, Plus, Trash2 } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import { computed, h, ref } from 'vue';
+import CoachAnalytics from '@/components/app/coaching/CoachAnalytics.vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
 import DataTable from '@/components/app/DataTable.vue';
@@ -26,7 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useEnums } from '@/composables/useEnums';
 import { useSettingsHours } from '@/composables/useSettingsHours';
 import { useCoachSessionQuote } from '@/composables/useCoachSessionQuote';
-import { formatDate, formatHour, formatRupiah } from '@/lib/format';
+import { MONTHS_ID, formatDate, formatHour, formatRupiah } from '@/lib/format';
 import {
     complete,
     destroy,
@@ -34,6 +35,7 @@ import {
     store,
     update,
 } from '@/routes/coach-sessions';
+import type { CoachAnalytics as CoachAnalyticsData } from '@/types/coach-analytics';
 
 type Row = {
     id: number;
@@ -68,7 +70,12 @@ type CoachOption = {
 const props = defineProps<{
     sessions: Row[];
     summary: { count: number; revenue: number; fee: number; margin: number };
-    filters: { month: string; coach?: number };
+    filters: {
+        month: string;
+        coach: number | null;
+        analytics: 'month' | 'all';
+    };
+    analytics: CoachAnalyticsData;
     coaches: CoachOption[];
     courts: { id: number; name: string }[];
     canManage: boolean;
@@ -84,15 +91,28 @@ const { openHour, closeHour } = useSettingsHours();
 // ---------- Filter ----------
 const month = ref(props.filters.month);
 const coachFilter = ref(props.filters.coach ? String(props.filters.coach) : '');
+const analyticsScope = ref(props.filters.analytics);
+const periodLabel = computed(() => {
+    const [year, monthNumber] = month.value.split('-').map(Number);
+
+    return analyticsScope.value === 'all'
+        ? 'Semua waktu'
+        : `${MONTHS_ID[(monthNumber || 1) - 1]} ${year}`;
+});
 const apply = () =>
     router.get(
         index().url,
         {
             month: month.value,
             ...(coachFilter.value ? { coach: coachFilter.value } : {}),
+            ...(analyticsScope.value === 'all' ? { analytics: 'all' } : {}),
         },
-        { preserveState: true, replace: true },
+        { preserveState: true, preserveScroll: true, replace: true },
     );
+function setScope(value: 'month' | 'all'): void {
+    analyticsScope.value = value;
+    apply();
+}
 
 // ---------- Form ----------
 const open = ref(false);
@@ -308,6 +328,13 @@ const selectClass =
                 >
             </Button>
         </PageHeader>
+
+        <CoachAnalytics
+            :data="analytics"
+            :scope="analyticsScope"
+            :period-label="periodLabel"
+            @update:scope="setScope"
+        />
 
         <section class="rounded-xl bg-card p-4 shadow-sm md:p-5">
             <div class="mb-4 flex flex-wrap items-center gap-2">

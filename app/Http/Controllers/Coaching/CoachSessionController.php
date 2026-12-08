@@ -13,6 +13,7 @@ use App\Models\Coach;
 use App\Models\CoachSession;
 use App\Models\Court;
 use App\Models\User;
+use App\Services\Coaching\CoachAnalyticsService;
 use App\Services\Coaching\CoachSessionPricingService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -29,7 +30,7 @@ use Inertia\Response;
  */
 class CoachSessionController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, CoachAnalyticsService $analytics): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -38,8 +39,10 @@ class CoachSessionController extends Controller
         $filters = $request->validate([
             'month' => ['nullable', 'date_format:Y-m'],
             'coach' => ['nullable', 'integer'],
+            'analytics' => ['nullable', Rule::in(['month', 'all'])],
         ]);
         $filters['month'] ??= today()->format('Y-m');
+        $scope = $filters['analytics'] ?? 'month';
         [$y, $m] = array_map('intval', explode('-', $filters['month']));
 
         $query = $this->scoped(CoachSession::query(), $user)
@@ -48,6 +51,11 @@ class CoachSessionController extends Controller
 
         $sessions = (clone $query)->with(['coach', 'court', 'reservation'])
             ->orderBy('date')->orderBy('start_hour')->get();
+
+        $coachList = $this->scopedCoaches($user)->when($filters['coach'] ?? null, fn ($q, $id) => $q->whereKey($id))->orderBy('name')->get();
+        $analyticsQuery = $this->scoped(CoachSession::query(), $user)
+            ->when($scope === 'month', fn ($q) => $q->whereYear('date', $y)->whereMonth('date', $m))
+            ->when($filters['coach'] ?? null, fn ($q, $id) => $q->where('coach_id', $id));
 
         $done = $sessions->where('status', CoachSessionStatus::Completed);
         $revenue = $done->sum(fn (CoachSession $s) => $s->customerAmount());
@@ -82,7 +90,8 @@ class CoachSessionController extends Controller
                 'fee' => $fee,
                 'margin' => $revenue - $fee,
             ],
-            'filters' => $filters,
+            'filters' => ['month' => $filters['month'], 'coach' => $filters['coach'] ?? null, 'analytics' => $scope],
+            'analytics' => $analytics->build($analyticsQuery, $coachList),
             'coaches' => $this->scopedCoaches($user)->orderBy('name')->get(['id', 'name', 'rate_per_hour', 'fee_per_hour', 'is_active']),
             'courts' => Court::query()->active()->ordered()->get(['id', 'name']),
             'canManage' => $user->can('coach-session.manage'),

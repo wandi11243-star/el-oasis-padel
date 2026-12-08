@@ -268,3 +268,5 @@ Host `hris.eloasispadel.com` (`config/hris.php`: `HRIS_HOST`, `HRIS_URL`; middle
 ## Panduan pasang aplikasi (A4, BR-134)
 
 `GET /install` (`install`, publik di Team, Academy, dan Absensi) menampilkan panduan iPhone/iPad, Android, atau komputer dan tombol pemasangan bila browser mendukungnya. Akses dari halaman masuk, menu akun/profil, dan header Absensi. Academy dan Absensi menampilkan ajakan pemasangan sekali di HP. Saat koneksi putus, navigasi penuh menampilkan halaman luring dengan tautan untuk kembali.
+
+**Analitik coach (BR-136):** panel di `coach-sessions/Index.vue` (prop `analytics`, query `analytics=month|all`): total panggilan, jam coaching, customer dicoach (+ member aktif), total peserta, tabel per coach yang bisa dibuka untuk daftar customer (sesi, jam, terakhir, tautan profil bila `customer.view`). Service `CoachAnalyticsService`.
