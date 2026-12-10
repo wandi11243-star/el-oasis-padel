@@ -36,6 +36,7 @@ import { DAYS, LABELS } from '@/components/app/academy/types';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import KpiCard from '@/components/app/KpiCard.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
+import PaginationBar from '@/components/app/PaginationBar.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -72,7 +73,7 @@ const titles: Record<string, string> = {
     progress: 'Progres kamu',
     play: 'Main & cari pasangan',
 };
-const search = ref('');
+const search = ref(props.studentFilters.q);
 const catalogOpen = ref(false);
 const resource = ref<CatalogResource>('students');
 const record = ref<CatalogRecord | null>(null);
@@ -102,13 +103,35 @@ const upcoming = computed(() =>
         (s) => s.date.slice(0, 10) >= props.today && s.status === 'scheduled',
     ),
 );
-const filteredStudents = computed(() =>
-    props.students.filter((s) =>
-        `${s.name} ${s.phone}`
-            .toLocaleLowerCase('id')
-            .includes(search.value.toLocaleLowerCase('id')),
-    ),
+// Staf menerima murid per halaman dari server; murid (portal) memakai daftarnya sendiri.
+const filteredStudents = computed(
+    () =>
+        props.studentsPage?.data ??
+        props.students.filter((s) =>
+            `${s.name} ${s.phone}`
+                .toLocaleLowerCase('id')
+                .includes(search.value.toLocaleLowerCase('id')),
+        ),
 );
+const classList = computed(() => props.classesPage?.data ?? props.classes);
+const assessmentList = computed(
+    () => props.assessmentsPage?.data ?? [...props.assessments].reverse(),
+);
+const friendlyMatches = computed(
+    () =>
+        props.friendlyMatchesPage?.data ??
+        props.matches.filter((m) => !m.tournament_id).reverse(),
+);
+const enrollmentList = computed(
+    () => props.enrollmentsPage?.data ?? props.enrollments,
+);
+function searchStudents(): void {
+    router.get(
+        index().url,
+        { section: 'students', ...(search.value ? { q: search.value } : {}) },
+        { preserveState: true, preserveScroll: true, replace: true },
+    );
+}
 const leaderboard = computed(() =>
     [...props.players].sort((a, b) => b.rating - a.rating),
 );
@@ -211,8 +234,23 @@ function showPreferences(
 }
 
 function showProfile(studentId: number): void {
-    profile.value =
-        props.students.find((student) => student.id === studentId) ?? null;
+    const student =
+        props.studentsPage?.data.find((s) => s.id === studentId) ??
+        props.students.find((s) => s.id === studentId) ??
+        null;
+    if (!student || !props.staff || props.profileStudentId === studentId) {
+        profile.value = student;
+
+        return;
+    }
+    // Riwayat evaluasi & paket murid dimuat saat profil dibuka, bukan untuk semua murid.
+    router.reload({
+        data: { profile: studentId },
+        only: ['assessments', 'enrollments', 'profileStudentId'],
+        onSuccess: () => {
+            profile.value = student;
+        },
+    });
 }
 
 function openProfile(event: MouseEvent, studentId: number): void {
@@ -509,7 +547,7 @@ function openProfile(event: MouseEvent, studentId: number): void {
         <template v-else-if="section === 'classes'">
             <div class="grid gap-4 lg:grid-cols-2">
                 <article
-                    v-for="c in classes"
+                    v-for="c in classList"
                     :key="c.id"
                     class="grid content-start gap-4 rounded-xl border bg-card p-5"
                 >
@@ -596,8 +634,9 @@ function openProfile(event: MouseEvent, studentId: number): void {
                     </div>
                 </article>
             </div>
+            <PaginationBar v-if="classesPage" :paginator="classesPage" />
             <p
-                v-if="!classes.length"
+                v-if="!classList.length"
                 class="rounded-xl border bg-card p-10 text-center text-muted-foreground"
             >
                 Belum ada kelas. Buat kelas untuk menghasilkan rencana latihan
@@ -606,12 +645,20 @@ function openProfile(event: MouseEvent, studentId: number): void {
         </template>
 
         <template v-else-if="section === 'students'">
-            <Input
-                v-model="search"
-                placeholder="Cari nama atau nomor HP…"
-                aria-label="Cari murid"
-                class="max-w-sm"
-            />
+            <form
+                class="flex max-w-md flex-wrap items-center gap-2"
+                @submit.prevent="studentsPage && searchStudents()"
+            >
+                <Input
+                    v-model="search"
+                    placeholder="Cari nama atau nomor HP…"
+                    aria-label="Cari murid"
+                    class="min-w-0 flex-1"
+                />
+                <Button v-if="studentsPage" type="submit" variant="outline"
+                    >Cari</Button
+                >
+            </form>
             <div class="overflow-x-auto rounded-xl border bg-card">
                 <table class="w-full text-left text-sm">
                     <thead>
@@ -666,7 +713,7 @@ function openProfile(event: MouseEvent, studentId: number): void {
                                     <Button
                                         size="sm"
                                         variant="outline"
-                                        @click="profile = s"
+                                        @click="showProfile(s.id)"
                                         >Progres</Button
                                     ><Button
                                         v-if="can.manage"
@@ -700,6 +747,7 @@ function openProfile(event: MouseEvent, studentId: number): void {
                     </tbody>
                 </table>
             </div>
+            <PaginationBar v-if="studentsPage" :paginator="studentsPage" />
         </template>
 
         <template v-else-if="section === 'assessments'">
@@ -710,7 +758,7 @@ function openProfile(event: MouseEvent, studentId: number): void {
             </p>
             <div class="grid gap-3">
                 <article
-                    v-for="a in [...assessments].reverse()"
+                    v-for="a in assessmentList"
                     :key="a.id"
                     class="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-4"
                 >
@@ -730,12 +778,7 @@ function openProfile(event: MouseEvent, studentId: number): void {
                         <Button
                             variant="outline"
                             size="sm"
-                            @click="
-                                profile =
-                                    students.find(
-                                        (s) => s.id === a.student_id,
-                                    ) ?? null
-                            "
+                            @click="showProfile(a.student_id)"
                             >Lihat progres</Button
                         ><Button
                             v-if="
@@ -749,8 +792,12 @@ function openProfile(event: MouseEvent, studentId: number): void {
                         >
                     </div>
                 </article>
+                <PaginationBar
+                    v-if="assessmentsPage"
+                    :paginator="assessmentsPage"
+                />
                 <p
-                    v-if="!assessments.length"
+                    v-if="!assessmentList.length"
                     class="rounded-xl border bg-card p-10 text-center text-muted-foreground"
                 >
                     Belum ada evaluasi. Pilih Isi evaluasi untuk mencatat
@@ -814,10 +861,7 @@ function openProfile(event: MouseEvent, studentId: number): void {
             <section class="rounded-xl border bg-card p-4">
                 <h2 class="mb-3 font-bold">Laga persahabatan</h2>
                 <div
-                    v-for="m in matches
-                        .filter((m) => !m.tournament_id)
-                        .slice()
-                        .reverse()"
+                    v-for="m in friendlyMatches"
                     :key="m.id"
                     class="flex flex-wrap justify-between gap-3 border-b py-3 last:border-0"
                 >
@@ -839,8 +883,12 @@ function openProfile(event: MouseEvent, studentId: number): void {
                         >Ubah skor</Button
                     >
                 </div>
+                <PaginationBar
+                    v-if="friendlyMatchesPage"
+                    :paginator="friendlyMatchesPage"
+                />
                 <p
-                    v-if="!matches.some((m) => !m.tournament_id)"
+                    v-if="!friendlyMatches.length"
                     class="py-6 text-sm text-muted-foreground"
                 >
                     Belum ada laga persahabatan.
@@ -1216,7 +1264,7 @@ function openProfile(event: MouseEvent, studentId: number): void {
                         </thead>
                         <tbody>
                             <tr
-                                v-for="e in enrollments"
+                                v-for="e in enrollmentList"
                                 :key="e.id"
                                 class="border-b last:border-0"
                             >
@@ -1288,7 +1336,7 @@ function openProfile(event: MouseEvent, studentId: number): void {
                                     </div>
                                 </td>
                             </tr>
-                            <tr v-if="!enrollments.length">
+                            <tr v-if="!enrollmentList.length">
                                 <td
                                     colspan="5"
                                     class="p-6 text-center text-muted-foreground"
@@ -1299,6 +1347,10 @@ function openProfile(event: MouseEvent, studentId: number): void {
                         </tbody>
                     </table>
                 </div>
+                <PaginationBar
+                    v-if="enrollmentsPage"
+                    :paginator="enrollmentsPage"
+                />
             </section>
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <article
