@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -49,20 +50,22 @@ class CoachSessionController extends Controller
             ->whereYear('date', $y)->whereMonth('date', $m)
             ->when($filters['coach'] ?? null, fn ($q, $id) => $q->where('coach_id', $id));
 
+        // Tabel hanya mengambil satu halaman; ringkasan bulan dihitung dari kolom yang diperlukan saja.
         $sessions = (clone $query)->with(['coach', 'court', 'reservation'])
-            ->orderBy('date')->orderBy('start_hour')->get();
+            ->orderBy('date')->orderBy('start_hour')->orderBy('id')->paginate(25)->withQueryString();
 
         $coachList = $this->scopedCoaches($user)->when($filters['coach'] ?? null, fn ($q, $id) => $q->whereKey($id))->orderBy('name')->get();
         $analyticsQuery = $this->scoped(CoachSession::query(), $user)
             ->when($scope === 'month', fn ($q) => $q->whereYear('date', $y)->whereMonth('date', $m))
             ->when($filters['coach'] ?? null, fn ($q, $id) => $q->where('coach_id', $id));
 
-        $done = $sessions->where('status', CoachSessionStatus::Completed);
+        $done = (clone $query)->where('status', CoachSessionStatus::Completed)
+            ->get(['id', 'duration_minutes', 'rate_snapshot', 'fee_snapshot', 'participant_rate_snapshot', 'participant_count']);
         $revenue = $done->sum(fn (CoachSession $s) => $s->customerAmount());
         $fee = $done->sum(fn (CoachSession $s) => $s->coachFee());
 
         return Inertia::render('coach-sessions/Index', [
-            'sessions' => $sessions->map(fn (CoachSession $s): array => [
+            'sessions' => collect($sessions->items())->map(fn (CoachSession $s): array => [
                 'id' => $s->id,
                 'date' => $s->date->toDateString(),
                 'start_hour' => $s->start_hour,
@@ -84,8 +87,9 @@ class CoachSessionController extends Controller
                 'fee' => $s->coachFee(),
                 'can_complete' => $s->status === CoachSessionStatus::Scheduled && $this->canComplete($user, $s),
             ])->values(),
+            'pagination' => Arr::except($sessions->toArray(), 'data'),
             'summary' => [
-                'count' => $sessions->where('status', '!=', CoachSessionStatus::Cancelled)->count(),
+                'count' => (clone $query)->where('status', '!=', CoachSessionStatus::Cancelled)->count(),
                 'revenue' => $revenue,
                 'fee' => $fee,
                 'margin' => $revenue - $fee,

@@ -40,7 +40,9 @@ import ViewToggle from '@/components/app/ViewToggle.vue';
 import { Button } from '@/components/ui/button';
 import { useEnums } from '@/composables/useEnums';
 import { formatNumber } from '@/lib/format';
+import PaginationBar from '@/components/app/PaginationBar.vue';
 import { destroy, index } from '@/routes/events';
+import type { Paginated } from '@/types';
 
 type Filter = 'all' | 'upcoming' | 'done';
 type Audience = 'all' | 'general' | 'academy';
@@ -48,6 +50,8 @@ type View = 'grid' | 'calendar' | 'list';
 
 const props = defineProps<{
     events: EventRow[];
+    /** Kartu & daftar: info halaman (20 per halaman). Kalender: null. */
+    pagination: Omit<Paginated<EventRow>, 'data'> | null;
     linkedEvent: EventRow | null;
     summary: {
         upcoming: number;
@@ -351,7 +355,7 @@ const columns = computed<ColumnDef<EventRow, unknown>[]>(() => [
 
             <template v-else>
                 <p class="text-sm text-muted-foreground">
-                    {{ events.length }} event
+                    {{ pagination?.total ?? events.length }} event
                 </p>
                 <EmptyState
                     v-if="!events.length"
@@ -392,6 +396,7 @@ const columns = computed<ColumnDef<EventRow, unknown>[]>(() => [
                     :data="events"
                     :row-action="(row) => setDetail(row.id)"
                 />
+                <PaginationBar v-if="pagination" :paginator="pagination" />
             </template>
         </section>
     </div>

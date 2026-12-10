@@ -184,3 +184,5 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 - [x] **Ekspor Membership dan penawaran kompetitor:** unduh daftar membership sebagai Excel dan catat beberapa promo serta beberapa coach dengan harga per sesi secara opsional di tiap kompetitor (BR-127, BR-135).
 
 - [x] **F6-35 analitik coach:** panel Analitik Coach di Sesi Coach: total panggilan, jam coaching, customer dan member per coach, peserta; bulan dipilih atau semua waktu. Tanpa migrasi. Dipindahkan dari pekerjaan lokal 24 November 2026 yang belum pernah di-commit.
+
+- [x] **F6-36 audit pagination:** Membership, Event (kartu/daftar), dan tabel Sesi Coach kini berhalaman di server; urutan stabil (id) untuk Reservasi, Jadwal tabel, Inventaris, Kelola User, Main komunitas; `PaginationBar` ramah HP; Log Aktivitas menampilkan isi daftar/objek dan kolom Detail terlipat. Academy (workspace satu halaman) belum berhalaman, menunggu keputusan (BR-137, ADR-091).

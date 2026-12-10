@@ -10,6 +10,7 @@ import DataTable from '@/components/app/DataTable.vue';
 import MoneyText from '@/components/app/MoneyText.vue';
 import { schedule as reservationSchedule } from '@/routes/reservations';
 import PageHeader from '@/components/app/PageHeader.vue';
+import PaginationBar from '@/components/app/PaginationBar.vue';
 import StatusBadge from '@/components/app/StatusBadge.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,7 @@ import {
     store,
     update,
 } from '@/routes/coach-sessions';
+import type { Paginated } from '@/types';
 import type { CoachAnalytics as CoachAnalyticsData } from '@/types/coach-analytics';
 
 type Row = {
@@ -69,6 +71,8 @@ type CoachOption = {
 
 const props = defineProps<{
     sessions: Row[];
+    /** Info halaman tabel (25 sesi per halaman). */
+    pagination: Omit<Paginated<Row>, 'data'>;
     summary: { count: number; revenue: number; fee: number; margin: number };
     filters: {
         month: string;
@@ -373,6 +377,7 @@ const selectClass =
                 :data="sessions"
                 empty-text="Belum ada sesi coach bulan ini."
             />
+            <PaginationBar :paginator="pagination" />
         </section>
 
         <Dialog v-model:open="open">

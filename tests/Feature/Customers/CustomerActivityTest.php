@@ -147,6 +147,25 @@ it('daftar member memuat kunjungan', function () {
     played($customer, '2026-11-20');
     Member::factory()->create(['customer_id' => $customer->id]);
     $this->actingAs(User::factory()->withRole('cashier')->create())->get(route('members.index'))
-        ->assertInertia(fn (Assert $page) => $page->where('members.0.visits', 1)->where('members.0.play_minutes', 120)
-            ->where('members.0.last_visit', '2026-11-20')->where('members.0.favorite_coach', null));
+        ->assertInertia(fn (Assert $page) => $page->where('members.data.0.visits', 1)->where('members.data.0.play_minutes', 120)
+            ->where('members.data.0.last_visit', '2026-11-20')->where('members.data.0.favorite_coach', null));
+});
+
+it('daftar member berhalaman, dicari dan diurutkan di server', function () {
+    $busy = Customer::factory()->create(['name' => 'Zaki Sering', 'phone' => '081200001111']);
+    played($busy, '2026-11-18');
+    played($busy, '2026-11-19');
+    Member::factory()->create(['customer_id' => $busy->id]);
+    Member::factory()->count(26)->create();
+    $this->actingAs(User::factory()->withRole('cashier')->create());
+
+    $this->get(route('members.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('members.data', 25)->where('members.total', 27)->where('members.last_page', 2)
+        ->where('filters', ['q' => null, 'sort' => 'newest']));
+    $this->get(route('members.index', ['page' => 2]))->assertInertia(fn (Assert $page) => $page->has('members.data', 2));
+    $this->get(route('members.index', ['sort' => 'visits']))->assertInertia(fn (Assert $page) => $page
+        ->where('members.data.0.name', 'Zaki Sering')->where('members.data.0.visits', 2));
+    $this->get(route('members.index', ['q' => '1111']))->assertInertia(fn (Assert $page) => $page
+        ->where('members.total', 1)->where('members.data.0.name', 'Zaki Sering'));
+    $this->get(route('members.index', ['sort' => 'nama']))->assertSessionHasErrors('sort');
 });

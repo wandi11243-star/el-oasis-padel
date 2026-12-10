@@ -123,7 +123,7 @@ class ReservationController extends Controller
             ->first();
 
         $reservations = $query->with(['court', 'customer', 'coachSession.coach'])
-            ->orderBy('date')->orderBy('start_hour')->orderBy('court_id')
+            ->orderBy('date')->orderBy('start_hour')->orderBy('court_id')->orderBy('id')
             ->paginate(25)->withQueryString()
             ->through(ReservationPresenter::row(...));
 

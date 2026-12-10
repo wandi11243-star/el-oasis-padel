@@ -50,7 +50,7 @@ class UserController extends Controller
         $users = (clone $base)
             ->with(['roles.permissions', 'permissions', 'employee', 'academyStudent'])
             ->when($status !== 'all', fn ($q) => $q->where('is_active', $status === 'active'))
-            ->orderBy('name')
+            ->orderBy('name')->orderBy('id')
             ->paginate(25)->withQueryString();
         $taught = AcademyClass::query()->whereIn('coach_user_id', $users->getCollection()->pluck('id'))
             ->orderBy('name')->get(['name', 'coach_user_id'])->groupBy('coach_user_id');
