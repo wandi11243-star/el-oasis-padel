@@ -75,6 +75,25 @@ const eventLabel: Record<string, string> = {
     logout: 'Keluar',
 };
 
+/** Nilai log bisa berupa daftar/objek (mis. coach kompetitor); tampilkan isinya, bukan [object Object]. */
+function show(value: unknown): string {
+    if (value === null || value === undefined) {
+        return '-';
+    }
+
+    if (Array.isArray(value)) {
+        return value.length ? value.map(show).join(', ') : '-';
+    }
+
+    if (typeof value === 'object') {
+        return Object.entries(value as Record<string, unknown>)
+            .map(([key, item]) => `${key} ${show(item)}`)
+            .join(' / ');
+    }
+
+    return String(value);
+}
+
 function describeChanges(row: ActivityRow): string {
     const attrs = row.changes?.attributes;
 
@@ -87,8 +106,8 @@ function describeChanges(row: ActivityRow): string {
             const old = row.changes.old?.[key];
 
             return old !== undefined
-                ? `${key}: ${String(old)} → ${String(value)}`
-                : `${key}: ${String(value)}`;
+                ? `${key}: ${show(old)} → ${show(value)}`
+                : `${key}: ${show(value)}`;
         })
         .join(' · ');
 }
@@ -137,7 +156,9 @@ const columns: ColumnDef<ActivityRow, unknown>[] = [
         cell: ({ row }) =>
             h(
                 'span',
-                { class: 'text-xs text-muted-foreground' },
+                {
+                    class: 'block max-w-md min-w-64 text-xs break-words whitespace-normal text-muted-foreground',
+                },
                 describeChanges(row.original),
             ),
     },

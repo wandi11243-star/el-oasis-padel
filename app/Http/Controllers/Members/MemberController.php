@@ -10,6 +10,7 @@ use App\Actions\Members\RenewMember;
 use App\Actions\Members\UpdateMember;
 use App\Exports\Sheets\MembersSheet;
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Models\Member;
 use App\Models\MembershipPeriod;
 use App\Models\User;
@@ -18,6 +19,7 @@ use App\Services\Members\MemberMetricsService;
 use App\Settings\ClubSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Maatwebsite\Excel\Excel;
@@ -27,12 +29,29 @@ class MemberController extends Controller
 {
     public function index(Request $request, ClubSettings $settings, MemberMetricsService $metrics, CustomerActivityService $activity): Response
     {
-        $records = Member::query()->with(['customer', 'periods' => fn ($q) => $q->orderByDesc('id')])->orderByDesc('id')->get();
-        $customerIds = array_values($records->map(fn (Member $member): int => $member->customer_id)->unique()->all());
-        $visits = $activity->forCustomers($customerIds);
-        $coaches = $activity->coaches($customerIds);
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'sort' => ['nullable', Rule::in(['newest', 'visits', 'play_minutes', 'last_visit'])],
+        ]);
+        $term = $filters['q'] ?? null;
+        $sort = $filters['sort'] ?? 'newest';
+        $phone = $term ? Customer::normalizePhone($term) : null;
 
-        $members = $records->map(fn (Member $member): array => [
+        // Hanya satu halaman yang diambil; urutan & pencarian dikerjakan database.
+        $members = Member::query()->select('members.*')
+            ->join('customers', 'customers.id', '=', 'members.customer_id')
+            ->leftJoinSub($activity->aggregate(), 'activity', 'activity.customer_id', '=', 'members.customer_id')
+            ->addSelect(['activity.visits', 'activity.play_minutes', 'activity.first_visit', 'activity.last_visit'])
+            ->with(['customer', 'periods' => fn ($q) => $q->orderByDesc('id')])
+            ->when($term, fn ($q) => $q->where(fn ($w) => $w
+                ->where('customers.name', 'like', "%{$term}%")
+                ->when($phone !== null && strlen($phone) >= 4, fn ($w2) => $w2->orWhere('customers.phone', 'like', "%{$phone}%"))))
+            ->when($sort !== 'newest', fn ($q) => $q->orderByDesc('activity.'.$sort))
+            ->orderByDesc('members.id')
+            ->paginate(25)->withQueryString();
+        $coaches = $activity->coaches(array_values(array_unique(array_map(fn (Member $member): int => $member->customer_id, $members->items()))));
+
+        $members->through(fn (Member $member): array => [
             'id' => $member->id, 'customer_id' => $member->customer_id,
             'name' => $member->customer->name, 'phone' => $member->customer->phone,
             'monthly_fee' => $member->monthly_fee, 'start_date' => $member->start_date->toDateString(),
@@ -43,10 +62,11 @@ class MemberController extends Controller
                 'kind' => $period->kind, 'is_paid' => $period->is_paid,
             ]),
             'favorite_coach' => $coaches[$member->customer_id][0] ?? null,
-        ] + ($visits[$member->customer_id] ?? $activity->summaryRow([])));
+        ] + $activity->summaryRow($member->getAttributes()));
 
         return Inertia::render('members/Index', [
             'members' => $members,
+            'filters' => ['q' => $term, 'sort' => $sort],
             'summary' => $metrics->summary(),
             'defaults' => ['monthly_fee' => $settings->default_member_fee, 'start_date' => today()->toDateString()],
             'can' => ['manage' => (bool) $request->user()?->can('member.manage'),

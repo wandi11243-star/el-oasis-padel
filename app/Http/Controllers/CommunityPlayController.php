@@ -63,7 +63,7 @@ class CommunityPlayController extends Controller
     public function index(Community $community, CommunityAnalyticsService $analytics): Response
     {
         $plays = DB::table('community_plays')->leftJoin('courts', 'courts.id', '=', 'community_plays.court_id')->where('community_id', $community->getKey())
-            ->orderByDesc('played_on')->paginate(15, ['community_plays.*', 'courts.name as court_name']);
+            ->orderByDesc('played_on')->orderByDesc('community_plays.id')->paginate(15, ['community_plays.*', 'courts.name as court_name'])->withQueryString();
         $attendees = DB::table('community_play_attendees')->whereIn('play_id', $plays->pluck('id'))
             ->get()->groupBy('play_id');
         $mayEdit = Gate::allows('community.play');

@@ -177,3 +177,14 @@ it('mengarahkan alamat poster ke host Team agar tampil juga di subdomain lain', 
     config(['academy.team_url' => 'https://team.eloasispadel.com/']);
     expect($event->posterUrl())->toBe('https://team.eloasispadel.com/uploads/events/abc.jpg');
 });
+
+it('kartu dan daftar hanya mengambil satu halaman, kalender tidak berhalaman', function (): void {
+    ClubEvent::factory()->count(23)->create();
+    $this->actingAs($this->owner);
+
+    $this->get(route('events.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('events', 20)->where('pagination.total', 23)->where('pagination.last_page', 2)->missing('pagination.data'));
+    $this->get(route('events.index', ['view' => 'list', 'page' => 2]))->assertInertia(fn (Assert $page) => $page
+        ->has('events', 3)->where('pagination.current_page', 2));
+    $this->get(route('events.index', ['view' => 'calendar']))->assertInertia(fn (Assert $page) => $page->where('pagination', null));
+});

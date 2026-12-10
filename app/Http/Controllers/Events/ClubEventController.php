@@ -18,6 +18,7 @@ use App\Services\Events\EventBoardService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -74,12 +75,17 @@ class ClubEventController extends Controller
             $query->orderByDesc('start_date')->orderByDesc('id');
         }
 
+        // Kalender dibatasi satu bulan; kartu & daftar hanya mengambil satu halaman.
+        $page = $calendar === null ? $query->paginate(20)->withQueryString() : null;
+        $events = $page !== null ? collect($page->items()) : $query->get();
+
         // A shared link opens its detail even when the current filter hides it.
         $linked = isset($filters['event']) ? $board->query('all')->whereKey($request->integer('event'))->first() : null;
 
         return Inertia::render('events/Index', [
             'courts' => Court::query()->where('is_active', true)->get(['id', 'name']),
-            'events' => $query->get()->map(fn (ClubEvent $e): array => $board->row($e, $finance, $post))->values(),
+            'events' => $events->map(fn (ClubEvent $e): array => $board->row($e, $finance, $post))->values(),
+            'pagination' => $page ? Arr::except($page->toArray(), 'data') : null,
             'linkedEvent' => $linked ? $board->row($linked, $finance, $post) : null,
             'summary' => $board->summary($audience),
             'calendar' => $calendar,

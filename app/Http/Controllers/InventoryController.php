@@ -30,7 +30,7 @@ class InventoryController extends Controller
             ->when($status === 'out', fn ($q) => $q->where('is_active', true)->where('available_quantity', 0)->whereColumn('available_quantity', '<=', 'minimum_quantity'))
             ->when($status === 'damaged', fn ($q) => $q->where('damaged_quantity', '>', 0))
             ->when($status === 'inactive', fn ($q) => $q->where('is_active', false))
-            ->orderBy('name')->paginate(24)->withQueryString();
+            ->orderBy('name')->orderBy('id')->paginate(24)->withQueryString();
         $items->through(fn (InventoryItem $item): array => $overview->row($item));
 
         return Inertia::render('inventory/Index', [

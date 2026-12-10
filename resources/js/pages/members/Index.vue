@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { computed, h, ref } from 'vue';
+import { h, reactive, ref } from 'vue';
 import { Banknote, Download, IdCard, Users } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
@@ -10,6 +10,7 @@ import MoneyInput from '@/components/app/MoneyInput.vue';
 import RecordLink from '@/components/app/RecordLink.vue';
 import CustomerMembershipTabs from '@/components/app/CustomerMembershipTabs.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
+import PaginationBar from '@/components/app/PaginationBar.vue';
 import KpiCard from '@/components/app/KpiCard.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -33,6 +34,7 @@ import {
     store,
     update,
 } from '@/routes/members';
+import type { Paginated } from '@/types';
 import type { CoachUsage, CustomerActivity } from '@/types/customer-activity';
 
 type Period = {
@@ -56,7 +58,8 @@ type Row = CustomerActivity & {
     periods: Period[];
 };
 const props = defineProps<{
-    members: Row[];
+    members: Paginated<Row>;
+    filters: { q: string | null; sort: Sort };
     summary: { active: number; total: number; potential: number };
     defaults: { monthly_fee: number; start_date: string };
     can: { manage: boolean; renew: boolean };
@@ -66,30 +69,24 @@ defineOptions({
 });
 const { can: hasPermission } = usePermission();
 type Sort = 'newest' | 'visits' | 'play_minutes' | 'last_visit';
-const sort = ref<Sort>('newest');
+const filter = reactive({ q: props.filters.q ?? '', sort: props.filters.sort });
 const sorts: { value: Sort; label: string }[] = [
     { value: 'newest', label: 'Member terbaru' },
     { value: 'visits', label: 'Paling sering datang' },
     { value: 'play_minutes', label: 'Paling lama main' },
     { value: 'last_visit', label: 'Terakhir datang' },
 ];
-const rows = computed(() => {
-    const list = [...props.members];
-
-    if (sort.value === 'last_visit') {
-        return list.sort((a, b) =>
-            (b.last_visit ?? '').localeCompare(a.last_visit ?? ''),
-        );
-    }
-
-    if (sort.value === 'visits' || sort.value === 'play_minutes') {
-        const key = sort.value;
-
-        return list.sort((a, b) => b[key] - a[key]);
-    }
-
-    return list;
-});
+/** Cari & urutkan di server; hanya satu halaman (25 member) yang dikirim. */
+function search(): void {
+    router.get(
+        index().url,
+        {
+            ...(filter.q ? { q: filter.q } : {}),
+            ...(filter.sort !== 'newest' ? { sort: filter.sort } : {}),
+        },
+        { preserveState: true, preserveScroll: true, replace: true },
+    );
+}
 const open = ref(false);
 const editing = ref<Row | null>(null);
 const history = ref<Row | null>(null);
@@ -354,26 +351,42 @@ const columns: ColumnDef<Row, unknown>[] = [
             />
         </div>
         <section class="rounded-xl bg-card p-4 shadow-sm">
-            <div class="mb-4 flex flex-wrap gap-2 text-sm">
+            <form
+                class="mb-4 flex flex-wrap items-center gap-2 text-sm"
+                @submit.prevent="search"
+            >
+                <Input
+                    v-model="filter.q"
+                    placeholder="Cari nama / no. HP…"
+                    class="h-9 max-w-xs"
+                    aria-label="Cari member"
+                />
+                <Button type="submit" variant="outline">Cari</Button>
                 <select
-                    v-model="sort"
+                    v-model="filter.sort"
                     class="h-9 rounded-md border border-input bg-card px-3 text-sm sm:ml-auto"
                     aria-label="Urutkan"
+                    @change="search"
                 >
                     <option v-for="s in sorts" :key="s.value" :value="s.value">
                         {{ s.label }}
                     </option>
                 </select>
-            </div>
+            </form>
             <p v-if="error" role="alert" class="mb-3 text-sm text-destructive">
                 {{ error }}
             </p>
             <DataTable
                 :row-action="openCustomer"
                 :columns="columns"
-                :data="rows"
-                empty-text="Belum ada member terdaftar."
+                :data="members.data"
+                :empty-text="
+                    filters.q
+                        ? 'Tidak ada member yang cocok.'
+                        : 'Belum ada member terdaftar.'
+                "
             />
+            <PaginationBar :paginator="members" />
         </section>
         <Dialog v-model:open="open">
             <DialogContent class="max-h-[90vh] overflow-y-auto">

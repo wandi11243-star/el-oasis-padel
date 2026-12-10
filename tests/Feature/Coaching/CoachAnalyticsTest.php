@@ -96,3 +96,17 @@ it('coach nonaktif tanpa sesi tidak ditampilkan', function () {
     $this->actingAs(User::factory()->withRole('manager')->create())->get(route('coach-sessions.index'))
         ->assertInertia(fn (Assert $page) => $page->has('analytics.coaches', 0));
 });
+
+it('tabel sesi berhalaman tetapi ringkasan bulan menghitung semua sesi', function () {
+    $coach = Coach::factory()->create();
+    foreach (range(1, 27) as $i) {
+        analyticsSession($coach, ['date' => '2026-11-'.str_pad((string) min($i, 28), 2, '0', STR_PAD_LEFT), 'customer_name' => 'Murid '.$i]);
+    }
+    $this->actingAs(User::factory()->withRole('manager')->create());
+
+    $this->get(route('coach-sessions.index', ['month' => '2026-11']))->assertInertia(fn (Assert $page) => $page
+        ->has('sessions', 25)->where('pagination.total', 27)->where('pagination.last_page', 2)
+        ->where('summary.count', 27)->where('analytics.totals.calls', 27));
+    $this->get(route('coach-sessions.index', ['month' => '2026-11', 'page' => 2]))->assertInertia(fn (Assert $page) => $page
+        ->has('sessions', 2)->where('sessions.1.customer_name', 'Murid 27')->where('summary.count', 27));
+});
