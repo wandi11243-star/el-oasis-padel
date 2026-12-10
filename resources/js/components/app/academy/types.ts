@@ -249,6 +249,14 @@ export type Workspace = {
     courts: { id: number; name: string }[];
     aspects: Record<string, string>;
     tests: Record<string, string>;
+    /** Daftar panjang staf per halaman (BR-138); null bila bagian lain atau bukan staf. */
+    classesPage: import('@/types').Paginated<AcademyClass> | null;
+    studentsPage: import('@/types').Paginated<Student> | null;
+    studentFilters: { q: string };
+    profileStudentId: number | null;
+    enrollmentsPage: import('@/types').Paginated<Enrollment> | null;
+    assessmentsPage: import('@/types').Paginated<Assessment> | null;
+    friendlyMatchesPage: import('@/types').Paginated<Match> | null;
 };
 export type CatalogResource =
     | 'students'

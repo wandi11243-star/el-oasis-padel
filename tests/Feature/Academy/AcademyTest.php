@@ -307,3 +307,49 @@ it('pengajuan izin terlambat memerlukan persetujuan khusus dan permintaan yang s
     app(AcademyOperations::class)->handle('resolve-request', array_replace($decision, ['allow_late' => true]), $this->owner);
     expect(app(AcademyRules::class)->usage($enrollment)['leave'])->toBe(1)->and($request->fresh()->status)->toBe('approved');
 });
+
+// BR-138 — halaman staf hanya memuat data bagian yang dibuka, daftar panjang per halaman.
+it('staf hanya menerima sesi bagian yang dibuka dan murid per halaman dengan pencarian server', function () {
+    app(SaveAcademyCatalog::class)->handle('classes', academyClassInput(), $this->owner);
+    app(SaveAcademyCatalog::class)->handle('classes', academyClassInput(['name' => 'Kelas Mendatang', 'start_date' => '2026-11-16']), $this->owner);
+    foreach (range(1, 22) as $i) {
+        app(SaveAcademyCatalog::class)->handle('students', academyStudentInput(['name' => sprintf('Murid %02d', $i), 'phone' => '0812000000'.str_pad((string) $i, 2, '0', STR_PAD_LEFT)]), $this->owner);
+    }
+
+    $this->get(route('academy.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('sessions', fn ($sessions) => collect($sessions)->every(fn ($s) => $s['date'] >= '2026-11-13' && $s['status'] === 'scheduled') && count($sessions) === 4)
+        ->where('studentsPage', null)->where('classesPage', null));
+    $this->get(route('academy.index', ['section' => 'classes']))->assertInertia(fn (Assert $page) => $page
+        ->has('sessions', 0)->has('classesPage.data', 2)->where('classesPage.data.0.name', 'Kelas Mendatang'));
+    $this->get(route('academy.index', ['section' => 'students']))->assertInertia(fn (Assert $page) => $page
+        ->has('sessions', 0)->has('studentsPage.data', 20)->where('studentsPage.total', 22)->where('studentsPage.data.0.name', 'Murid 01'));
+    $this->get(route('academy.index', ['section' => 'students', 'q' => '081200000022']))->assertInertia(fn (Assert $page) => $page
+        ->where('studentsPage.total', 1)->where('studentsPage.data.0.name', 'Murid 22')->where('studentFilters.q', '081200000022'));
+    $this->get(route('academy.index', ['section' => 'schedule', 'date' => '2026-11-16', 'period' => 'daily']))->assertInertia(fn (Assert $page) => $page
+        ->where('sessions', fn ($sessions) => collect($sessions)->pluck('date')->map(fn ($d) => substr((string) $d, 0, 10))->unique()->values()->all() === ['2026-11-16']));
+});
+
+it('evaluasi, paket, dan laga persahabatan staf dikirim per halaman; profil memuat riwayat muridnya saja', function () {
+    $class = app(SaveAcademyCatalog::class)->handle('classes', academyClassInput(['capacity' => 30]), $this->owner);
+    $students = collect(range(1, 21))->map(fn (int $i) => app(SaveAcademyCatalog::class)->handle('students', academyStudentInput(['name' => 'Murid '.$i, 'phone' => '08130000'.str_pad((string) $i, 4, '0', STR_PAD_LEFT)]), $this->owner));
+    $scores = array_fill_keys(array_keys(AcademyRules::ASPECTS), 3);
+    foreach ($students as $i => $student) {
+        academyEnrollment($student, $class);
+        AcademyAssessment::query()->create(['student_id' => $student->id, 'class_id' => $class->id, 'coach_user_id' => $this->teacher->id, 'stage' => 'initial', 'date' => '2026-11-'.str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT), 'scores' => $scores, 'tests' => [], 'report' => 'Catatan '.$i]);
+    }
+    foreach (range(1, 21) as $i) {
+        AcademyMatch::query()->create(['date' => '2026-11-10', 'team_a' => [$students[0]->id], 'team_b' => [$students[1]->id], 'score_a' => 6, 'score_b' => $i % 6, 'stats' => []]);
+    }
+
+    $this->get(route('academy.index', ['section' => 'assessments']))->assertInertia(fn (Assert $page) => $page
+        ->has('assessmentsPage.data', 20)->where('assessmentsPage.total', 21)->where('assessmentsPage.data.0.student_id', $students[20]->id)
+        ->has('assessments', 20));
+    $this->get(route('academy.index', ['section' => 'students', 'profile' => $students[0]->id]))->assertInertia(fn (Assert $page) => $page
+        ->where('profileStudentId', $students[0]->id)->has('assessments', 1)->where('assessments.0.student_id', $students[0]->id));
+    $this->get(route('academy.index', ['section' => 'students']))->assertInertia(fn (Assert $page) => $page->has('assessments', 0));
+    $this->get(route('academy.index', ['section' => 'packages']))->assertInertia(fn (Assert $page) => $page
+        ->has('enrollmentsPage.data', 20)->where('enrollmentsPage.total', 21));
+    $this->get(route('academy.index', ['section' => 'performance']))->assertInertia(fn (Assert $page) => $page
+        ->has('friendlyMatchesPage.data', 20)->where('friendlyMatchesPage.total', 21)->has('matches', 0)
+        ->has('ratings.'.$students[0]->id));
+});

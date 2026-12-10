@@ -27,13 +27,28 @@ class AcademyController extends Controller
         /** @var User $by */
         $by = $request->user();
 
-        $filters = $request->validate(['section' => ['nullable', 'string'], 'page' => ['nullable', 'integer', 'min:1'], 'request_q' => ['nullable', 'string', 'max:150'], 'request_status' => ['nullable', Rule::in(['all', 'pending', 'approved', 'rejected'])], 'date' => ['nullable', 'date_format:Y-m-d'], 'period' => ['nullable', Rule::in(['daily', 'weekly', 'monthly'])]]);
+        $filters = $request->validate(['section' => ['nullable', 'string'], 'page' => ['nullable', 'integer', 'min:1'], 'request_q' => ['nullable', 'string', 'max:150'], 'request_status' => ['nullable', Rule::in(['all', 'pending', 'approved', 'rejected'])], 'date' => ['nullable', 'date_format:Y-m-d'], 'period' => ['nullable', Rule::in(['daily', 'weekly', 'monthly'])], 'q' => ['nullable', 'string', 'max:100'], 'profile' => ['nullable', 'integer', 'min:1']]);
         $section = $filters['section'] ?? 'overview';
+        $agenda = $section === 'schedule' || $request->hasAny(['date', 'period']) ? $calendar->for($by, $filters['date'] ?? today()->toDateString(), $filters['period'] ?? 'weekly') : null;
+        // Jadwal hanya butuh rincian sesi yang tampil di kalender (BR-138).
+        $sessionIds = [];
+        foreach (is_array($agenda['days'] ?? null) ? $agenda['days'] : [] as $day) {
+            foreach ($day['entries'] as $entry) {
+                if (isset($entry['session_id'])) {
+                    $sessionIds[$entry['session_id']] = (int) $entry['session_id'];
+                }
+            }
+        }
+        $options = [
+            'session_ids' => array_values($sessionIds),
+            'q' => $request->string('q')->trim()->value(),
+            'profile' => $request->filled('profile') ? $request->integer('profile') : null,
+        ];
 
-        return Inertia::render('academy/Index', $workspace->for($by, $section) + [
+        return Inertia::render('academy/Index', $workspace->for($by, $section, $options) + [
             'requestsPage' => $section === 'requests' ? app(AcademyRequestInbox::class)->page($by, $filters) : null,
             'requestFilters' => ['request_q' => $filters['request_q'] ?? '', 'request_status' => $filters['request_status'] ?? 'all'],
-            'calendar' => $section === 'schedule' || $request->hasAny(['date', 'period']) ? $calendar->for($by, $filters['date'] ?? today()->toDateString(), $filters['period'] ?? 'weekly') : null,
+            'calendar' => $agenda,
         ]);
     }
 
