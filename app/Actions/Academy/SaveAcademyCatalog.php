@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Academy;
 
+use App\Enums\EventVisibility;
 use App\Models\AcademyClass;
 use App\Models\AcademyEnrollment;
 use App\Models\AcademyPackage;
@@ -110,6 +111,9 @@ final class SaveAcademyCatalog
                 if (isset($validated['club_event_id'])) {
                     abort_unless($by->can('event.manage'), 403);
                     $event = ClubEvent::query()->lockForUpdate()->findOrFail((int) $validated['club_event_id']);
+                    if ($event->visibility !== EventVisibility::Public) {
+                        throw ValidationException::withMessages(['club_event_id' => 'Event internal atau private tidak bisa dijadikan kompetisi Academy.']);
+                    }
                     if (AcademyTournament::query()->where('club_event_id', $event->id)->exists() || ! in_array($event->type->value, ['tournament', 'competition'], true)
                         || ! in_array($event->status->value, ['planned', 'registration_open'], true)) {
                         throw ValidationException::withMessages(['club_event_id' => 'Pilih event turnamen/kompetisi yang belum dimulai dan belum terhubung.']);

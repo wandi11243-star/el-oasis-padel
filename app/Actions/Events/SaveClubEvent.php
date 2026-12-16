@@ -6,6 +6,7 @@ namespace App\Actions\Events;
 
 use App\Enums\EventStatus;
 use App\Enums\EventType;
+use App\Enums\EventVisibility;
 use App\Models\AcademyTournament;
 use App\Models\ClubEvent;
 use App\Models\User;
@@ -31,6 +32,8 @@ final class SaveClubEvent
             'court_ids' => ['sometimes', 'nullable', 'array', 'max:20'], 'court_ids.*' => ['integer', 'distinct', 'exists:courts,id'],
             'start_hour' => ['nullable', 'integer', 'between:0,23'], 'end_hour' => ['nullable', 'integer', 'between:1,24'],
             'audience' => ['sometimes', Rule::in(['general', 'academy'])],
+            'visibility' => ['sometimes', Rule::enum(EventVisibility::class)],
+            'client_name' => ['sometimes', 'nullable', 'string', 'max:150'], 'client_phone' => ['sometimes', 'nullable', 'string', 'max:40', 'regex:/^[0-9+()\s-]+$/'],
             'name' => ['required', 'string', 'max:150'], 'type' => ['required', Rule::enum(EventType::class)],
             'start_date' => ['required', 'date_format:Y-m-d'], 'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'target_participants' => ['required', 'integer', 'between:0,1000000'], 'registered_count' => ['required', 'integer', 'between:0,1000000'],
@@ -40,7 +43,7 @@ final class SaveClubEvent
             // Absent poster fields keep the current poster (other forms save events too).
             'poster' => ['sometimes', 'nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_poster' => ['sometimes', 'boolean'],
-        ], [], ['poster' => 'poster'])->validate();
+        ], [], ['poster' => 'poster', 'client_name' => 'nama klien', 'client_phone' => 'nomor WhatsApp klien'])->validate();
         $d['end_date'] ??= $d['start_date'];
         $upload = $d['poster'] ?? null;
         $remove = (bool) ($d['remove_poster'] ?? false);
@@ -65,6 +68,7 @@ final class SaveClubEvent
                     $d['registered_count'] = count($tournament->registrations);
                 }
                 $record->fill($d);
+                $this->applyVisibility($record, $tournament !== null);
                 $previous = $record->poster_path;
                 if ($stored !== null) {
                     $record->poster_path = $stored;
@@ -99,5 +103,26 @@ final class SaveClubEvent
         }
 
         return $saved;
+    }
+
+    /** BR-139: event internal/private tidak membuka pendaftaran dan tidak terhubung ke Academy. */
+    private function applyVisibility(ClubEvent $event, bool $hasTournament): void
+    {
+        if ($event->visibility !== EventVisibility::Private) {
+            $event->fill(['client_name' => null, 'client_phone' => null]);
+        }
+        if ($event->visibility === EventVisibility::Public) {
+            return;
+        }
+        if ($hasTournament) {
+            throw ValidationException::withMessages(['visibility' => 'Event yang terhubung kompetisi Academy harus tetap bersifat umum.']);
+        }
+        if ($event->status === EventStatus::RegistrationOpen) {
+            throw ValidationException::withMessages(['status' => 'Event internal dan private tidak membuka pendaftaran. Pilih status lain.']);
+        }
+        if ($event->start_hour !== null && $event->end_hour !== null && $event->end_hour <= $event->start_hour) {
+            throw ValidationException::withMessages(['end_hour' => 'Jam selesai harus setelah jam mulai.']);
+        }
+        $event->audience = 'general';
     }
 }

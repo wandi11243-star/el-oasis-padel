@@ -5,6 +5,10 @@ export type EventRow = {
     type: App.Enums.EventType;
     status: App.Enums.EventStatus;
     audience: string;
+    visibility: App.Enums.EventVisibility;
+    // Hanya dikirim bagi yang boleh melihat data pelanggan.
+    client_name?: string | null;
+    client_phone?: string | null;
     start_date: string;
     end_date: string;
     court_ids: number[];

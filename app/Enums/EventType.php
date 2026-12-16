@@ -15,6 +15,13 @@ enum EventType: string
     case FunGames = 'fun_games';
     case CoachingClinic = 'coaching_clinic';
     case CommunityDay = 'community_day';
+    case Meeting = 'meeting';
+    case Training = 'training';
+    case Gathering = 'gathering';
+    case Maintenance = 'maintenance';
+    case Corporate = 'corporate';
+    case Birthday = 'birthday';
+    case VenueRental = 'venue_rental';
     case Other = 'other';
 
     public function label(): string
@@ -25,6 +32,13 @@ enum EventType: string
             self::FunGames => 'Fun Games',
             self::CoachingClinic => 'Coaching Clinic',
             self::CommunityDay => 'Community Day',
+            self::Meeting => 'Rapat',
+            self::Training => 'Training Tim',
+            self::Gathering => 'Gathering',
+            self::Maintenance => 'Perawatan Lapangan',
+            self::Corporate => 'Acara Perusahaan',
+            self::Birthday => 'Ulang Tahun',
+            self::VenueRental => 'Sewa Penuh',
             self::Other => 'Lainnya',
         };
     }
@@ -36,7 +50,14 @@ enum EventType: string
             self::Competition => BadgeColor::Info,
             self::FunGames => BadgeColor::Info,
             self::CoachingClinic => BadgeColor::Info,
-            self::CommunityDay => BadgeColor::Info,
+            self::CommunityDay,
+            self::Meeting,
+            self::Training,
+            self::Gathering,
+            self::Maintenance,
+            self::Corporate,
+            self::Birthday,
+            self::VenueRental => BadgeColor::Info,
             self::Other => BadgeColor::Muted,
         };
     }

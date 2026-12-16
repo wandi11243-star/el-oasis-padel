@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
+import { eventTypesFor } from '@/components/app/events/event-look';
 import MoneyInput from '@/components/app/MoneyInput.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -40,6 +41,12 @@ const form = useForm({
     sponsor: '',
     description: '',
     status: 'planned' as App.Enums.EventStatus,
+});
+/** Academy hanya mengelola event umum; internal dan private ada di Team. */
+const typeOptions = computed(() => {
+    const allowed = eventTypesFor('public', form.type);
+
+    return options('eventType').filter((o) => allowed.includes(o.value));
 });
 watch(open, (value) => {
     if (!value) return;
@@ -167,7 +174,7 @@ const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm';
                         :class="selectClass"
                     >
                         <option
-                            v-for="o in options('eventType')"
+                            v-for="o in typeOptions"
                             :key="o.value"
                             :value="o.value"
                         >

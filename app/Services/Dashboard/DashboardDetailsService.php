@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Dashboard;
 
 use App\Enums\EventStatus;
+use App\Enums\EventVisibility;
 use App\Enums\PartnershipStatus;
 use App\Enums\ReservationStatus;
 use App\Enums\TransactionType;
@@ -53,9 +54,12 @@ final class DashboardDetailsService
     }
 
     /** @return list<array{id: int, name: string, type: string, start_date: string, end_date: string, status: string}> */
-    public function upcomingEvents(): array
+    public function upcomingEvents(bool $includeHidden = false): array
     {
-        return array_values(ClubEvent::query()->where('end_date', '>=', today()->toDateString())
+        // BR-139: event internal/private hanya untuk pemegang izin event.view.
+        return array_values(ClubEvent::query()
+            ->when(! $includeHidden, fn ($query) => $query->where('visibility', EventVisibility::Public))
+            ->where('end_date', '>=', today()->toDateString())
             ->whereNotIn('status', [EventStatus::Completed, EventStatus::Cancelled])
             ->orderBy('start_date')->orderBy('id')->limit(5)->get()->map(fn (ClubEvent $event): array => [
                 'id' => $event->id, 'name' => $event->name, 'type' => $event->type->value,

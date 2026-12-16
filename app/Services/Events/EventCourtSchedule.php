@@ -53,13 +53,17 @@ final class EventCourtSchedule
         $old = $existing->map(fn (CourtBlock $b): string => $key(['court_id' => $b->court_id, 'date' => $b->date->toDateString(), 'start_hour' => $b->start_hour, 'end_hour' => $b->end_hour]))->sort()->values()->all();
         $new = collect($desired)->map($key)->sort()->values()->all();
         if ($old === $new) {
+            foreach ($existing->where('reason', '!=', $event->blockReason()) as $block) {
+                $block->update(['reason' => $event->blockReason()]);
+            }
+
             return;
         }
         foreach ($existing as $block) {
             $block->delete();
         }
         foreach ($desired as $row) {
-            $block = app(CreateCourtBlock::class)->handle($row + ['reason' => 'Event · '.$event->name], $by);
+            $block = app(CreateCourtBlock::class)->handle($row + ['reason' => $event->blockReason()], $by);
             $block->update(['club_event_id' => $event->id]);
         }
         activity('event')->performedOn($event)->causedBy($by)->event('schedule_synced')->withProperties(['blocks' => count($desired)])->log('Sinkronisasi blok lapangan event.');

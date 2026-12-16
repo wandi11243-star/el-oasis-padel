@@ -20,7 +20,7 @@ final class EventsSheet extends ReportSheet implements FromQuery, WithMapping
     /** @return list<string> */
     public function headings(): array
     {
-        return ['Nama', 'Jenis', 'Mulai', 'Selesai', 'Pendaftar', 'Biaya Daftar (Rp)', 'Proyeksi Masuk (Rp)', 'Biaya (Rp)', 'Sponsor', 'Status'];
+        return ['Nama', 'Jenis', 'Mulai', 'Selesai', 'Pendaftar', 'Biaya Daftar (Rp)', 'Proyeksi Masuk (Rp)', 'Biaya (Rp)', 'Sponsor', 'Status', 'Sifat'];
     }
 
     /** @return Builder<ClubEvent> */
@@ -34,6 +34,6 @@ final class EventsSheet extends ReportSheet implements FromQuery, WithMapping
      */
     public function map(mixed $row): array
     {
-        return [$row->name, $row->type->label(), $row->start_date->toDateString(), $row->end_date->toDateString(), $row->registered_count, $row->registration_fee, $row->projectedIncome(), $row->effectiveCost(), $row->sponsor, $row->status->label()];
+        return [$row->name, $row->type->label(), $row->start_date->toDateString(), $row->end_date->toDateString(), $row->registered_count, $row->registration_fee, $row->projectedIncome(), $row->effectiveCost(), $row->sponsor, $row->status->label(), $row->visibility->label()];
     }
 }

@@ -6,12 +6,14 @@ import {
     DoorOpen,
     LayoutGrid,
     List,
+    Lock,
     Plus,
     Trophy,
     Users,
 } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import { computed, h, ref } from 'vue';
+import type { Component } from 'vue';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import DataTable from '@/components/app/DataTable.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
@@ -20,8 +22,10 @@ import type { EventOperationsRow } from '@/components/app/EventOperationsDialog.
 import {
     eventDates,
     eventParticipants,
+    showsRegistration,
     STATUS_LOOK,
     TYPE_LOOK,
+    VISIBILITY_LOOK,
 } from '@/components/app/events/event-look';
 import EventCalendar from '@/components/app/events/EventCalendar.vue';
 import EventCard from '@/components/app/events/EventCard.vue';
@@ -45,7 +49,7 @@ import { destroy, index } from '@/routes/events';
 import type { Paginated } from '@/types';
 
 type Filter = 'all' | 'upcoming' | 'done';
-type Audience = 'all' | 'general' | 'academy';
+type Audience = 'all' | 'general' | 'academy' | 'internal' | 'private';
 type View = 'grid' | 'calendar' | 'list';
 
 const props = defineProps<{
@@ -79,10 +83,16 @@ const filterOptions: { value: Filter; label: string }[] = [
     { value: 'upcoming', label: 'Mendatang' },
     { value: 'done', label: 'Selesai' },
 ];
-const audienceOptions: { value: Audience; label: string }[] = [
-    { value: 'all', label: 'Semua peserta' },
+const audienceOptions: {
+    value: Audience;
+    label: string;
+    icon?: Component;
+}[] = [
+    { value: 'all', label: 'Semua event' },
     { value: 'general', label: 'Umum' },
     { value: 'academy', label: 'Murid Academy' },
+    { value: 'internal', label: 'Internal', icon: Lock },
+    { value: 'private', label: 'Private klien', icon: Lock },
 ];
 const viewOptions = [
     { value: 'grid' as const, label: 'Grid', icon: LayoutGrid },
@@ -140,8 +150,21 @@ const operations = ref<EventOperationsRow | null>(null);
 const removing = ref<EventRow | null>(null);
 const error = ref<string | null>(null);
 
-function openForm(row: EventRow | null = null): void {
+/** Event baru mengikuti filter yang sedang dibuka (mis. Internal). */
+const preset = ref<{
+    date?: string;
+    visibility?: App.Enums.EventVisibility;
+}>({});
+
+function openForm(row: EventRow | null = null, date?: string): void {
     editing.value = row;
+    preset.value = {
+        date,
+        visibility:
+            props.audience === 'internal' || props.audience === 'private'
+                ? props.audience
+                : 'public',
+    };
     formOpen.value = true;
 }
 
@@ -237,7 +260,23 @@ const columns = computed<ColumnDef<EventRow, unknown>[]>(() => [
     },
     {
         header: 'Peserta',
-        cell: ({ row }) => eventParticipants(row.original),
+        cell: ({ row }) =>
+            showsRegistration(row.original)
+                ? eventParticipants(row.original)
+                : '—',
+    },
+    {
+        header: 'Sifat',
+        cell: ({ row }) => {
+            const look = VISIBILITY_LOOK[row.original.visibility];
+            const text = label('eventVisibility', row.original.visibility);
+
+            return h(
+                IconBadge,
+                { icon: look.icon, tone: look.tone },
+                () => text,
+            );
+        },
     },
     ...(props.can.finance
         ? ([
@@ -296,7 +335,7 @@ const columns = computed<ColumnDef<EventRow, unknown>[]>(() => [
     <div class="space-y-4 p-4 sm:p-6">
         <PageHeader
             title="Event & Turnamen"
-            description="Turnamen, kompetisi, fun games, coaching clinic & kegiatan komunitas."
+            description="Turnamen, coaching clinic, kegiatan komunitas, acara internal tim & acara private klien."
         >
             <Button
                 v-if="can.manage"
@@ -331,7 +370,7 @@ const columns = computed<ColumnDef<EventRow, unknown>[]>(() => [
                         @update:model-value="visit({ filter: $event })"
                     />
                     <ViewToggle
-                        label="Kelompok peserta"
+                        label="Kelompok event"
                         :options="audienceOptions"
                         :model-value="audience"
                         @update:model-value="visit({ audience: $event })"
@@ -349,7 +388,9 @@ const columns = computed<ColumnDef<EventRow, unknown>[]>(() => [
                 v-if="view === 'calendar' && calendar"
                 :calendar="calendar"
                 :events="events"
+                :can-create="can.manage"
                 @open="setDetail"
+                @create="(date) => openForm(null, date)"
                 @month="(month) => visit({ month })"
             />
 
@@ -415,6 +456,7 @@ const columns = computed<ColumnDef<EventRow, unknown>[]>(() => [
     <EventFormDialog
         v-model:open="formOpen"
         :editing="editing"
+        :preset="preset"
         :courts="courts"
     />
     <EventOperationsDialog

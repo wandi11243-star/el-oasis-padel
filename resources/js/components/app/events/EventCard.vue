@@ -14,9 +14,12 @@ import {
     eventCourts,
     eventDates,
     eventFee,
+    eventHours,
     eventParticipants,
+    showsRegistration,
     STATUS_LOOK,
     TYPE_LOOK,
+    VISIBILITY_LOOK,
 } from './event-look';
 import type { EventRow } from './types';
 
@@ -90,6 +93,12 @@ const status = computed(() => STATUS_LOOK[props.event.status]);
                         aria-hidden="true"
                     />
                     {{ eventDates(event) }}
+                    <template
+                        v-if="
+                            event.visibility !== 'public' && eventHours(event)
+                        "
+                        >· {{ eventHours(event) }}</template
+                    >
                 </li>
                 <li class="flex items-start gap-2">
                     <MapPin
@@ -100,14 +109,20 @@ const status = computed(() => STATUS_LOOK[props.event.status]);
                         eventCourts(event.court_names)
                     }}</span>
                 </li>
-                <li class="flex items-start gap-2">
+                <li
+                    v-if="showsRegistration(event)"
+                    class="flex items-start gap-2"
+                >
                     <Users
                         class="mt-0.5 size-4 shrink-0 text-muted-foreground"
                         aria-hidden="true"
                     />
                     {{ eventParticipants(event) }}
                 </li>
-                <li class="flex items-start gap-2">
+                <li
+                    v-if="event.visibility === 'public'"
+                    class="flex items-start gap-2"
+                >
                     <Ticket
                         class="mt-0.5 size-4 shrink-0 text-muted-foreground"
                         aria-hidden="true"
@@ -115,6 +130,13 @@ const status = computed(() => STATUS_LOOK[props.event.status]);
                     {{ eventFee(event.registration_fee) }}
                 </li>
             </ul>
+            <div v-if="event.visibility !== 'public'">
+                <IconBadge
+                    :icon="VISIBILITY_LOOK[event.visibility].icon"
+                    :tone="VISIBILITY_LOOK[event.visibility].tone"
+                    >{{ label('eventVisibility', event.visibility) }}</IconBadge
+                >
+            </div>
             <div v-if="event.academy_tournament_id">
                 <IconBadge :icon="GraduationCap" tone="info"
                     >Terhubung Academy</IconBadge

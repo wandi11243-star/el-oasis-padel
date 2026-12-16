@@ -19,6 +19,7 @@ export type EventOperationsRow = {
     start_hour: number | null;
     end_hour: number | null;
     audience: string;
+    visibility: App.Enums.EventVisibility;
     legacy_posted: boolean;
     received_amount: number;
     spent_amount: number;
@@ -139,7 +140,9 @@ function saveReconcile() {
                 >
                     {{ message }}
                 </p>
-                <label class="grid gap-2 text-sm"
+                <label
+                    v-if="selected?.visibility === 'public'"
+                    class="grid gap-2 text-sm"
                     >Peserta event<select
                         v-model="schedule.audience"
                         class="rounded border bg-background p-2"

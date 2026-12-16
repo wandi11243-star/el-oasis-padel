@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Contracts\PostsToLedger;
 use App\Enums\EventStatus;
 use App\Enums\EventType;
+use App\Enums\EventVisibility;
 use App\Models\Concerns\HasFinancialPostings;
 use Database\Factories\ClubEventFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -40,6 +41,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int|null $start_hour
  * @property int|null $end_hour
  * @property string $audience
+ * @property EventVisibility $visibility
+ * @property string|null $client_name
+ * @property string|null $client_phone
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -51,8 +55,10 @@ class ClubEvent extends Model implements PostsToLedger
     protected $fillable = [
         'name', 'type', 'start_date', 'end_date', 'target_participants', 'registration_fee',
         'registered_count', 'budget', 'actual_cost', 'sponsor', 'description', 'status', 'created_by',
-        'court_ids', 'start_hour', 'end_hour', 'audience',
+        'court_ids', 'start_hour', 'end_hour', 'audience', 'visibility', 'client_name', 'client_phone',
     ];
+
+    protected $attributes = ['visibility' => 'public'];
 
     /** @return HasOne<AcademyTournament, $this> */
     public function academyTournament(): HasOne
@@ -65,6 +71,7 @@ class ClubEvent extends Model implements PostsToLedger
         return [
             'type' => EventType::class,
             'status' => EventStatus::class,
+            'visibility' => EventVisibility::class,
             'start_date' => 'date',
             'end_date' => 'date',
             'target_participants' => 'integer',
@@ -74,6 +81,16 @@ class ClubEvent extends Model implements PostsToLedger
             'actual_cost' => 'integer',
             'court_ids' => 'array', 'start_hour' => 'integer', 'end_hour' => 'integer',
         ];
+    }
+
+    /** Keterangan blokir lapangan; nama acara internal/private tidak ikut tampil di jadwal (BR-139). */
+    public function blockReason(): string
+    {
+        return match ($this->visibility) {
+            EventVisibility::Public => 'Event · '.$this->name,
+            EventVisibility::Internal => 'Event internal',
+            EventVisibility::Private => 'Event private',
+        };
     }
 
     /** Proyeksi masuk = pendaftar × biaya (BR-33). */
@@ -121,7 +138,7 @@ class ClubEvent extends Model implements PostsToLedger
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('event')
-            ->logOnly(['name', 'start_date', 'end_date', 'registered_count', 'registration_fee', 'budget', 'actual_cost', 'status', 'court_ids', 'start_hour', 'end_hour', 'audience', 'poster_path'])
+            ->logOnly(['name', 'start_date', 'end_date', 'registered_count', 'registration_fee', 'budget', 'actual_cost', 'status', 'court_ids', 'start_hour', 'end_hour', 'audience', 'visibility', 'client_name', 'poster_path'])
             ->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 }
