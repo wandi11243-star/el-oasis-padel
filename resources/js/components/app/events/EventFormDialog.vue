@@ -97,14 +97,28 @@ const statusOptions = computed(() =>
 );
 
 function setVisibility(value: App.Enums.EventVisibility): void {
+    // Jenis bawaan sifat sebelumnya belum dipilih pengguna, jadi ikut diganti.
+    const untouched =
+        !props.editing && form.type === eventTypesFor(form.visibility)[0];
     form.visibility = value;
-    if (!eventTypesFor(value).includes(form.type)) {
+    if (untouched || !eventTypesFor(value).includes(form.type)) {
         form.type = eventTypesFor(value)[0];
     }
     if (value !== 'public') {
         form.audience = 'general';
         if (form.status === 'registration_open') form.status = 'planned';
     }
+}
+
+/** Fokus awal ke sifat yang terpilih, bukan ke pilihan pertama. */
+function focusVisibility(event: Event): void {
+    const checked = document.querySelector<HTMLInputElement>(
+        '#event-form input[name="e_visibility"]:checked',
+    );
+    if (!checked) return;
+
+    event.preventDefault();
+    checked.focus();
 }
 
 function submit(): void {
@@ -147,7 +161,10 @@ const selectClass =
 
 <template>
     <Dialog v-model:open="open">
-        <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent
+            class="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+            @open-auto-focus="focusVisibility"
+        >
             <DialogHeader>
                 <DialogTitle>{{
                     editing ? 'Ubah event' : 'Buat event'

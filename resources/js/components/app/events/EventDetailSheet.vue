@@ -246,7 +246,11 @@ async function copyLink(): Promise<void> {
                             <span class="min-w-0 flex-1">
                                 {{ eventParticipants(event) }}
                                 <span
-                                    v-if="event.target_participants"
+                                    v-if="
+                                        event.target_participants &&
+                                        (event.visibility === 'public' ||
+                                            event.registered_count)
+                                    "
                                     class="mt-1 block h-2 overflow-hidden rounded-full bg-muted"
                                     aria-hidden="true"
                                 >

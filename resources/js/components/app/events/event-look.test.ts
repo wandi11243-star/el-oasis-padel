@@ -79,6 +79,13 @@ describe('teks event', () => {
         expect(
             eventParticipants({ registered_count: 7, target_participants: 0 }),
         ).toBe('7 pendaftar');
+        expect(
+            eventParticipants({
+                registered_count: 0,
+                target_participants: 40,
+                visibility: 'private',
+            }),
+        ).toBe('Perkiraan 40 tamu');
         expect(eventCourts([])).toBe('Tanpa blokir lapangan');
     });
 });

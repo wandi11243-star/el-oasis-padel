@@ -195,8 +195,14 @@ export function eventHours(
 }
 
 export function eventParticipants(
-    event: Pick<EventRow, 'registered_count' | 'target_participants'>,
+    event: Pick<EventRow, 'registered_count' | 'target_participants'> &
+        Partial<Pick<EventRow, 'visibility'>>,
 ): string {
+    // Acara klien tidak mencatat pendaftar; yang diisi hanya perkiraan tamu.
+    if (event.visibility === 'private' && !event.registered_count) {
+        return `Perkiraan ${event.target_participants} tamu`;
+    }
+
     return event.target_participants
         ? `${event.registered_count} dari ${event.target_participants} peserta`
         : `${event.registered_count} pendaftar`;
