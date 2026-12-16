@@ -26,6 +26,7 @@ final class EnumRegistry
         'coachSessionStatus' => CoachSessionStatus::class,
         'eventType' => EventType::class,
         'eventStatus' => EventStatus::class,
+        'eventVisibility' => EventVisibility::class,
         'partnershipType' => PartnershipType::class,
         'partnershipStatus' => PartnershipStatus::class,
         'transactionType' => TransactionType::class,

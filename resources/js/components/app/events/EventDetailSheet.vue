@@ -2,6 +2,7 @@
 import {
     Banknote,
     CalendarDays,
+    Contact,
     GraduationCap,
     Link2,
     MapPin,
@@ -22,15 +23,18 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { useEnums } from '@/composables/useEnums';
-import { formatRupiah } from '@/lib/format';
+import { communityWhatsApp } from '@/lib/community-links';
+import { formatPhone, formatRupiah } from '@/lib/format';
 import {
     eventCourts,
     eventDates,
     eventFee,
     eventHours,
     eventParticipants,
+    showsRegistration,
     STATUS_LOOK,
     TYPE_LOOK,
+    VISIBILITY_LOOK,
 } from './event-look';
 import type { EventAbilities, EventRow } from './types';
 
@@ -58,6 +62,8 @@ watch(
         copied.value = false;
     },
 );
+
+const whatsapp = computed(() => communityWhatsApp(props.event?.client_phone));
 
 const money = computed(() => {
     const event = props.event;
@@ -131,6 +137,14 @@ async function copyLink(): Promise<void> {
                             >{{ label('eventStatus', event.status) }}</IconBadge
                         >
                         <IconBadge
+                            v-if="event.visibility !== 'public'"
+                            :icon="VISIBILITY_LOOK[event.visibility].icon"
+                            :tone="VISIBILITY_LOOK[event.visibility].tone"
+                            >{{
+                                label('eventVisibility', event.visibility)
+                            }}</IconBadge
+                        >
+                        <IconBadge
                             v-if="event.academy_tournament_id"
                             :icon="GraduationCap"
                             tone="info"
@@ -166,7 +180,36 @@ async function copyLink(): Promise<void> {
                             />
                             <span>{{ eventCourts(event.court_names) }}</span>
                         </li>
-                        <li class="flex gap-3">
+                        <li
+                            v-if="event.client_name || event.client_phone"
+                            class="flex gap-3"
+                            data-test="event-client"
+                        >
+                            <Contact
+                                class="size-5 shrink-0 text-primary"
+                                aria-hidden="true"
+                            />
+                            <span class="min-w-0 break-words"
+                                ><b class="block">{{
+                                    event.client_name || 'Klien'
+                                }}</b
+                                ><a
+                                    v-if="whatsapp"
+                                    :href="whatsapp"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="underline underline-offset-4"
+                                    >WhatsApp
+                                    {{ formatPhone(event.client_phone) }}</a
+                                ><template v-else>{{
+                                    event.client_phone
+                                }}</template></span
+                            >
+                        </li>
+                        <li
+                            v-if="event.visibility === 'public'"
+                            class="flex gap-3"
+                        >
                             <UsersRound
                                 class="size-5 shrink-0 text-primary"
                                 aria-hidden="true"
@@ -177,7 +220,10 @@ async function copyLink(): Promise<void> {
                                     : 'Umum / peserta luar'
                             }}</span>
                         </li>
-                        <li class="flex gap-3">
+                        <li
+                            v-if="event.visibility === 'public'"
+                            class="flex gap-3"
+                        >
                             <Ticket
                                 class="size-5 shrink-0 text-primary"
                                 aria-hidden="true"
@@ -192,7 +238,7 @@ async function copyLink(): Promise<void> {
                                 }}</b></span
                             >
                         </li>
-                        <li class="flex gap-3">
+                        <li v-if="showsRegistration(event)" class="flex gap-3">
                             <Users
                                 class="size-5 shrink-0 text-primary"
                                 aria-hidden="true"
@@ -200,7 +246,11 @@ async function copyLink(): Promise<void> {
                             <span class="min-w-0 flex-1">
                                 {{ eventParticipants(event) }}
                                 <span
-                                    v-if="event.target_participants"
+                                    v-if="
+                                        event.target_participants &&
+                                        (event.visibility === 'public' ||
+                                            event.registered_count)
+                                    "
                                     class="mt-1 block h-2 overflow-hidden rounded-full bg-muted"
                                     aria-hidden="true"
                                 >

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight } from '@lucide/vue';
+import { ChevronLeft, ChevronRight, Lock, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useEnums } from '@/composables/useEnums';
-import { eventDates, eventsOn, TYPE_LOOK } from './event-look';
+import { eventDates, eventHours, eventsOn, TYPE_LOOK } from './event-look';
 import type { EventCalendarData, EventRow } from './types';
 
 /**
@@ -14,10 +14,27 @@ import type { EventCalendarData, EventRow } from './types';
 const props = defineProps<{
     calendar: EventCalendarData;
     events: EventRow[];
+    canCreate?: boolean;
 }>();
-const emit = defineEmits<{ open: [id: number]; month: [month: string] }>();
+const emit = defineEmits<{
+    open: [id: number];
+    month: [month: string];
+    create: [date: string];
+}>();
 
 const { label } = useEnums();
+/** "Rapat bulanan · 5 Des 2026 · 09:00–11:00 WIB · Internal tim" */
+const summary = (event: EventRow): string =>
+    [
+        event.name,
+        eventDates(event),
+        eventHours(event),
+        event.visibility === 'public'
+            ? null
+            : label('eventVisibility', event.visibility),
+    ]
+        .filter(Boolean)
+        .join(' · ');
 const weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 const PER_DAY = 3;
 
@@ -114,33 +131,49 @@ const ribbon = (event: EventRow): string =>
                 <div
                     v-for="day in days"
                     :key="day.date"
-                    class="flex min-h-28 min-w-0 flex-col gap-1 border-r border-b p-1.5 [&:nth-child(7n)]:border-r-0"
+                    class="group/day flex min-h-28 min-w-0 flex-col gap-1 border-r border-b p-1.5 [&:nth-child(7n)]:border-r-0"
                     :class="day.in_month ? '' : 'bg-muted/30'"
                     :data-date="day.date"
                 >
-                    <span
-                        class="grid size-6 place-items-center rounded-full text-xs font-bold"
-                        :class="[
-                            day.is_today
-                                ? 'bg-primary text-primary-foreground'
-                                : '',
-                            day.in_month ? '' : 'text-muted-foreground',
-                        ]"
-                        :aria-label="day.label"
-                        >{{ day.day }}</span
-                    >
+                    <div class="flex items-center justify-between">
+                        <span
+                            class="grid size-6 place-items-center rounded-full text-xs font-bold"
+                            :class="[
+                                day.is_today
+                                    ? 'bg-primary text-primary-foreground'
+                                    : '',
+                                day.in_month ? '' : 'text-muted-foreground',
+                            ]"
+                            :aria-label="day.label"
+                            >{{ day.day }}</span
+                        >
+                        <button
+                            v-if="canCreate"
+                            type="button"
+                            class="grid size-6 place-items-center rounded-md text-muted-foreground opacity-0 group-hover/day:opacity-100 hover:bg-accent hover:text-foreground focus-visible:opacity-100 pointer-coarse:opacity-100"
+                            :aria-label="`Buat event ${day.label}`"
+                            :title="`Buat event ${day.label}`"
+                            @click="emit('create', day.date)"
+                        >
+                            <Plus class="size-4" aria-hidden="true" />
+                        </button>
+                    </div>
                     <button
                         v-for="event in shown(day.date, day.events)"
                         :key="event.id"
                         type="button"
                         class="flex min-w-0 items-center gap-1 rounded px-1.5 py-1 text-left text-[11px] font-semibold text-white hover:brightness-110"
                         :class="ribbon(event)"
-                        :title="`${event.name} · ${eventDates(event)}`"
-                        :aria-label="`${event.name}, ${label('eventType', event.type)}, ${day.label}`"
+                        :title="summary(event)"
+                        :aria-label="`${event.name}, ${label('eventType', event.type)}, ${label('eventVisibility', event.visibility)}, ${day.label}`"
                         @click="emit('open', event.id)"
                     >
                         <component
-                            :is="TYPE_LOOK[event.type].icon"
+                            :is="
+                                event.visibility === 'public'
+                                    ? TYPE_LOOK[event.type].icon
+                                    : Lock
+                            "
                             class="size-3 shrink-0"
                             aria-hidden="true"
                         />
@@ -202,6 +235,14 @@ const ribbon = (event: EventRow): string =>
             <p class="text-sm font-bold">
                 {{ pickedDay ? pickedDay.label : `Event ${calendar.label}` }}
             </p>
+            <Button
+                v-if="canCreate && pickedDay"
+                type="button"
+                variant="outline"
+                size="sm"
+                @click="emit('create', pickedDay.date)"
+                ><Plus /> Buat event di tanggal ini</Button
+            >
             <p v-if="!agenda.length" class="text-sm text-muted-foreground">
                 Tidak ada event.
             </p>
@@ -225,8 +266,17 @@ const ribbon = (event: EventRow): string =>
                         <span class="min-w-0 flex-1">
                             <b class="block break-words">{{ event.name }}</b>
                             <span class="block text-muted-foreground">{{
-                                eventDates(event)
+                                [eventDates(event), eventHours(event)]
+                                    .filter(Boolean)
+                                    .join(' · ')
                             }}</span>
+                            <span
+                                v-if="event.visibility !== 'public'"
+                                class="mt-0.5 flex items-center gap-1 text-xs font-semibold"
+                                ><Lock class="size-3" aria-hidden="true" />{{
+                                    label('eventVisibility', event.visibility)
+                                }}</span
+                            >
                         </span>
                         <ChevronRight
                             class="size-4 shrink-0 text-muted-foreground"

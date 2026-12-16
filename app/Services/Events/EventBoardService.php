@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\Enums\EventStatus;
+use App\Enums\EventVisibility;
 use App\Models\ClubEvent;
 use App\Models\Court;
 use Carbon\CarbonImmutable;
@@ -21,11 +22,11 @@ final class EventBoardService
 
     /**
      * Angka keuangan hanya ikut bila `$finance` benar; kuncinya tidak dikirim
-     * sama sekali bila tidak.
+     * sama sekali bila tidak. Nama dan nomor klien mengikuti `$contact` (BR-139).
      *
      * @return array<string, mixed>
      */
-    public function row(ClubEvent $event, bool $finance, bool $entries): array
+    public function row(ClubEvent $event, bool $finance, bool $entries, bool $contact = false): array
     {
         $courtIds = array_map('intval', $event->court_ids ?? []);
         $this->courtNames ??= Court::query()->pluck('name', 'id')->all();
@@ -36,6 +37,7 @@ final class EventBoardService
             'type' => $event->type->value,
             'status' => $event->status->value,
             'audience' => $event->audience,
+            'visibility' => $event->visibility->value,
             'start_date' => $event->start_date->toDateString(),
             'end_date' => $event->end_date->toDateString(),
             'court_ids' => $courtIds,
@@ -49,6 +51,9 @@ final class EventBoardService
             'poster_url' => $event->posterUrl(),
             'academy_tournament_id' => $event->academyTournament?->id,
         ];
+        if ($contact) {
+            $row += ['client_name' => $event->client_name, 'client_phone' => $event->client_phone];
+        }
 
         if (! $finance) {
             return $row;
@@ -80,10 +85,24 @@ final class EventBoardService
      */
     public function query(string $audience): Builder
     {
-        return ClubEvent::query()
-            ->when($audience !== 'all', fn ($query) => $query->where('audience', $audience))
+        return $this->group(ClubEvent::query(), $audience)
             ->withExists('transactions as posted')
             ->with(['academyTournament:id,club_event_id', 'financeEntries']);
+    }
+
+    /**
+     * Kelompok di filter: umum dan murid Academy (event terbuka), internal, private.
+     *
+     * @param  Builder<ClubEvent>  $query
+     * @return Builder<ClubEvent>
+     */
+    private function group(Builder $query, string $audience): Builder
+    {
+        return match ($audience) {
+            'all' => $query,
+            'internal', 'private' => $query->where('visibility', $audience),
+            default => $query->where('visibility', EventVisibility::Public)->where('audience', $audience),
+        };
     }
 
     /**
@@ -91,7 +110,7 @@ final class EventBoardService
      */
     public function summary(string $audience): array
     {
-        $all = fn () => ClubEvent::query()->when($audience !== 'all', fn ($query) => $query->where('audience', $audience));
+        $all = fn () => $this->group(ClubEvent::query(), $audience);
         $today = CarbonImmutable::today();
         $upcoming = fn () => $all()->where('end_date', '>=', $today->toDateString())
             ->whereNotIn('status', [EventStatus::Completed, EventStatus::Cancelled]);

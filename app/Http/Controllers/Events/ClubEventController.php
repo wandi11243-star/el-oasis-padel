@@ -46,7 +46,7 @@ class ClubEventController extends Controller
     {
         $filters = $request->validate([
             'filter' => ['nullable', Rule::in(['all', 'upcoming', 'done'])],
-            'audience' => ['nullable', Rule::in(['all', 'general', 'academy'])],
+            'audience' => ['nullable', Rule::in(['all', 'general', 'academy', 'internal', 'private'])],
             'view' => ['nullable', Rule::in(['grid', 'calendar', 'list'])],
             'month' => ['nullable', 'date_format:Y-m'],
             'event' => ['nullable', 'integer', 'min:1'],
@@ -58,6 +58,9 @@ class ClubEventController extends Controller
         // BR-117: money figures only for those who manage events or record their finance.
         $post = (bool) $user?->can('event.post-finance');
         $finance = $post || (bool) $user?->can('event.manage');
+
+        // BR-139: kontak klien mengikuti izin data pelanggan.
+        $contact = (bool) $user?->canAny(['event.manage', 'customer.view']);
 
         $query = $board->query($audience)
             ->when($filter === 'upcoming', fn ($q) => $q->where('end_date', '>=', today())
@@ -84,9 +87,9 @@ class ClubEventController extends Controller
 
         return Inertia::render('events/Index', [
             'courts' => Court::query()->where('is_active', true)->get(['id', 'name']),
-            'events' => $events->map(fn (ClubEvent $e): array => $board->row($e, $finance, $post))->values(),
+            'events' => $events->map(fn (ClubEvent $e): array => $board->row($e, $finance, $post, $contact))->values(),
             'pagination' => $page ? Arr::except($page->toArray(), 'data') : null,
-            'linkedEvent' => $linked ? $board->row($linked, $finance, $post) : null,
+            'linkedEvent' => $linked ? $board->row($linked, $finance, $post, $contact) : null,
             'summary' => $board->summary($audience),
             'calendar' => $calendar,
             'filter' => $filter,

@@ -188,3 +188,5 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 - [x] **F6-36 audit pagination:** Membership, Event (kartu/daftar), dan tabel Sesi Coach kini berhalaman di server; urutan stabil (id) untuk Reservasi, Jadwal tabel, Inventaris, Kelola User, Main komunitas; `PaginationBar` ramah HP; Log Aktivitas menampilkan isi daftar/objek dan kolom Detail terlipat. Academy (workspace satu halaman) belum berhalaman, menunggu keputusan (BR-137, ADR-091).
 
 - [x] **F6-37 Academy per halaman:** data dimuat per bagian; Kelas, Murid, Evaluasi, Paket murid, dan Laga persahabatan berhalaman di server; profil murid dimuat saat dibuka (BR-138, ADR-092).
+
+- [x] **F6-38 event internal & private:** sifat event di kalender Event Team, data klien, jenis kegiatan baru, dan buat event dari tanggal kalender. Migrasi menambah `visibility`, `client_name`, `client_phone` (BR-139, ADR-093).

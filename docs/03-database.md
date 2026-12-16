@@ -229,6 +229,9 @@ Tambahan F6-05 pada coach_sessions: booking_managed (boolean default false) mena
 | sponsor               | string nullable             |
 | description           | text nullable               |
 | status                | string (enum `EventStatus`) |
+| visibility            | string(20) default `public`, index (enum `EventVisibility`) |
+| client_name           | string(150) nullable        |
+| client_phone          | string(40) nullable         |
 | created_by            | FK users                    |
 
 ### `partnerships`

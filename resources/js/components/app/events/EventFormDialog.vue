@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
 import MoneyInput from '@/components/app/MoneyInput.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useEnums } from '@/composables/useEnums';
 import { store, update } from '@/routes/events';
+import { eventTypesFor, VISIBILITY_LOOK } from './event-look';
 import PosterField from './PosterField.vue';
 import type { EventRow } from './types';
 
@@ -24,6 +25,8 @@ const open = defineModel<boolean>('open', { default: false });
 const props = defineProps<{
     editing: EventRow | null;
     courts: { id: number; name: string }[];
+    /** Isi awal event baru, mis. tanggal yang dipilih di kalender. */
+    preset?: { date?: string; visibility?: App.Enums.EventVisibility };
 }>();
 
 const { options } = useEnums();
@@ -32,6 +35,9 @@ const form = useForm({
     start_hour: null as number | null,
     end_hour: null as number | null,
     audience: 'general',
+    visibility: 'public' as App.Enums.EventVisibility,
+    client_name: '',
+    client_phone: '',
     name: '',
     type: 'tournament' as App.Enums.EventType,
     start_date: '',
@@ -52,16 +58,20 @@ watch(open, (value) => {
     if (!value) return;
 
     const row = props.editing;
+    const visibility = row?.visibility ?? props.preset?.visibility ?? 'public';
     form.clearErrors();
     Object.assign(form, {
         court_ids: [...(row?.court_ids ?? [])],
         start_hour: row?.start_hour ?? null,
         end_hour: row?.end_hour ?? null,
         audience: row?.audience ?? 'general',
+        visibility,
+        client_name: row?.client_name ?? '',
+        client_phone: row?.client_phone ?? '',
         name: row?.name ?? '',
-        type: row?.type ?? 'tournament',
-        start_date: row?.start_date ?? '',
-        end_date: row?.end_date ?? '',
+        type: row?.type ?? eventTypesFor(visibility)[0],
+        start_date: row?.start_date ?? props.preset?.date ?? '',
+        end_date: row?.end_date ?? props.preset?.date ?? '',
         target_participants: row?.target_participants ?? 0,
         registration_fee: row?.registration_fee ?? null,
         registered_count: row?.registered_count ?? 0,
@@ -74,6 +84,42 @@ watch(open, (value) => {
         remove_poster: false,
     });
 });
+
+const typeOptions = computed(() => {
+    const allowed = eventTypesFor(form.visibility, form.type);
+
+    return options('eventType').filter((o) => allowed.includes(o.value));
+});
+const statusOptions = computed(() =>
+    options('eventStatus').filter(
+        (o) => form.visibility === 'public' || o.value !== 'registration_open',
+    ),
+);
+
+function setVisibility(value: App.Enums.EventVisibility): void {
+    // Jenis bawaan sifat sebelumnya belum dipilih pengguna, jadi ikut diganti.
+    const untouched =
+        !props.editing && form.type === eventTypesFor(form.visibility)[0];
+    form.visibility = value;
+    if (untouched || !eventTypesFor(value).includes(form.type)) {
+        form.type = eventTypesFor(value)[0];
+    }
+    if (value !== 'public') {
+        form.audience = 'general';
+        if (form.status === 'registration_open') form.status = 'planned';
+    }
+}
+
+/** Fokus awal ke sifat yang terpilih, bukan ke pilihan pertama. */
+function focusVisibility(event: Event): void {
+    const checked = document.querySelector<HTMLInputElement>(
+        '#event-form input[name="e_visibility"]:checked',
+    );
+    if (!checked) return;
+
+    event.preventDefault();
+    checked.focus();
+}
 
 function submit(): void {
     const options = {
@@ -115,7 +161,10 @@ const selectClass =
 
 <template>
     <Dialog v-model:open="open">
-        <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent
+            class="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+            @open-auto-focus="focusVisibility"
+        >
             <DialogHeader>
                 <DialogTitle>{{
                     editing ? 'Ubah event' : 'Buat event'
@@ -135,7 +184,65 @@ const selectClass =
                         {{ message }}
                     </p>
                 </div>
+                <fieldset class="grid gap-2 sm:col-span-3">
+                    <legend class="mb-1.5 text-sm font-medium">
+                        Sifat event
+                    </legend>
+                    <div class="grid gap-2 sm:grid-cols-3">
+                        <label
+                            v-for="o in options('eventVisibility')"
+                            :key="o.value"
+                            class="flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm font-semibold has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:cursor-not-allowed has-disabled:opacity-50"
+                        >
+                            <input
+                                type="radio"
+                                name="e_visibility"
+                                class="accent-primary"
+                                :value="o.value"
+                                :checked="form.visibility === o.value"
+                                :disabled="
+                                    !!editing?.academy_tournament_id &&
+                                    o.value !== 'public'
+                                "
+                                @change="setVisibility(o.value)"
+                            />
+                            <component
+                                :is="VISIBILITY_LOOK[o.value].icon"
+                                class="size-4 text-muted-foreground"
+                                aria-hidden="true"
+                            />
+                            {{ o.label }}
+                        </label>
+                    </div>
+                    <p class="text-xs text-muted-foreground">
+                        {{ VISIBILITY_LOOK[form.visibility].hint }}
+                    </p>
+                </fieldset>
+                <template v-if="form.visibility === 'private'">
+                    <div class="grid gap-1.5 sm:col-span-2">
+                        <Label for="e_client">Nama klien / pemesan</Label>
+                        <Input
+                            id="e_client"
+                            v-model="form.client_name"
+                            maxlength="150"
+                            placeholder="cth: PT Maju Jaya"
+                        />
+                        <InputError :message="form.errors.client_name" />
+                    </div>
+                    <div class="grid gap-1.5">
+                        <Label for="e_client_phone">WhatsApp klien</Label>
+                        <Input
+                            id="e_client_phone"
+                            v-model="form.client_phone"
+                            type="tel"
+                            maxlength="40"
+                            placeholder="0812…"
+                        />
+                        <InputError :message="form.errors.client_phone" />
+                    </div>
+                </template>
                 <PosterField
+                    v-if="form.visibility !== 'internal' || editing?.poster_url"
                     v-model:file="form.poster"
                     v-model:remove="form.remove_poster"
                     class="sm:col-span-3"
@@ -144,9 +251,15 @@ const selectClass =
                 />
                 <fieldset class="grid gap-3 rounded border p-3 sm:col-span-3">
                     <legend class="px-2 text-sm font-bold">
-                        Peserta & blokir lapangan
+                        {{
+                            form.visibility === 'public'
+                                ? 'Peserta & blokir lapangan'
+                                : 'Jam & blokir lapangan'
+                        }}
                     </legend>
-                    <label class="grid gap-1 text-sm"
+                    <label
+                        v-if="form.visibility === 'public'"
+                        class="grid gap-1 text-sm"
                         >Peserta<select
                             v-model="form.audience"
                             class="rounded border bg-background p-2"
@@ -193,7 +306,11 @@ const selectClass =
                     </div>
                     <p class="text-xs text-muted-foreground">
                         Lapangan otomatis diblokir pada tanggal dan jam event.
-                        Untuk kegiatan di luar klub, kosongkan pilihan lapangan.
+                        Untuk kegiatan tanpa lapangan, kosongkan pilihannya.
+                        <template v-if="form.visibility !== 'public'">
+                            Jadwal booking hanya menulis "Event
+                            {{ form.visibility }}", tanpa nama acara.
+                        </template>
                     </p>
                 </fieldset>
                 <div class="grid gap-1.5 sm:col-span-2">
@@ -201,7 +318,13 @@ const selectClass =
                     <Input
                         id="e_name"
                         v-model="form.name"
-                        placeholder="cth: El Oasis Open Tournament"
+                        :placeholder="
+                            {
+                                public: 'cth: El Oasis Open Tournament',
+                                internal: 'cth: Rapat bulanan tim',
+                                private: 'cth: Ulang tahun Andi',
+                            }[form.visibility]
+                        "
                     />
                     <InputError :message="form.errors.name" />
                 </div>
@@ -213,7 +336,7 @@ const selectClass =
                         :class="selectClass"
                     >
                         <option
-                            v-for="o in options('eventType')"
+                            v-for="o in typeOptions"
                             :key="o.value"
                             :value="o.value"
                         >
@@ -239,7 +362,7 @@ const selectClass =
                         :class="selectClass"
                     >
                         <option
-                            v-for="o in options('eventStatus')"
+                            v-for="o in statusOptions"
                             :key="o.value"
                             :value="o.value"
                         >
@@ -247,8 +370,12 @@ const selectClass =
                         </option>
                     </select>
                 </div>
-                <div class="grid gap-1.5">
-                    <Label for="e_target">Target peserta</Label>
+                <div v-if="form.visibility !== 'internal'" class="grid gap-1.5">
+                    <Label for="e_target">{{
+                        form.visibility === 'private'
+                            ? 'Perkiraan tamu'
+                            : 'Target peserta'
+                    }}</Label>
                     <Input
                         id="e_target"
                         v-model.number="form.target_participants"
@@ -256,7 +383,7 @@ const selectClass =
                         min="0"
                     />
                 </div>
-                <div class="grid gap-1.5">
+                <div v-if="form.visibility === 'public'" class="grid gap-1.5">
                     <Label for="e_reg">Pendaftar saat ini</Label>
                     <Input
                         id="e_reg"
@@ -266,7 +393,7 @@ const selectClass =
                         min="0"
                     />
                 </div>
-                <div class="grid gap-1.5">
+                <div v-if="form.visibility === 'public'" class="grid gap-1.5">
                     <Label for="e_fee">Biaya pendaftaran</Label>
                     <MoneyInput id="e_fee" v-model="form.registration_fee" />
                 </div>
@@ -275,7 +402,7 @@ const selectClass =
                     <MoneyInput id="e_budget" v-model="form.budget" />
                 </div>
 
-                <div class="grid gap-1.5">
+                <div v-if="form.visibility === 'public'" class="grid gap-1.5">
                     <Label for="e_sponsor">Sponsor / partner</Label>
                     <Input id="e_sponsor" v-model="form.sponsor" />
                 </div>
@@ -285,7 +412,11 @@ const selectClass =
                         id="e_desc"
                         v-model="form.description"
                         rows="2"
-                        placeholder="Format pertandingan, hadiah, rundown…"
+                        :placeholder="
+                            form.visibility === 'public'
+                                ? 'Format pertandingan, hadiah, rundown…'
+                                : 'Agenda, kebutuhan, catatan untuk tim…'
+                        "
                     />
                 </div>
             </form>

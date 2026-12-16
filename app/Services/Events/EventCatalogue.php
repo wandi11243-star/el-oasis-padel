@@ -5,16 +5,22 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\Enums\EventStatus;
+use App\Enums\EventVisibility;
 use App\Models\ClubEvent;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 final class EventCatalogue
 {
-    /** @return Builder<ClubEvent> */
+    /**
+     * Event untuk portal Academy: internal dan private hanya ada di Team (BR-139).
+     *
+     * @return Builder<ClubEvent>
+     */
     public function visible(User $by): Builder
     {
         return ClubEvent::query()->with('academyTournament:id,club_event_id,start_time')
+            ->where('visibility', EventVisibility::Public)
             ->when(! $by->canAny(['event.view', 'academy.view', 'academy.manage']), fn ($query) => $query->where('status', '!=', EventStatus::Planned));
     }
 

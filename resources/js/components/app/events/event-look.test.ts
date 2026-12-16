@@ -6,6 +6,8 @@ import {
     eventHours,
     eventParticipants,
     eventsOn,
+    eventTypesFor,
+    showsRegistration,
 } from './event-look';
 
 const event = (start: string, end: string) => ({
@@ -24,6 +26,26 @@ describe('eventsOn', () => {
         expect(eventsOn(list, '2026-12-02')).toHaveLength(2);
         expect(eventsOn(list, '2026-12-03')).toHaveLength(0);
         expect(eventsOn(list, '2026-11-27')).toHaveLength(0);
+    });
+});
+
+describe('sifat event', () => {
+    it('menawarkan jenis sesuai sifat dan mempertahankan jenis lama', () => {
+        expect(eventTypesFor('public')).not.toContain('meeting');
+        expect(eventTypesFor('internal')).toContain('meeting');
+        expect(eventTypesFor('internal', 'tournament')).toContain('tournament');
+    });
+
+    it('menyembunyikan peserta yang kosong pada event tertutup', () => {
+        const empty = { target_participants: 0, registered_count: 0 };
+        const shows = (
+            visibility: App.Enums.EventVisibility,
+            filled: Partial<typeof empty> = {},
+        ) => showsRegistration({ ...empty, ...filled, visibility });
+
+        expect(shows('internal')).toBe(false);
+        expect(shows('public')).toBe(true);
+        expect(shows('private', { target_participants: 20 })).toBe(true);
     });
 });
 
@@ -57,6 +79,13 @@ describe('teks event', () => {
         expect(
             eventParticipants({ registered_count: 7, target_participants: 0 }),
         ).toBe('7 pendaftar');
+        expect(
+            eventParticipants({
+                registered_count: 0,
+                target_participants: 40,
+                visibility: 'private',
+            }),
+        ).toBe('Perkiraan 40 tamu');
         expect(eventCourts([])).toBe('Tanpa blokir lapangan');
     });
 });

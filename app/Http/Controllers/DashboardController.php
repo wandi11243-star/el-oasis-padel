@@ -65,7 +65,7 @@ class DashboardController extends Controller
             'expenseByCategory' => $financial ? Inertia::defer(fn () => $details->categoryAmounts($period, TransactionType::Expense), 'financial-details') : null,
             'bookingSources' => $financial ? Inertia::defer(fn () => $details->bookingSources($period), 'financial-details') : null,
             'otherIncomeByCategory' => $financial ? Inertia::defer(fn () => $details->otherIncome($period), 'financial-details') : null,
-            'upcomingEvents' => Inertia::defer(fn () => $details->upcomingEvents(), 'club-activity'),
+            'upcomingEvents' => Inertia::defer(fn () => $details->upcomingEvents((bool) $request->user()?->can('event.view')), 'club-activity'),
             'activePartnerships' => Inertia::defer(fn () => $details->activePartnerships(), 'club-activity'),
         ]);
     }

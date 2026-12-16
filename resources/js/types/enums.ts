@@ -19,6 +19,7 @@ export type EnumRegistry = {
     coachSessionStatus: EnumOption<App.Enums.CoachSessionStatus>[];
     eventType: EnumOption<App.Enums.EventType>[];
     eventStatus: EnumOption<App.Enums.EventStatus>[];
+    eventVisibility: EnumOption<App.Enums.EventVisibility>[];
     partnershipType: EnumOption<App.Enums.PartnershipType>[];
     partnershipStatus: EnumOption<App.Enums.PartnershipStatus>[];
     transactionType: EnumOption<App.Enums.TransactionType>[];
