@@ -13,6 +13,7 @@ import type { CourtOption, ReservationRow } from './types';
 import ScheduleLiveBadge from './ScheduleLiveBadge.vue';
 import ScheduleContact from './ScheduleContact.vue';
 import PaymentBadge from './PaymentBadge.vue';
+import TrialBadge from './TrialBadge.vue';
 
 const props = defineProps<{
     reservations: Paginated<ReservationRow>;
@@ -29,7 +30,14 @@ const columns: ColumnDef<ReservationRow, unknown>[] = [
         cell: ({ row }) =>
             `${formatHour(row.original.start_hour)}–${formatHour(row.original.start_hour + row.original.duration_hours)}`,
     },
-    { header: 'Pelanggan', accessorKey: 'customer_name' },
+    {
+        header: 'Pelanggan',
+        cell: ({ row }) =>
+            h('span', { class: 'inline-flex flex-wrap items-center gap-1.5' }, [
+                row.original.customer_name,
+                row.original.is_trial ? h(TrialBadge) : null,
+            ]),
+    },
     { header: 'Kode', accessorKey: 'code' },
     {
         header: 'Coaching',

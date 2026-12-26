@@ -17,6 +17,7 @@ import { hourRange } from './floor-state';
 import PaymentBadge from './PaymentBadge.vue';
 import ReservationRowMenu from './ReservationRowMenu.vue';
 import type { ReservationAbilities, ReservationRow } from './types';
+import TrialBadge from './TrialBadge.vue';
 
 /** Satu booking sebagai kartu (layar sempit); klik areanya membuka detail. */
 const props = defineProps<{
@@ -56,6 +57,10 @@ function openFromCard(event: MouseEvent): void {
             <div class="min-w-0">
                 <h3 class="font-bold break-words">
                     {{ reservation.customer_name }}
+                    <TrialBadge
+                        v-if="reservation.is_trial"
+                        class="ml-1 align-middle"
+                    />
                 </h3>
                 <p class="font-mono text-xs text-muted-foreground">
                     {{ reservation.code }}

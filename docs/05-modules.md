@@ -9,6 +9,7 @@ Format: setiap modul berisi route (nama route Laravel), halaman Vue (`resources/
 | Dashboard        | `LayoutDashboard` | dashboard             | dashboard.view                             |
 | Jadwal Lapangan  | `CalendarDays`    | reservations.schedule | reservation.view                           |
 | Reservasi        | `Ticket`          | reservations.index    | reservation.view                           |
+| Follow-up Trial  | `MessageCircleHeart` | reservations.trials.index | reservation.view                     |
 | Pelanggan        | `Users`           | customers.index       | customer.view                              |
 | Coach            | `GraduationCap`   | coaches.index         | coach.view                                 |
 | Sesi Coach       | `Clock`           | coach-sessions.index  | coach-session.view-all / view-own          |
@@ -47,6 +48,8 @@ F3-02: panel BEP & ROI bergradien gelap menampilkan investasi, akumulasi/rata-ra
 ## M2 — Reservasi
 
 **Denah 3 Lapangan (F6-29, BR-18)** — tampilan bawaan Jadwal Lapangan; pilihan lain Lapangan dan Tabel. Gambar tampak atas mengikuti [denah acuan](assets/denah-3-lapangan.png): latar samar (parkir, taman, lounge, toilet) dengan tiga lapangan jelas; nama diambil dari Pengaturan dan diisi menurut urutan lapangan aktif. Bila lapangan aktif bukan 3, tampil ajakan memakai tampilan Lapangan. Pengatur jam: hari ini mengikuti waktu sekarang, tanggal lain mulai dari jam buka, dengan tombol Sekarang. Tiap lapangan menunjukkan Kosong (dan booking berikutnya), Dibooking, Sedang main/Segera selesai dengan hitung mundur, Segera mulai, atau Diblokir (arsir + alasan), serta keadaan bayar dan sisa tagihan (BR-114). Klik lapangan berisi booking membuka detail; lapangan kosong membuka form booking pada jam itu (izin reservation.create). Garis jadwal sehari per lapangan bisa diklik pada booking atau jam kosong; tombol WhatsApp muncul di sampingnya pada jendela 15 menit. Bila ruang sempit (HP, tablet, jendela kecil), denah menjadi gambar kecil diikuti satu kartu per lapangan.
+
+**Follow-up Trial (F6-39, BR-140)** — form booking punya centang "Trial — pemain baru mencoba main"; booking trial berlabel Trial di Daftar Reservasi, kartu, dan tabel jadwal. Menu Operasional → Follow-up Trial berisi tab Perlu dihubungi, Sudah dihubungi, dan Belum main dengan pencarian. Setiap kartu menampilkan jadwal, nomor WA, dan pesan yang sudah terisi nama serta jadwal; tombol Kirim WA (membuka WhatsApp dengan pesan), Salin pesan, dan Tandai sudah dihubungi / Batalkan tanda. Bila ada lebih dari satu nomor, kotak Broadcast menyalin semua nomor untuk daftar siaran WhatsApp Business. Pemegang `settings.operational` mengubah isi pesan lewat Atur template pesan (sisipkan placeholder, pratinjau, kembali ke teks bawaan).
 
 **Daftar Reservasi (F6-33, BR-118)** — empat ringkasan berikon yang sekaligus menyaring; rentang bersegmen (Per tanggal, Per bulan, Semua tanggal) dengan pencarian; filter pembayaran bersegmen berisi jumlah; tabel sembilan kolom (kolom terkait digabung, kode tetap lengkap). Bila ruang lebih sempit dari 60rem (HP, tablet, laptop kecil), setiap booking tampil sebagai kartu bergaris warna keadaan bayar dengan tombol Terima pembayaran, Lihat detail, dan menu aksi sesuai izin. `DataTable` mendukung ini lewat slot `card`.
 

@@ -49,6 +49,9 @@ export type ReservationRow = {
     community_id?: number | null;
     /** Memakai jatah main gratis membership (BR-125). */
     member_free_play?: boolean;
+    /** Booking trial pemain baru (BR-140). */
+    is_trial?: boolean;
+    trial_followed_up_at?: string | null;
     customer_id: number | null;
     customer_name: string;
     customer_phone: string | null;

@@ -56,6 +56,7 @@ Permission **tidak** dibuat lewat UI — hanya lewat `PermissionSeeder` (karena 
 | racket_price           | int                    | 35000                         |
 | default_member_fee     | int                    | 1500000                       |
 | member_free_plays      | int                    | 4 (BR-125; 0 = tidak ada)     |
+| trial_follow_up_message | string                | template WhatsApp follow-up trial; placeholder `{nama}`, `{tanggal}`, `{jam}`, `{lapangan}`, `{klub}` (BR-140) |
 | investment_amount      | int                    | 3500000000                    |
 | operation_start_date   | string (Y-m-d)         | 2026-06-01                    |
 | target_monthly_revenue | int                    | 450000000                     |
@@ -131,6 +132,9 @@ Seed (slug → nama):
 | customer_id      | FK customers nullable                    |                                      |
 | customer_name    | string                                   | snapshot / walk-in tanpa data        |
 | member_id        | FK members nullable, nullOnDelete        | terisi = memakai jatah main gratis membership (BR-125); index (member_id, date) |
+| is_trial         | boolean default false, index             | booking trial pemain baru (BR-140)   |
+| trial_followed_up_at | timestamp nullable                   | kapan pemain trial ditandai sudah dihubungi |
+| trial_followed_up_by | FK users nullable, nullOnDelete      | siapa yang menandai                  |
 | source           | string (enum `BookingSource`)            |                                      |
 | racket_qty       | tinyint default 0                        | 0–12                                 |
 | court_amount     | bigint                                   | snapshot harga                       |

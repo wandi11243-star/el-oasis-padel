@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
- * @phpstan-type BookingFields array{date: string, court_id: int, start_hour: int, duration_hours: int, community_id?: int|null, customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null, source: string, racket_qty?: int, discount_amount?: int, notes?: string|null, coaching_enabled?: bool|null, coach_id?: int|null, participant_count?: int|null}
- * @phpstan-type NewBookingFields array{date: string, court_id: int, start_hour: int, duration_hours: int, community_id?: int|null, customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null, source: string, racket_qty?: int, discount_amount?: int, notes?: string|null, coaching_enabled?: bool|null, coach_id?: int|null, participant_count?: int|null, payment_mode: 'full'|'dp', payment_amount?: int|null, payment_method?: string|null, recurring_group?: string|null}
+ * @phpstan-type BookingFields array{date: string, court_id: int, start_hour: int, duration_hours: int, community_id?: int|null, is_trial?: bool, customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null, source: string, racket_qty?: int, discount_amount?: int, notes?: string|null, coaching_enabled?: bool|null, coach_id?: int|null, participant_count?: int|null}
+ * @phpstan-type NewBookingFields array{date: string, court_id: int, start_hour: int, duration_hours: int, community_id?: int|null, is_trial?: bool, customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null, source: string, racket_qty?: int, discount_amount?: int, notes?: string|null, coaching_enabled?: bool|null, coach_id?: int|null, participant_count?: int|null, payment_mode: 'full'|'dp', payment_amount?: int|null, payment_method?: string|null, recurring_group?: string|null}
  */
 final class SaveBooking
 {

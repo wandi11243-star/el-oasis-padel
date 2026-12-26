@@ -34,7 +34,7 @@ final class UpdateReservation
     /**
      * @param  array{
      *     date: string, court_id: int, start_hour: int, duration_hours: int,
-     *     community_id?: int|null, customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null,
+     *     community_id?: int|null, is_trial?: bool, customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null,
      *     source: string, racket_qty?: int, discount_amount?: int, notes?: string|null, member_free_play?: bool,
      * }  $data
      */
@@ -86,7 +86,7 @@ final class UpdateReservation
                 ]);
             }
 
-            $before = $locked->only(['date', 'court_id', 'start_hour', 'duration_hours', 'customer_name', 'total_amount']);
+            $before = $locked->only(['date', 'court_id', 'start_hour', 'duration_hours', 'customer_name', 'total_amount', 'is_trial']);
             $before['date'] = $locked->date->toDateString();
 
             $oldCommunity = $locked->community_id;
@@ -112,14 +112,23 @@ final class UpdateReservation
                 'discount_amount' => $quote->discount_amount,
                 'total_amount' => $quote->total_amount,
                 'notes' => $data['notes'] ?? null,
-            ])->save();
+            ]);
+            // BR-140: tanpa `is_trial` tanda lama dipertahankan; bukan trial lagi = catatan follow-up dihapus.
+            if (array_key_exists('is_trial', $data)) {
+                $locked->is_trial = (bool) $data['is_trial'];
+            }
+            if (! $locked->is_trial) {
+                $locked->trial_followed_up_at = null;
+                $locked->trial_followed_up_by = null;
+            }
+            $locked->save();
 
             $this->writeSlots($locked);
             $this->refreshPaymentState($locked);
             $locked->unsetRelation('court');
             $this->post($locked);
 
-            $after = $locked->only(['court_id', 'start_hour', 'duration_hours', 'customer_name', 'total_amount']);
+            $after = $locked->only(['court_id', 'start_hour', 'duration_hours', 'customer_name', 'total_amount', 'is_trial']);
             $after['date'] = $locked->date->toDateString();
 
             $this->logActivity($locked, $by, 'updated', 'Mengubah reservasi '.$this->summary($locked), [

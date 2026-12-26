@@ -21,6 +21,7 @@ import type {
     ReservationAction,
     ReservationRow,
 } from '@/components/app/reservations/types';
+import TrialBadge from '@/components/app/reservations/TrialBadge.vue';
 import StatusBadge from '@/components/app/StatusBadge.vue';
 import ViewToggle from '@/components/app/ViewToggle.vue';
 import InputError from '@/components/InputError.vue';
@@ -281,7 +282,14 @@ const columns: ColumnDef<ReservationRow, unknown>[] = [
         header: 'Pelanggan',
         cell: ({ row }) =>
             h('div', { class: wrapping }, [
-                h('div', { class: 'font-medium' }, row.original.customer_name),
+                h('div', { class: 'flex flex-wrap items-center gap-1.5' }, [
+                    h(
+                        'span',
+                        { class: 'font-medium' },
+                        row.original.customer_name,
+                    ),
+                    row.original.is_trial ? h(TrialBadge) : null,
+                ]),
                 row.original.customer_phone
                     ? h(
                           'div',

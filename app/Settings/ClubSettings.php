@@ -13,6 +13,9 @@ use Spatie\LaravelSettings\SettingsCasts\EnumCast;
  */
 class ClubSettings extends Settings
 {
+    /** BR-140: isi bawaan template follow-up trial. */
+    public const DEFAULT_TRIAL_MESSAGE = "Halo {nama}, terima kasih sudah mencoba main padel di {klub} pada {tanggal}. Semoga pengalaman pertamanya menyenangkan!\n\nKalau ingin main lagi, kami siap bantu atur jadwal lapangan atau latihan bersama coach. Cukup balas chat ini ya. Sampai ketemu lagi di lapangan!";
+
     public string $club_name;
 
     /** Jam buka (0–23), inklusif. */
@@ -39,6 +42,9 @@ class ClubSettings extends Settings
 
     /** BR-31, ADR-005 */
     public RevenueRecognition $revenue_recognition;
+
+    /** BR-140: template WhatsApp follow-up trial; {nama}, {tanggal}, {jam}, {lapangan}, {klub}. */
+    public string $trial_follow_up_message;
 
     public static function group(): string
     {
