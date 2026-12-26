@@ -10,6 +10,7 @@ import {
     IdCard,
     LayoutDashboard,
     MapPinned,
+    MessageCircleHeart,
     Receipt,
     Settings,
     ShieldCheck,
@@ -41,6 +42,7 @@ import {
     index as reservationIndex,
     schedule as reservationSchedule,
 } from '@/routes/reservations';
+import { index as trialFollowUps } from '@/routes/reservations/trials';
 import { index as rolesIndex } from '@/routes/roles';
 import { index as reportsIndex } from '@/routes/reports';
 import { index as usersIndex } from '@/routes/users';
@@ -83,6 +85,12 @@ export const navigation: NavGroup[] = [
                 title: 'Reservasi',
                 href: reservationIndex(),
                 icon: Ticket,
+                permissions: ['reservation.view'],
+            },
+            {
+                title: 'Follow-up Trial',
+                href: trialFollowUps(),
+                icon: MessageCircleHeart,
                 permissions: ['reservation.view'],
             },
             {

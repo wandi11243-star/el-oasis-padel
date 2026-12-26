@@ -38,6 +38,7 @@ class ReservationRequest extends FormRequest
             'discount_amount' => ['required', 'integer', 'min:0'],
             'notes' => ['nullable', 'string', 'max:500'],
             'member_free_play' => ['nullable', 'boolean'],
+            'is_trial' => ['sometimes', 'boolean'],
             'coaching_enabled' => ['nullable', 'boolean'],
             'coach_id' => ['required_if:coaching_enabled,1,true', 'nullable', 'integer', Rule::exists('coaches', 'id')],
             'participant_count' => ['required_if:coaching_enabled,1,true', 'nullable', 'integer', 'between:1,65535'],
@@ -49,7 +50,7 @@ class ReservationRequest extends FormRequest
      *
      * @return array{
      *     date: string, court_id: int, start_hour: int, duration_hours: int,
-     *     community_id?: int|null,
+     *     community_id?: int|null, is_trial?: bool,
      *     customer_id: int|null, customer_name: string|null, customer_phone: string|null,
      *     source: string, racket_qty: int, discount_amount: int, notes: string|null, member_free_play: bool,
      *     coaching_enabled: bool|null, coach_id: int|null, participant_count: int|null,
@@ -60,6 +61,7 @@ class ReservationRequest extends FormRequest
         $this->validated();
 
         return [
+            ...($this->has('is_trial') ? ['is_trial' => $this->boolean('is_trial')] : []),
             ...($this->has('community_id') ? ['community_id' => $this->filled('community_id') ? $this->integer('community_id') : null] : []),
             'date' => $this->string('date')->toString(),
             'court_id' => $this->integer('court_id'),
@@ -95,6 +97,7 @@ class ReservationRequest extends FormRequest
             'racket_qty' => 'jumlah raket',
             'discount_amount' => 'diskon',
             'member_free_play' => 'main gratis membership',
+            'is_trial' => 'trial',
         ];
     }
 }

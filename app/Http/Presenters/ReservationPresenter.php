@@ -38,6 +38,8 @@ final class ReservationPresenter
             'customer_name' => $r->customer_name,
             'community_id' => $r->community_id,
             'member_free_play' => $r->member_id !== null,
+            'is_trial' => $r->is_trial,
+            'trial_followed_up_at' => $r->trial_followed_up_at?->toIso8601String(),
             'customer_phone' => $r->customer?->phone,
             'source' => $r->source->value,
             'racket_qty' => $r->racket_qty,

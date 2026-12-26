@@ -2,7 +2,7 @@
 import ScheduleLiveBadge from './ScheduleLiveBadge.vue';
 import ScheduleContact from './ScheduleContact.vue';
 import { useForm } from '@inertiajs/vue3';
-import { Ban, Trash2 } from '@lucide/vue';
+import { Ban, Sparkles, Trash2 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
 import MoneyInput from '@/components/app/MoneyInput.vue';
@@ -111,6 +111,7 @@ function blank() {
         discount_amount: 0 as number | null,
         notes: '',
         member_free_play: false,
+        is_trial: false,
         coaching_enabled: props.preset?.coaching_enabled ?? false,
         coach_id: null as number | null,
         participant_count: 1,
@@ -148,6 +149,7 @@ watch(open, (isOpen) => {
                   discount_amount: r.discount_amount,
                   notes: r.notes ?? '',
                   member_free_play: !!r.member_free_play,
+                  is_trial: !!r.is_trial,
                   coaching_enabled: !!r.coaching,
                   coach_id: r.coaching?.coach_id ?? null,
                   participant_count: r.coaching?.participant_count ?? 1,
@@ -464,6 +466,39 @@ const selectClass =
                         :disabled="readOnly"
                         :error="form.errors.member_free_play"
                     />
+                    <label
+                        class="flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-sm sm:col-span-2"
+                        :class="
+                            form.is_trial ? 'border-primary bg-primary/5' : ''
+                        "
+                        data-test="booking-trial"
+                    >
+                        <input
+                            v-model="form.is_trial"
+                            type="checkbox"
+                            class="mt-0.5 size-4"
+                            :disabled="readOnly"
+                        />
+                        <Sparkles
+                            class="mt-0.5 size-4 shrink-0 text-primary"
+                            aria-hidden="true"
+                        />
+                        <span class="grid gap-0.5">
+                            <span class="font-medium"
+                                >Trial — pemain baru mencoba main</span
+                            >
+                            <span class="text-xs text-muted-foreground"
+                                >Harga tetap seperti biasa. Setelah selesai
+                                main, pelanggan muncul di Follow-up Trial untuk
+                                dikirimi pesan WhatsApp.<template
+                                    v-if="form.is_trial && !form.customer_phone"
+                                >
+                                    Isi No. HP / WA agar pesannya bisa
+                                    dikirim.</template
+                                ></span
+                            >
+                        </span>
+                    </label>
                     <div class="grid gap-1.5 sm:col-span-2">
                         <Label for="notes">Catatan</Label>
                         <Textarea id="notes" v-model="form.notes" rows="2" />

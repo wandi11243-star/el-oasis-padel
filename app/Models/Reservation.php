@@ -35,6 +35,9 @@ use Illuminate\Support\Carbon;
  * @property int $duration_hours
  * @property int|null $community_id
  * @property int|null $member_id jatah main gratis membership (BR-125)
+ * @property bool $is_trial booking trial pemain baru (BR-140)
+ * @property Carbon|null $trial_followed_up_at
+ * @property int|null $trial_followed_up_by
  * @property int|null $customer_id
  * @property string $customer_name
  * @property BookingSource $source
@@ -65,7 +68,7 @@ class Reservation extends Model implements PostsToLedger
     use HasFactory, HasFinancialPostings, SoftDeletes;
 
     protected $fillable = [
-        'date', 'court_id', 'start_hour', 'duration_hours', 'customer_id', 'customer_name', 'community_id', 'member_id',
+        'date', 'court_id', 'start_hour', 'duration_hours', 'customer_id', 'customer_name', 'community_id', 'member_id', 'is_trial',
         'source', 'racket_qty', 'court_amount', 'racket_amount', 'discount_amount',
         'total_amount', 'paid_amount', 'forfeited_amount', 'status', 'attendance',
         'cancelled_reason', 'cancelled_at', 'recurring_group', 'notes', 'created_by',
@@ -88,6 +91,8 @@ class Reservation extends Model implements PostsToLedger
             'status' => ReservationStatus::class,
             'attendance' => Attendance::class,
             'cancelled_at' => 'datetime',
+            'is_trial' => 'boolean',
+            'trial_followed_up_at' => 'datetime',
         ];
     }
 
@@ -127,6 +132,12 @@ class Reservation extends Model implements PostsToLedger
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function trialFollower(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'trial_followed_up_by');
     }
 
     /**

@@ -36,7 +36,7 @@ final class CreateReservation
     /**
      * @param  array{
      *     date: string, court_id: int, start_hour: int, duration_hours: int,
-     *     community_id?: int|null, customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null,
+     *     community_id?: int|null, is_trial?: bool, customer_id?: int|null, customer_name?: string|null, customer_phone?: string|null,
      *     source: string, racket_qty?: int, discount_amount?: int, notes?: string|null, member_free_play?: bool,
      *     payment_mode: 'full'|'dp', payment_amount?: int|null, payment_method?: string|null,
      *     recurring_group?: string|null,
@@ -88,6 +88,7 @@ final class CreateReservation
                 'duration_hours' => $duration,
                 'community_id' => $community,
                 'member_id' => $memberId,
+                'is_trial' => (bool) ($data['is_trial'] ?? false),
                 'customer_id' => $customerId,
                 'customer_name' => $customerName,
                 'source' => BookingSource::from($data['source']),
@@ -124,6 +125,7 @@ final class CreateReservation
                 'attributes' => [
                     'status' => $reservation->status->label(),
                     'paid_amount' => $reservation->paid_amount,
+                    ...($reservation->is_trial ? ['is_trial' => true] : []),
                 ],
             ]);
 

@@ -37,6 +37,7 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\Settings\ClubMasterDataController;
 use App\Http\Controllers\Settings\ClubSettingsController;
 use App\Http\Controllers\Settings\CourtBlockController;
+use App\Http\Controllers\TrialFollowUpController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\EnsureAcademyHost;
 use App\Http\Middleware\EnsureHrisHost;
@@ -86,12 +87,14 @@ Route::middleware(['auth'])->group(function () {
             Route::get('schedule', [ReservationController::class, 'schedule'])->name('schedule');
             Route::get('/', [ReservationController::class, 'index'])->name('index');
             Route::get('quote', [ReservationController::class, 'quote'])->name('quote');
+            Route::get('trials', [TrialFollowUpController::class, 'index'])->name('trials.index');
             Route::get('{reservation}/payments', [ReservationController::class, 'payments'])->name('payments.index');
             Route::get('{reservation}/bill', [ReservationController::class, 'bill'])->name('bill');
         });
         Route::post('/', [ReservationController::class, 'store'])->middleware('can:reservation.create')->name('store');
         Route::post('recurring', [ReservationController::class, 'storeRecurring'])->middleware('can:reservation.create')->name('recurring.store');
         Route::put('{reservation}', [ReservationController::class, 'update'])->middleware('can:reservation.update')->name('update');
+        Route::post('{reservation}/trial-follow-up', [TrialFollowUpController::class, 'mark'])->middleware('can:reservation.update')->name('trials.mark');
         Route::post('{reservation}/attendance', [ReservationController::class, 'attendance'])->middleware('can:reservation.update')->name('attendance');
         Route::post('{reservation}/payments', [ReservationController::class, 'storePayment'])->middleware('can:reservation.update')->name('payments.store');
         Route::post('{reservation}/cancel', [ReservationController::class, 'cancel'])->middleware('can:reservation.cancel')->name('cancel');
@@ -254,6 +257,7 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('can:settings.operational')->prefix('club-settings')->name('club-settings.')->group(function () {
         Route::put('operational', [ClubSettingsController::class, 'updateOperational'])->name('operational');
         Route::put('price-slots', [ClubSettingsController::class, 'updatePriceSlots'])->name('price-slots');
+        Route::put('trial-message', [TrialFollowUpController::class, 'updateTemplate'])->name('trial-message');
 
         Route::post('courts', [ClubMasterDataController::class, 'storeCourt'])->name('courts.store');
         Route::put('courts/{court}', [ClubMasterDataController::class, 'updateCourt'])->name('courts.update');
