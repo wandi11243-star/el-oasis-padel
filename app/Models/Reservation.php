@@ -34,7 +34,9 @@ use Illuminate\Support\Carbon;
  * @property int $start_hour
  * @property int $duration_hours
  * @property int|null $community_id
- * @property int|null $member_id jatah main gratis membership (BR-125)
+ * @property int|null $member_id member pemilik paket yang dipakai (BR-141)
+ * @property int|null $membership_period_id paket jam yang dipotong (BR-141)
+ * @property int $promo_amount potongan promo otomatis (BR-142)
  * @property bool $is_trial booking trial pemain baru (BR-140)
  * @property Carbon|null $trial_followed_up_at
  * @property int|null $trial_followed_up_by
@@ -68,8 +70,8 @@ class Reservation extends Model implements PostsToLedger
     use HasFactory, HasFinancialPostings, SoftDeletes;
 
     protected $fillable = [
-        'date', 'court_id', 'start_hour', 'duration_hours', 'customer_id', 'customer_name', 'community_id', 'member_id', 'is_trial',
-        'source', 'racket_qty', 'court_amount', 'racket_amount', 'discount_amount',
+        'date', 'court_id', 'start_hour', 'duration_hours', 'customer_id', 'customer_name', 'community_id', 'member_id', 'membership_period_id', 'is_trial',
+        'source', 'racket_qty', 'court_amount', 'racket_amount', 'promo_amount', 'discount_amount',
         'total_amount', 'paid_amount', 'forfeited_amount', 'status', 'attendance',
         'cancelled_reason', 'cancelled_at', 'recurring_group', 'notes', 'created_by',
     ];
@@ -84,6 +86,7 @@ class Reservation extends Model implements PostsToLedger
             'racket_qty' => 'integer',
             'court_amount' => 'integer',
             'racket_amount' => 'integer',
+            'promo_amount' => 'integer',
             'discount_amount' => 'integer',
             'total_amount' => 'integer',
             'paid_amount' => 'integer',

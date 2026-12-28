@@ -47,8 +47,8 @@ export type ReservationRow = {
     start_hour: number;
     duration_hours: number;
     community_id?: number | null;
-    /** Memakai jatah main gratis membership (BR-125). */
-    member_free_play?: boolean;
+    /** Sewa lapangan dibayar dari jam paket member (BR-141). */
+    use_member_package?: boolean;
     /** Booking trial pemain baru (BR-140). */
     is_trial?: boolean;
     trial_followed_up_at?: string | null;
@@ -59,6 +59,8 @@ export type ReservationRow = {
     racket_qty: number;
     court_amount: number;
     racket_amount: number;
+    /** Potongan promo otomatis (BR-142). */
+    promo_amount?: number;
     discount_amount: number;
     total_amount: number;
     paid_amount: number;

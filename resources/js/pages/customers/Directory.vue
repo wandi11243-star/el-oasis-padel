@@ -37,6 +37,7 @@ import { index as communities } from '@/routes/communities';
 import { index as customers } from '@/routes/customers';
 import { community, index, personal } from '@/routes/customer-directory';
 import type { Paginated } from '@/types';
+import type { MemberPackage } from '@/components/app/club-settings/types';
 
 type Kind = 'all' | DirectoryEntry['kind'];
 type View = 'cards' | 'table';
@@ -46,7 +47,7 @@ const props = defineProps<{
     kpis: DirectoryKpis;
     filters: { q: string; kind: Kind; view: View };
     available: DirectoryEntry['kind'][];
-    monthlyFee: number | null;
+    memberPackages: MemberPackage[] | null;
 }>();
 const { can } = usePermission();
 const q = ref(props.filters.q);
@@ -238,7 +239,7 @@ const columns: ColumnDef<DirectoryEntry, unknown>[] = [
             <AddMemberDialog
                 :kinds="addKinds"
                 :preferred="filters.kind"
-                :monthly-fee="monthlyFee"
+                :member-packages="memberPackages"
             />
         </PageHeader>
         <CustomerMembershipTabs active="directory" />

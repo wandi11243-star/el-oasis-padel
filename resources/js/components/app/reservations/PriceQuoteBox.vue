@@ -25,10 +25,14 @@ defineProps<{
                 {{ quote.is_weekend ? 'Weekend' : 'Weekday' }} · slot
                 {{ quote.slot_name }} → Sewa lapangan
                 <b>{{
-                    quote.court_amount === 0 && quote.hours.length
-                        ? 'gratis (membership)'
+                    quote.member_package
+                        ? 'dari jam paket member'
                         : formatRupiah(quote.court_amount)
                 }}</b>
+                <template v-if="quote.promo_amount">
+                    − {{ quote.promo_label ?? 'promo' }}
+                    <b>{{ formatRupiah(quote.promo_amount) }}</b>
+                </template>
                 <template v-if="quote.racket_amount">
                     + raket <b>{{ formatRupiah(quote.racket_amount) }}</b>
                 </template>

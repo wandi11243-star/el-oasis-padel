@@ -53,8 +53,8 @@ final class SaveBooking
     private function run(?Reservation $reservation, array $data, User $by, Closure $save): Reservation
     {
         Validator::make($data, ['coaching_enabled' => ['nullable', 'boolean']])->validate();
-        // BR-125: keadaan membership hanya untuk member.view; booking gratis yang sudah ada boleh diubah.
-        if (($data['member_free_play'] ?? false) && $reservation?->member_id === null) {
+        // BR-141: keadaan paket hanya untuk member.view; booking paket yang sudah ada boleh diubah.
+        if (($data['use_member_package'] ?? false) && $reservation?->membership_period_id === null) {
             abort_unless($by->can('member.view'), 403);
         }
         $enabled = isset($data['coaching_enabled']) ? (bool) $data['coaching_enabled'] : null;

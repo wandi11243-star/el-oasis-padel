@@ -24,7 +24,7 @@ use App\Models\Reservation;
 use App\Models\User;
 use App\Services\AvailabilityService;
 use App\Services\Coaching\BookingCoachingService;
-use App\Services\Members\MemberFreePlayService;
+use App\Services\Members\MemberPackageService;
 use App\Services\PricingService;
 use App\Services\Reservations\ReservationBillService;
 use App\Services\Reservations\ReservationListService;
@@ -140,7 +140,7 @@ class ReservationController extends Controller
     }
 
     /** BR-07: preview harga + cek bentrok (JSON, dipanggil saat form diisi). */
-    public function quote(Request $request, PricingService $pricing, AvailabilityService $availability, BookingCoachingService $coaching, MemberFreePlayService $freePlay): JsonResponse
+    public function quote(Request $request, PricingService $pricing, AvailabilityService $availability, BookingCoachingService $coaching, MemberPackageService $packages): JsonResponse
     {
         $request->validate([
             'date' => ['required', 'date_format:Y-m-d'],
@@ -154,7 +154,7 @@ class ReservationController extends Controller
             'coach_id' => ['required_if:coaching_enabled,1,true', 'nullable', 'integer', 'exists:coaches,id'],
             'participant_count' => ['required_if:coaching_enabled,1,true', 'nullable', 'integer', 'between:1,65535'],
             'customer_id' => ['nullable', 'integer'],
-            'member_free_play' => ['nullable', 'boolean'],
+            'use_member_package' => ['nullable', 'boolean'],
         ]);
 
         // Query string selalu string → konversi eksplisit (strict_types).
@@ -168,10 +168,10 @@ class ReservationController extends Controller
 
         // BR-125: keadaan jatah main gratis hanya untuk member.view.
         $membership = $request->user()?->can('member.view')
-            ? $freePlay->status($request->filled('customer_id') ? $request->integer('customer_id') : null, $date, $request->filled('except_id') ? $request->integer('except_id') : null)
+            ? $packages->status($request->filled('customer_id') ? $request->integer('customer_id') : null, $date, $duration, $request->filled('except_id') ? $request->integer('except_id') : null)
             : null;
-        if ($membership !== null && $request->boolean('member_free_play') && $membership['reason'] === null) {
-            $quote = $freePlay->free($quote);
+        if ($membership !== null && $request->boolean('use_member_package') && $membership['reason'] === null) {
+            $quote = $packages->prepaid($quote);
         }
 
         return response()->json([

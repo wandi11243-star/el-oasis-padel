@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Customer;
 use App\Models\Member;
+use App\Models\MembershipPeriod;
 use App\Models\User;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -12,7 +13,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 it('exports active and expired membership records to Excel with literal text cells', function (): void {
     $memberViewer = User::factory()->create()->givePermissionTo(['member.view', 'report.export']);
     $customer = Customer::factory()->create(['name' => '=1+1', 'phone' => '081234567890']);
-    $active = Member::factory()->for($customer)->create(['monthly_fee' => 1250000]);
+    $active = Member::factory()->for($customer)->create();
+    MembershipPeriod::factory()->for($active)->create(['hours' => 20, 'amount' => 3250000]);
     $expired = Member::factory()->create(['start_date' => today()->subMonths(2), 'end_date' => today()->subMonth()]);
 
     $response = $this->actingAs($memberViewer)->get(route('members.export'))
@@ -28,7 +30,7 @@ it('exports active and expired membership records to Excel with literal text cel
             ->and($sheet->getCell('A2')->getValue())->toBe('=1+1')
             ->and($sheet->getCell('A2')->getDataType())->toBe(DataType::TYPE_STRING)
             ->and($sheet->getCell('B2')->getValue())->toBe('081234567890')
-            ->and($sheet->getCell('C2')->getValue())->toBe($active->monthly_fee)
+            ->and($sheet->getCell('C2')->getValue())->toBe(20)->and($sheet->getCell('D2')->getValue())->toBe(3250000)
             ->and($sheet->getCell('A3')->getValue())->toBe($expired->customer->name);
         $book->disconnectWorksheets();
     } finally {

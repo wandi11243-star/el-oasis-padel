@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Legacy;
 
 use App\Actions\Coaching\SaveCoachSession;
-use App\Actions\Members\RegisterMember;
 use App\Actions\Partnerships\PostPartnershipFinance;
 use App\Actions\Reservations\ImportLegacyReservation;
 use App\Actions\Settings\UpdatePriceSlots;
@@ -129,7 +128,7 @@ final class ImportLegacyBackup
     {
         /** @var array<string,mixed> $raw */
         $raw = $data['settings'];
-        $map = ['open' => 'open_hour', 'close' => 'close_hour', 'racket' => 'racket_price', 'member' => 'default_member_fee', 'invest' => 'investment_amount', 'targetOm' => 'target_monthly_revenue', 'targetPr' => 'target_monthly_profit'];
+        $map = ['open' => 'open_hour', 'close' => 'close_hour', 'racket' => 'racket_price', 'invest' => 'investment_amount', 'targetOm' => 'target_monthly_revenue', 'targetPr' => 'target_monthly_profit'];
         foreach ($map as $old => $new) {
             $this->settings->{$new} = (int) $raw[$old];
         }
@@ -230,7 +229,10 @@ final class ImportLegacyBackup
         foreach ($this->reader->rows($data, 'members') as $r) {
             $this->context('members.'.(string) $r['id'], function () use ($r, $by): void {
                 $customer = $this->customer((string) $r['nama'], (string) ($r['phone'] ?? ''));
-                app(RegisterMember::class)->handle(['customer_id' => $customer->id, 'monthly_fee' => (int) $r['fee'], 'start_date' => (string) $r['mulai'], 'end_date' => (string) $r['end'], 'record_first_payment' => false], $by);
+                // Iuran bulanan lama: periode tanpa jam paket, tidak diposting (BR-141).
+                $member = Member::query()->create(['customer_id' => $customer->id, 'start_date' => (string) $r['mulai'], 'end_date' => (string) $r['end'], 'created_by' => $by->id]);
+                $member->periods()->create(['period_start' => (string) $r['mulai'], 'period_end' => (string) $r['end'], 'amount' => (int) $r['fee'],
+                    'hours' => 0, 'kind' => 'registration', 'is_paid' => false, 'created_by' => $by->id]);
             });
         }
         foreach ($this->reader->rows($data, 'employees') as $r) {

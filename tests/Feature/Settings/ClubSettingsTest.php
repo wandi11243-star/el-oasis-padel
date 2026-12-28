@@ -22,8 +22,10 @@ function operationalPayload(array $overrides = []): array
         'open_hour' => 6,
         'close_hour' => 23,
         'racket_price' => 40000,
-        'default_member_fee' => 1500000,
-        'member_free_plays' => 4,
+        'member_packages' => [['hours' => 20, 'discount_percent' => 50, 'price' => 3250000], ['hours' => 10, 'discount_percent' => 30, 'price' => 2275000]],
+        'promo_enabled' => false,
+        'promo_percent' => 20,
+        'promo_label' => 'Promo pre-opening',
     ], $overrides);
 }
 
@@ -141,4 +143,18 @@ it('investasi hanya untuk owner', function () {
         ->put(route('club-settings.investment'), $payload)->assertSessionHasNoErrors();
 
     expect(app(ClubSettings::class)->refresh()->investment_amount)->toBe(4000000000);
+});
+
+it('menyimpan paket member terurut dan promo otomatis (BR-141, BR-142)', function () {
+    $this->actingAs(User::factory()->withRole('owner')->create())
+        ->put(route('club-settings.operational'), operationalPayload(['promo_enabled' => true, 'promo_percent' => 25]))
+        ->assertSessionHasNoErrors();
+    $settings = app(ClubSettings::class)->refresh();
+    expect($settings->member_packages[0])->toEqual(['hours' => 10, 'discount_percent' => 30, 'price' => 2275000])
+        ->and($settings->activePromoPercent())->toBe(25);
+
+    $this->put(route('club-settings.operational'), operationalPayload([
+        'member_packages' => [['hours' => 10, 'discount_percent' => 30, 'price' => 1], ['hours' => 10, 'discount_percent' => 50, 'price' => 2]],
+        'promo_percent' => 0,
+    ]))->assertSessionHasErrors(['member_packages.0.hours', 'promo_percent']);
 });

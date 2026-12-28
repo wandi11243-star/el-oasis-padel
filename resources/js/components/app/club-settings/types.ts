@@ -3,13 +3,22 @@ export type ClubSettingsForm = {
     open_hour: number;
     close_hour: number;
     racket_price: number;
-    default_member_fee: number;
-    member_free_plays: number;
+    member_packages: MemberPackage[];
+    promo_enabled: boolean;
+    promo_percent: number;
+    promo_label: string;
     revenue_recognition: App.Enums.RevenueRecognition;
     investment_amount?: number;
     operation_start_date?: string;
     target_monthly_revenue?: number;
     target_monthly_profit?: number;
+};
+
+/** Paket member jam dibayar di muka (BR-141). */
+export type MemberPackage = {
+    hours: number;
+    discount_percent: number;
+    price: number;
 };
 
 export type CourtRow = {

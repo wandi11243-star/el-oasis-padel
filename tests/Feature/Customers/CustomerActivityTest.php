@@ -165,7 +165,7 @@ it('daftar member berhalaman, dicari dan diurutkan di server', function () {
     $this->get(route('members.index', ['page' => 2]))->assertInertia(fn (Assert $page) => $page->has('members.data', 2));
     $this->get(route('members.index', ['sort' => 'visits']))->assertInertia(fn (Assert $page) => $page
         ->where('members.data.0.name', 'Zaki Sering')->where('members.data.0.visits', 2));
-    $this->get(route('members.index', ['q' => '1111']))->assertInertia(fn (Assert $page) => $page
+    $this->get(route('members.index', ['q' => '00001111']))->assertInertia(fn (Assert $page) => $page
         ->where('members.total', 1)->where('members.data.0.name', 'Zaki Sering'));
     $this->get(route('members.index', ['sort' => 'nama']))->assertSessionHasErrors('sort');
 });

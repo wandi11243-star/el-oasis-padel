@@ -45,9 +45,9 @@ it('data contoh punya snapshot Juni tetap dan mengikuti alur bisnis nyata', func
     $f = $metrics->financials($period);
     $o = $metrics->operations($period);
     $snapshot = ['revenue' => $f['revenue'], 'expenses' => $f['expenses'], 'profit' => $f['profit'], 'bookings' => $o['bookings'], 'hours_sold' => $o['hours_sold'], 'capacity_hours' => $o['capacity_hours'], 'occupancy' => $o['occupancy'], 'coach_sessions' => $o['coach_sessions'], 'active_members' => $o['active_members']];
-    expect($snapshot)->toBe(['revenue' => 270505000, 'expenses' => 96290000, 'profit' => 174215000, 'bookings' => 423, 'hours_sold' => 574, 'capacity_hours' => 1530, 'occupancy' => 37.5, 'coach_sessions' => 27, 'active_members' => 7]);
+    expect($snapshot)->toBe(['revenue' => 279830000, 'expenses' => 96290000, 'profit' => 183540000, 'bookings' => 423, 'hours_sold' => 574, 'capacity_hours' => 1530, 'occupancy' => 37.5, 'coach_sessions' => 27, 'active_members' => 3]);
     $sum = fn (string $slug) => (int) Transaction::query()->whereBetween('date', ['2026-06-01', '2026-06-30'])->where('category_id', TransactionCategory::idFor($slug))->sum('amount');
-    expect($sum('membership'))->toBe(10500000)->and($sum('salary'))->toBe(24000000)->and($sum('event_registration'))->toBe(36000000)->and($sum('event_cost'))->toBe(12500000)->and($sum('sponsorship'))->toBe(60000000);
+    expect($sum('membership'))->toBe(19825000)->and($sum('salary'))->toBe(24000000)->and($sum('event_registration'))->toBe(36000000)->and($sum('event_cost'))->toBe(12500000)->and($sum('sponsorship'))->toBe(60000000);
     expect(CoachSession::query()->distinct()->count('coach_id'))->toBe(3);
     expect(Coach::count())->toBe(3)->and(ClubEvent::count())->toBe(4)->and(Partnership::count())->toBe(3)->and(Member::count())->toBe(10)->and(Employee::count())->toBe(5)->and(Customer::count())->toBe(40)->and(PayrollRun::count())->toBe(2);
     expect(Reservation::query()->min('date'))->toBe('2026-06-01')->and(Reservation::query()->max('date'))->toBe('2026-07-16');

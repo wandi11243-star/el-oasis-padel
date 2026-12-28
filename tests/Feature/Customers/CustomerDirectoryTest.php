@@ -37,7 +37,7 @@ it('keeps the combined directory restricted to profile types the user can view',
 it('adds either category from the same list and returns to the matching filter', function (): void {
     $this->actingAs(User::factory()->create()->assignRole('cashier'));
 
-    $this->post(route('members.store'), ['customer_name' => 'Alfa Personal', 'return_to_list' => true])
+    $this->post(route('members.store'), ['customer_name' => 'Alfa Personal', 'package_hours' => 10, 'return_to_list' => true])
         ->assertRedirect(route('customer-directory.index', ['kind' => 'personal']));
     $customer = Customer::query()->where('name', 'Alfa Personal')->firstOrFail();
     $this->assertDatabaseHas('members', ['customer_id' => $customer->id]);

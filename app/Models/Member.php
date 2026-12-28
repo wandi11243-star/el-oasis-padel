@@ -18,7 +18,6 @@ use Spatie\Activitylog\Traits\LogsActivity;
 /**
  * @property int $id
  * @property int $customer_id
- * @property int $monthly_fee
  * @property CarbonImmutable $start_date
  * @property CarbonImmutable $end_date
  * @property-read Customer $customer
@@ -29,11 +28,11 @@ class Member extends Model
     /** @use HasFactory<MemberFactory> */
     use HasFactory, LogsActivity;
 
-    protected $fillable = ['customer_id', 'monthly_fee', 'start_date', 'end_date', 'created_by'];
+    protected $fillable = ['customer_id', 'start_date', 'end_date', 'created_by'];
 
     protected function casts(): array
     {
-        return ['monthly_fee' => 'integer', 'start_date' => 'immutable_date', 'end_date' => 'immutable_date'];
+        return ['start_date' => 'immutable_date', 'end_date' => 'immutable_date'];
     }
 
     /** @return BelongsTo<Customer, $this> */
@@ -64,7 +63,7 @@ class Member extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('member')
-            ->logOnly(['customer_id', 'monthly_fee', 'start_date', 'end_date'])
+            ->logOnly(['customer_id', 'start_date', 'end_date'])
             ->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 }

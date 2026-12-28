@@ -19,8 +19,12 @@ final class ReservationBillService
         $courtLines = [
             ['label' => 'Sewa lapangan', 'amount' => $reservation->court_amount],
             ['label' => 'Sewa raket', 'amount' => $reservation->racket_amount],
+            ...($reservation->promo_amount > 0 ? [['label' => 'Promo', 'amount' => -$reservation->promo_amount]] : []),
             ['label' => 'Diskon lapangan/raket', 'amount' => -$reservation->discount_amount],
         ];
+        if ($reservation->membership_period_id !== null) {
+            $courtLines[0]['label'] = 'Sewa lapangan (jam paket member)';
+        }
         $coachingLines = $session === null ? [] : [[
             'label' => 'Coaching · '.$session->coach->name.($session->booking_managed ? ' · '.$session->participant_count.' peserta' : ' · tarif per jam'),
             'amount' => $session->customerAmount(),

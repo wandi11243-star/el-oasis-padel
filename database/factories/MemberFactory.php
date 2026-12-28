@@ -13,7 +13,7 @@ class MemberFactory extends Factory
 {
     public function definition(): array
     {
-        return ['customer_id' => Customer::factory(), 'monthly_fee' => 1500000,
+        return ['customer_id' => Customer::factory(),
             'start_date' => today(), 'end_date' => today()->addMonthNoOverflow()];
     }
 }

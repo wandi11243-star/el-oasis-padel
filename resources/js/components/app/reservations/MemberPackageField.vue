@@ -5,7 +5,7 @@ import InputError from '@/components/InputError.vue';
 import type { MembershipQuota } from '@/composables/usePriceQuote';
 import { formatDate } from '@/lib/format';
 
-/** Pilihan memakai jatah main gratis membership pada satu booking (BR-125). */
+/** Pilihan memakai jam paket member (dibayar di muka) pada satu booking (BR-141). */
 const model = defineModel<boolean>({ default: false });
 const props = defineProps<{
     membership: MembershipQuota;
@@ -14,7 +14,7 @@ const props = defineProps<{
     error?: string;
 }>();
 
-// Booking yang sudah memakai jatah tetap boleh disimpan walau jatahnya kini penuh.
+// Booking yang sudah memakai paket tetap boleh disimpan walau sisanya kini kurang.
 const blocked = computed(
     () => props.recurring || (!model.value && props.membership.reason !== null),
 );
@@ -22,11 +22,11 @@ const note = computed(() => {
     const m = props.membership;
 
     if (props.recurring) {
-        return 'Main gratis dipilih per booking, tidak untuk booking berulang.';
+        return 'Jam paket dipilih per booking, tidak untuk booking berulang.';
     }
     if (m.reason) return m.reason;
 
-    return `Sisa ${m.remaining} dari ${m.quota} kali bulan ini (${formatDate(m.cycle_start)} – ${formatDate(m.cycle_end)}). Sewa lapangan gratis; raket dan coach tetap dibayar.`;
+    return `Sisa ${m.remaining} dari ${m.hours} jam (berlaku ${formatDate(m.period_start)} – ${formatDate(m.period_end)}). Sewa lapangan sudah dibayar lewat paket; raket dan coach tetap dibayar.`;
 });
 </script>
 
@@ -34,7 +34,7 @@ const note = computed(() => {
     <div
         class="grid gap-1.5 rounded-lg border p-3"
         :class="model ? 'border-primary bg-primary/5' : ''"
-        data-test="member-free-play"
+        data-test="member-package"
     >
         <label
             class="flex items-start gap-2.5 text-sm font-medium"
@@ -54,7 +54,7 @@ const note = computed(() => {
                 class="mt-0.5 size-4 shrink-0 text-primary"
                 aria-hidden="true"
             />
-            Pakai jatah main gratis membership
+            Pakai jam paket member
         </label>
         <p class="pl-6.5 text-xs text-muted-foreground">{{ note }}</p>
         <InputError :message="error" />

@@ -14,7 +14,7 @@ class MembershipPeriodFactory extends Factory
     public function definition(): array
     {
         return ['member_id' => Member::factory(), 'period_start' => today(),
-            'period_end' => today()->addMonthNoOverflow(), 'amount' => 1500000,
+            'period_end' => today()->addMonthNoOverflow(), 'amount' => 2275000, 'hours' => 10, 'discount_percent' => 30,
             'kind' => 'registration', 'is_paid' => false];
     }
 }

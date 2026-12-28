@@ -16,6 +16,7 @@ estimate_label: string,
 export type PriceQuote = {
 court_amount: number,
 racket_amount: number,
+promo_amount: number,
 discount_amount: number,
 total_amount: number,
 is_weekend: boolean,
@@ -25,6 +26,8 @@ hour: number,
 slot: string,
 price: number,
 }[],
+promo_label: string | null,
+member_package: boolean,
 };
 export type RecurringReservationResult = {
 recurring_group: string,

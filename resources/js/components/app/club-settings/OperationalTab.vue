@@ -26,8 +26,13 @@ const form = useForm({
     open_hour: props.settings.open_hour,
     close_hour: props.settings.close_hour,
     racket_price: props.settings.racket_price as number | null,
-    default_member_fee: props.settings.default_member_fee as number | null,
-    member_free_plays: props.settings.member_free_plays,
+    member_packages: props.settings.member_packages.map((p) => ({
+        ...p,
+        price: p.price as number | null,
+    })),
+    promo_enabled: props.settings.promo_enabled,
+    promo_percent: props.settings.promo_percent,
+    promo_label: props.settings.promo_label,
     revenue_recognition: props.settings.revenue_recognition,
 });
 
@@ -51,7 +56,10 @@ function save(): void {
     form.transform((data) => ({
         ...data,
         racket_price: data.racket_price ?? 0,
-        default_member_fee: data.default_member_fee ?? 0,
+        member_packages: data.member_packages.map((p) => ({
+            ...p,
+            price: p.price ?? 0,
+        })),
         ...(props.canRevenueRecognition
             ? {}
             : { revenue_recognition: undefined }),
@@ -111,34 +119,121 @@ const selectClass =
                     <MoneyInput id="racket_price" v-model="form.racket_price" />
                     <InputError :message="form.errors.racket_price" />
                 </div>
-                <div class="grid gap-1.5">
-                    <Label for="default_member_fee"
-                        >Biaya membership default / bulan</Label
-                    >
-                    <MoneyInput
-                        id="default_member_fee"
-                        v-model="form.default_member_fee"
+            </div>
+        </SettingsCard>
+
+        <SettingsCard
+            title="Promo otomatis"
+            description="Saat menyala, setiap booking baru atau yang diubah otomatis mendapat potongan sewa lapangan. Booking dengan jam paket member tidak ikut promo."
+        >
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <label
+                    class="flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-sm sm:col-span-2 lg:col-span-3"
+                    :class="
+                        form.promo_enabled ? 'border-primary bg-primary/5' : ''
+                    "
+                    data-test="promo-enabled"
+                >
+                    <input
+                        v-model="form.promo_enabled"
+                        type="checkbox"
+                        class="mt-0.5 size-4"
                     />
-                    <InputError :message="form.errors.default_member_fee" />
+                    <span class="grid gap-0.5">
+                        <span class="font-medium">Promo sedang berlaku</span>
+                        <span class="text-xs text-muted-foreground"
+                            >Matikan saat promo selesai. Booking yang sudah
+                            tersimpan tetap memakai harga saat disimpan.</span
+                        >
+                    </span>
+                </label>
+                <div class="grid gap-1.5 sm:col-span-2">
+                    <Label for="promo_label">Nama promo</Label>
+                    <Input
+                        id="promo_label"
+                        v-model="form.promo_label"
+                        maxlength="40"
+                    />
+                    <InputError :message="form.errors.promo_label" />
                 </div>
                 <div class="grid gap-1.5">
-                    <Label for="member_free_plays"
-                        >Main gratis member / bulan</Label
-                    >
+                    <Label for="promo_percent">Diskon sewa lapangan (%)</Label>
                     <Input
-                        id="member_free_plays"
-                        v-model.number="form.member_free_plays"
+                        id="promo_percent"
+                        v-model.number="form.promo_percent"
                         type="number"
-                        min="0"
+                        min="1"
                         max="100"
                         required
                     />
-                    <p class="text-xs text-muted-foreground">
-                        Jumlah booking dengan sewa lapangan gratis per bulan
-                        membership. Isi 0 bila tidak ada.
-                    </p>
-                    <InputError :message="form.errors.member_free_plays" />
+                    <InputError :message="form.errors.promo_percent" />
                 </div>
+            </div>
+        </SettingsCard>
+
+        <SettingsCard
+            title="Paket member"
+            description="Member membayar paket jam di muka dan memakainya dalam 1 bulan, di semua jam. Sisa jam hangus setelah masa berlaku."
+        >
+            <div class="grid gap-3">
+                <div
+                    v-for="(pack, i) in form.member_packages"
+                    :key="i"
+                    class="grid gap-3 rounded-lg border p-3 sm:grid-cols-3"
+                    :data-test="`member-package-${i}`"
+                >
+                    <div class="grid gap-1.5">
+                        <Label :for="`package_hours_${i}`">Jumlah jam</Label>
+                        <Input
+                            :id="`package_hours_${i}`"
+                            v-model.number="pack.hours"
+                            type="number"
+                            min="1"
+                            max="200"
+                            required
+                        />
+                        <InputError
+                            :message="
+                                form.errors[`member_packages.${i}.hours`]
+                            "
+                        />
+                    </div>
+                    <div class="grid gap-1.5">
+                        <Label :for="`package_discount_${i}`"
+                            >Diskon ditampilkan (%)</Label
+                        >
+                        <Input
+                            :id="`package_discount_${i}`"
+                            v-model.number="pack.discount_percent"
+                            type="number"
+                            min="0"
+                            max="100"
+                            required
+                        />
+                        <InputError
+                            :message="
+                                form.errors[
+                                    `member_packages.${i}.discount_percent`
+                                ]
+                            "
+                        />
+                    </div>
+                    <div class="grid gap-1.5">
+                        <Label :for="`package_price_${i}`"
+                            >Harga paket (dibayar di muka)</Label
+                        >
+                        <MoneyInput
+                            :id="`package_price_${i}`"
+                            v-model="pack.price"
+                        />
+                        <InputError
+                            :message="
+                                form.errors[`member_packages.${i}.price`]
+                            "
+                        />
+                    </div>
+                </div>
+                <InputError :message="form.errors.member_packages" />
             </div>
         </SettingsCard>
 

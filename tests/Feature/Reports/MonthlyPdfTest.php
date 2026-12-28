@@ -77,7 +77,7 @@ it('KPI mengikuti Action reservasi blokir sesi dan member (BR-54..56/93)', funct
     app(CreateCourtBlock::class)->handle(['court_id' => $court->id, 'date' => '2026-11-11', 'start_hour' => 10, 'end_hour' => 12, 'reason' => 'Maintenance'], $by);
     $coach = Coach::factory()->create();
     app(SaveCoachSession::class)->handle(null, ['date' => '2026-11-11', 'start_hour' => 8, 'duration_minutes' => 60, 'coach_id' => $coach->id, 'customer_name' => 'Nadia', 'status' => 'scheduled'], $by);
-    app(RegisterMember::class)->handle(['customer_name' => 'Member Baru'], $by);
+    app(RegisterMember::class)->handle(['customer_name' => 'Member Baru', 'package_hours' => 10], $by);
     $data = app(MonthlyInvestorReport::class)->summary(11, 2026);
     expect($data['operations']['bookings'])->toBe(1)->and($data['operations']['hours_sold'])->toBe(1)
         ->and($data['operations']['capacity_hours'])->toBe(3 * 17 * 30 - 2)

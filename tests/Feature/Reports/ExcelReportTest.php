@@ -110,8 +110,8 @@ it('job menghasilkan XLSX nyata dengan integer uang teks aman nol dan sembilan s
     $book = IOFactory::load(Storage::disk('local')->path($report->path));
     expect($book->getSheetCount())->toBe(9)->and($book->getSheetByName('Reservasi')->getCell('F2')->getValue())->toBe('=SUM(1,2)')
         ->and($book->getSheetByName('Reservasi')->getCell('F2')->getDataType())->toBe('s')
-        ->and($book->getSheetByName('Reservasi')->getCell('L2')->getValue())->toBe($reservation->total_amount)
-        ->and($book->getSheetByName('Reservasi')->getCell('M2')->getValue())->toBe(0);
+        ->and($book->getSheetByName('Reservasi')->getCell('M2')->getValue())->toBe($reservation->total_amount)
+        ->and($book->getSheetByName('Reservasi')->getCell('N2')->getValue())->toBe(0);
     Notification::assertSentTo($by, ReportReady::class);
     foreach (['Sesi Coach', 'Event', 'Promo & Partner', 'Member', 'Pendapatan', 'Pengeluaran', 'Karyawan'] as $title) {
         expect($book->getSheetByName($title)->getHighestDataRow())->toBeGreaterThan(1);
