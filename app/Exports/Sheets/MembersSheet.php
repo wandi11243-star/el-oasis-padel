@@ -22,13 +22,13 @@ final class MembersSheet extends SpreadsheetSheet implements FromQuery, WithMapp
     /** @return list<string> */
     public function headings(): array
     {
-        return ['Nama', 'HP', 'Biaya Membership per Bulan (Rp)', 'Mulai', 'Aktif Sampai'];
+        return ['Nama', 'HP', 'Paket Terakhir (jam)', 'Harga Paket Terakhir (Rp)', 'Mulai', 'Aktif Sampai'];
     }
 
     /** @return Builder<Member> */
     public function query(): Builder
     {
-        $query = Member::query()->with('customer')->orderBy('id');
+        $query = Member::query()->with(['customer', 'periods' => fn ($q) => $q->orderByDesc('id')])->orderBy('id');
         if ($this->from !== null && $this->to !== null) {
             $query->where('start_date', '<=', $this->to)->where('end_date', '>=', $this->from);
         }
@@ -41,6 +41,8 @@ final class MembersSheet extends SpreadsheetSheet implements FromQuery, WithMapp
      */
     public function map(mixed $row): array
     {
-        return [$row->customer->name, $row->customer->phone, $row->monthly_fee, $row->start_date->toDateString(), $row->end_date->toDateString()];
+        $latest = $row->periods->first();
+
+        return [$row->customer->name, $row->customer->phone, $latest?->hours, $latest?->amount, $row->start_date->toDateString(), $row->end_date->toDateString()];
     }
 }

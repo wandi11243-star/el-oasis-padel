@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { h, reactive, ref } from 'vue';
-import { Banknote, Download, IdCard, Users } from '@lucide/vue';
+import { Banknote, Clock, Download, IdCard, Users } from '@lucide/vue';
 import type { ColumnDef } from '@tanstack/vue-table';
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
 import DataTable from '@/components/app/DataTable.vue';
-import MoneyInput from '@/components/app/MoneyInput.vue';
+import type { MemberPackage } from '@/components/app/club-settings/types';
+import MemberPackagePicker from '@/components/app/members/MemberPackagePicker.vue';
 import RecordLink from '@/components/app/RecordLink.vue';
 import CustomerMembershipTabs from '@/components/app/CustomerMembershipTabs.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
@@ -42,6 +43,10 @@ type Period = {
     period_start: string;
     period_end: string;
     amount: number;
+    hours: number;
+    discount_percent: number;
+    used_hours: number;
+    is_current: boolean;
     kind: string;
     is_paid: boolean;
 };
@@ -51,7 +56,6 @@ type Row = CustomerActivity & {
     customer_id: number;
     name: string;
     phone: string | null;
-    monthly_fee: number;
     start_date: string;
     end_date: string;
     is_active: boolean;
@@ -60,8 +64,14 @@ type Row = CustomerActivity & {
 const props = defineProps<{
     members: Paginated<Row>;
     filters: { q: string | null; sort: Sort };
-    summary: { active: number; total: number; potential: number };
-    defaults: { monthly_fee: number; start_date: string };
+    summary: {
+        active: number;
+        total: number;
+        sales_this_month: number;
+        remaining_hours: number;
+    };
+    packages: MemberPackage[];
+    defaults: { start_date: string };
     can: { manage: boolean; renew: boolean };
 }>();
 defineOptions({
@@ -90,17 +100,44 @@ function search(): void {
 const open = ref(false);
 const editing = ref<Row | null>(null);
 const history = ref<Row | null>(null);
-const confirm = ref<{ type: 'renew' | 'delete'; row: Row } | null>(null);
+const confirm = ref<{ type: 'delete'; row: Row } | null>(null);
+const buying = ref<Row | null>(null);
+const firstPackage = (): number | null => props.packages[0]?.hours ?? null;
+const buyForm = useForm({
+    package_hours: firstPackage(),
+    start_date: '',
+});
+function openBuy(row: Row): void {
+    buyForm.clearErrors();
+    Object.assign(buyForm, {
+        package_hours: firstPackage(),
+        start_date: props.defaults.start_date,
+    });
+    buying.value = row;
+}
+function submitBuy(): void {
+    if (!buying.value) return;
+    buyForm.post(renew(buying.value.id).url, {
+        preserveScroll: true,
+        onSuccess: () => (buying.value = null),
+    });
+}
+const chosenPackage = (hours: number | null) =>
+    props.packages.find((p) => p.hours === hours) ?? null;
+/** Paket yang sedang berjalan: berakhir paling awal dan masih ada sisa. */
+function currentPackages(row: Row): Period[] {
+    return row.periods
+        .filter((p) => p.is_current)
+        .sort((a, b) => a.period_end.localeCompare(b.period_end));
+}
 const busy = ref(false);
 const error = ref('');
 const form = useForm({
     customer_id: null as number | null,
     customer_name: '',
     customer_phone: '',
-    monthly_fee: null as number | null,
+    package_hours: null as number | null,
     start_date: '',
-    end_date: '',
-    record_first_payment: false,
 });
 function openForm(row: Row | null = null): void {
     editing.value = row;
@@ -109,10 +146,8 @@ function openForm(row: Row | null = null): void {
         customer_id: row?.customer_id ?? null,
         customer_name: row?.name ?? '',
         customer_phone: row?.phone ?? '',
-        monthly_fee: row?.monthly_fee ?? props.defaults.monthly_fee,
-        start_date: row?.start_date ?? props.defaults.start_date,
-        end_date: row?.end_date ?? '',
-        record_first_payment: false,
+        package_hours: firstPackage(),
+        start_date: props.defaults.start_date,
     });
     open.value = true;
 }
@@ -140,9 +175,7 @@ function runConfirm(): void {
             confirm.value = null;
         },
     };
-    if (confirm.value.type === 'renew')
-        router.post(renew(confirm.value.row.id).url, {}, options);
-    else router.delete(destroy(confirm.value.row.id).url, options);
+    router.delete(destroy(confirm.value.row.id).url, options);
 }
 const openCustomer = hasPermission('customer.view')
     ? (row: Row) => router.visit(showCustomer(row.customer_id).url)
@@ -198,11 +231,35 @@ const columns: ColumnDef<Row, unknown>[] = [
         cell: ({ row }) => formatDate(row.original.last_visit),
     },
     {
-        header: 'Biaya/Bulan',
-        cell: ({ row }) => formatRupiah(row.original.monthly_fee),
-        meta: { align: 'right' },
+        header: 'Paket berjalan',
+        cell: ({ row }) => {
+            const current = currentPackages(row.original);
+            if (!current.length)
+                return h(
+                    'span',
+                    { class: 'text-muted-foreground' },
+                    'Tidak ada',
+                );
+
+            return h(
+                'div',
+                { class: 'grid gap-0.5 whitespace-nowrap' },
+                current.map((p) =>
+                    h('p', [
+                        h(
+                            'b',
+                            `Sisa ${Math.max(0, p.hours - p.used_hours)} dari ${p.hours} jam`,
+                        ),
+                        h(
+                            'span',
+                            { class: 'text-xs text-muted-foreground' },
+                            ` · s.d. ${formatDate(p.period_end)}`,
+                        ),
+                    ]),
+                ),
+            );
+        },
     },
-    { header: 'Mulai', cell: ({ row }) => formatDate(row.original.start_date) },
     {
         header: 'Aktif sampai',
         cell: ({ row }) => formatDate(row.original.end_date),
@@ -240,13 +297,9 @@ const columns: ColumnDef<Row, unknown>[] = [
                           {
                               variant: 'outline',
                               size: 'sm',
-                              onClick: () =>
-                                  (confirm.value = {
-                                      type: 'renew',
-                                      row: row.original,
-                                  }),
+                              onClick: () => openBuy(row.original),
                           },
-                          () => 'Perpanjang',
+                          () => 'Beli paket',
                       )
                     : null,
                 props.can.manage
@@ -286,7 +339,7 @@ const columns: ColumnDef<Row, unknown>[] = [
     <div class="space-y-4 p-4 sm:p-6">
         <PageHeader
             title="Member & Komunitas"
-            description="Membership: keanggotaan bulanan dan riwayat pembayarannya."
+            description="Membership: paket jam dibayar di muka, berlaku 1 bulan di semua jam."
         >
             <Button
                 v-if="hasPermission('report.export')"
@@ -308,26 +361,27 @@ const columns: ColumnDef<Row, unknown>[] = [
             </summary>
             <ul class="mt-3 list-disc space-y-2 pl-5 text-muted-foreground">
                 <li>
-                    Membership dibayar per bulan oleh setiap orang yang
-                    terdaftar sebagai member.
+                    Member membeli paket jam (mis. 10 atau 20 jam) dan
+                    membayarnya di muka. Pembayaran langsung dicatat ke
+                    pendapatan membership.
                 </li>
                 <li>
-                    Saat mendaftar, centang pencatatan pembayaran pertama jika
-                    uangnya sudah diterima.
+                    Paket berlaku 1 bulan sejak tanggal mulai dan bisa dipakai
+                    di semua jam. Sisa jam hangus setelah masa berlaku.
                 </li>
                 <li>
-                    Setelah pembayaran berikutnya diterima, klik Perpanjang.
-                    Sistem menambah satu bulan dan mencatat pembayaran ke
-                    pendapatan.
+                    Saat booking, pilih pelanggan member lalu centang "Pakai jam
+                    paket member". Jam terpotong sesuai durasi; raket dan coach
+                    tetap dibayar. Booking batal mengembalikan jamnya.
                 </li>
                 <li>
-                    Potensi membership adalah total biaya bulanan member aktif.
-                    Pembayaran yang sudah tercatat bisa dicek di Riwayat
-                    membership.
+                    Jam habis atau masa berlaku lewat: klik Beli paket. Sisa jam
+                    paket lama tetap bisa dipakai sampai masa berlakunya
+                    berakhir. Harga paket diatur di Pengaturan → Operasional.
                 </li>
             </ul>
         </details>
-        <div class="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <KpiCard
                 :icon="IdCard"
                 tone="success"
@@ -342,12 +396,17 @@ const columns: ColumnDef<Row, unknown>[] = [
                 sub="termasuk yang berakhir"
             />
             <KpiCard
+                :icon="Clock"
+                label="Sisa jam paket"
+                :value="`${summary.remaining_hours} jam`"
+                sub="dari paket yang masih berlaku"
+            />
+            <KpiCard
                 :icon="Banknote"
                 tone="info"
-                label="Potensi membership"
-                :value="formatRupiah(summary.potential)"
-                sub="per bulan dari member aktif"
-                class="col-span-2 lg:col-span-1"
+                label="Penjualan paket"
+                :value="formatRupiah(summary.sales_this_month)"
+                sub="bulan ini"
             />
         </div>
         <section class="rounded-xl bg-card p-4 shadow-sm">
@@ -421,53 +480,36 @@ const columns: ColumnDef<Row, unknown>[] = [
                         />
                         <InputError :message="form.errors.customer_phone" />
                     </div>
-                    <div class="grid gap-1.5">
-                        <Label for="member_fee"
-                            >Biaya membership per bulan</Label
-                        >
-                        <MoneyInput
-                            id="member_fee"
-                            v-model="form.monthly_fee"
+                    <template v-if="!editing">
+                        <MemberPackagePicker
+                            v-model="form.package_hours"
+                            :packages="packages"
+                            :error="form.errors.package_hours"
                         />
-                        <InputError :message="form.errors.monthly_fee" />
-                    </div>
-                    <div class="grid gap-1.5">
-                        <Label for="member_start">Mulai</Label>
-                        <Input
-                            id="member_start"
-                            v-model="form.start_date"
-                            type="date"
-                        />
-                        <InputError :message="form.errors.start_date" />
-                    </div>
-                    <div class="grid gap-1.5">
-                        <Label for="member_end">Aktif sampai</Label>
-                        <Input
-                            id="member_end"
-                            v-model="form.end_date"
-                            type="date"
-                        />
-                        <p
-                            v-if="!editing"
-                            class="text-xs text-muted-foreground"
-                        >
-                            Kosongkan untuk satu bulan sejak tanggal mulai.
-                        </p>
-                        <InputError :message="form.errors.end_date" />
-                    </div>
-                    <label
-                        v-if="!editing"
-                        class="flex items-center gap-2 text-sm"
-                        ><input
-                            v-model="form.record_first_payment"
-                            type="checkbox"
-                        />
-                        Catat pembayaran bulan pertama ke pendapatan</label
-                    >
-                    <InputError :message="form.errors.record_first_payment" />
-                    <p v-if="editing" class="text-sm text-muted-foreground">
-                        Perubahan tidak mengubah riwayat periode dan pendapatan
-                        yang sudah tercatat.
+                        <div class="grid gap-1.5">
+                            <Label for="member_start">Mulai berlaku</Label>
+                            <Input
+                                id="member_start"
+                                v-model="form.start_date"
+                                type="date"
+                            />
+                            <p class="text-xs text-muted-foreground">
+                                Berlaku 1 bulan sejak tanggal ini.
+                                Pembayarannya
+                                {{
+                                    formatRupiah(
+                                        chosenPackage(form.package_hours)
+                                            ?.price ?? 0,
+                                    )
+                                }}
+                                dicatat ke pendapatan hari ini.
+                            </p>
+                            <InputError :message="form.errors.start_date" />
+                        </div>
+                    </template>
+                    <p v-else class="text-sm text-muted-foreground">
+                        Hanya data pelanggan yang diubah. Paket dan pembayaran
+                        yang sudah tercatat tetap.
                     </p>
                     <div class="flex justify-end gap-2">
                         <Button
@@ -500,11 +542,15 @@ const columns: ColumnDef<Row, unknown>[] = [
                     <b>{{
                         period.kind === 'registration'
                             ? 'Pendaftaran'
-                            : 'Perpanjangan'
+                            : 'Beli paket'
                     }}</b>
                     <p>
                         {{ formatDate(period.period_start) }} –
                         {{ formatDate(period.period_end) }}
+                    </p>
+                    <p v-if="period.hours">
+                        Paket {{ period.hours }} jam · terpakai
+                        {{ period.used_hours }} jam
                     </p>
                     <p>
                         {{ formatRupiah(period.amount) }} ·
@@ -519,20 +565,62 @@ const columns: ColumnDef<Row, unknown>[] = [
                 </p>
             </DialogContent>
         </Dialog>
+        <Dialog
+            :open="buying !== null"
+            @update:open="(value) => !value && (buying = null)"
+        >
+            <DialogContent class="max-h-[90vh] overflow-y-auto">
+                <DialogHeader
+                    ><DialogTitle
+                        >Beli paket · {{ buying?.name }}</DialogTitle
+                    ></DialogHeader
+                >
+                <form class="grid gap-4" @submit.prevent="submitBuy">
+                    <MemberPackagePicker
+                        v-model="buyForm.package_hours"
+                        name="buy_package_hours"
+                        :packages="packages"
+                        :error="buyForm.errors.package_hours"
+                    />
+                    <div class="grid gap-1.5">
+                        <Label for="buy_start">Mulai berlaku</Label>
+                        <Input
+                            id="buy_start"
+                            v-model="buyForm.start_date"
+                            type="date"
+                        />
+                        <InputError :message="buyForm.errors.start_date" />
+                    </div>
+                    <p class="text-sm text-muted-foreground">
+                        Pembayaran
+                        {{
+                            formatRupiah(
+                                chosenPackage(buyForm.package_hours)?.price ??
+                                    0,
+                            )
+                        }}
+                        dicatat ke pendapatan hari ini. Sisa jam paket lama
+                        tetap bisa dipakai sampai masa berlakunya habis.
+                    </p>
+                    <div class="flex justify-end gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            @click="buying = null"
+                            >Batal</Button
+                        ><Button :disabled="buyForm.processing"
+                            >Beli paket</Button
+                        >
+                    </div>
+                </form>
+            </DialogContent>
+        </Dialog>
         <ConfirmDialog
             :open="confirm !== null"
-            :title="
-                confirm?.type === 'renew'
-                    ? `Perpanjang ${confirm.row.name}?`
-                    : `Hapus ${confirm?.row.name}?`
-            "
-            :description="
-                confirm?.type === 'renew'
-                    ? `Perpanjang satu bulan dan catat pendapatan ${formatRupiah(confirm.row.monthly_fee)} hari ini.`
-                    : 'Riwayat periode dan entri keuangan terkait juga dihapus.'
-            "
-            :confirm-text="confirm?.type === 'renew' ? 'Perpanjang' : 'Hapus'"
-            :destructive="confirm?.type === 'delete'"
+            :title="`Hapus ${confirm?.row.name}?`"
+            description="Riwayat paket dan entri keuangan terkait juga dihapus. Booking yang memakai jam paket tetap ada."
+            confirm-text="Hapus"
+            destructive
             :processing="busy"
             @update:open="(value) => !value && !busy && (confirm = null)"
             @confirm="runConfirm"

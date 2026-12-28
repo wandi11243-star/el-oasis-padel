@@ -37,7 +37,7 @@ class ReservationRequest extends FormRequest
             'racket_qty' => ['required', 'integer', 'between:0,12'],
             'discount_amount' => ['required', 'integer', 'min:0'],
             'notes' => ['nullable', 'string', 'max:500'],
-            'member_free_play' => ['nullable', 'boolean'],
+            'use_member_package' => ['sometimes', 'nullable', 'boolean'],
             'is_trial' => ['sometimes', 'boolean'],
             'coaching_enabled' => ['nullable', 'boolean'],
             'coach_id' => ['required_if:coaching_enabled,1,true', 'nullable', 'integer', Rule::exists('coaches', 'id')],
@@ -52,7 +52,7 @@ class ReservationRequest extends FormRequest
      *     date: string, court_id: int, start_hour: int, duration_hours: int,
      *     community_id?: int|null, is_trial?: bool,
      *     customer_id: int|null, customer_name: string|null, customer_phone: string|null,
-     *     source: string, racket_qty: int, discount_amount: int, notes: string|null, member_free_play: bool,
+     *     source: string, racket_qty: int, discount_amount: int, notes: string|null, use_member_package?: bool,
      *     coaching_enabled: bool|null, coach_id: int|null, participant_count: int|null,
      * }
      */
@@ -61,6 +61,7 @@ class ReservationRequest extends FormRequest
         $this->validated();
 
         return [
+            ...($this->has('use_member_package') ? ['use_member_package' => $this->boolean('use_member_package')] : []),
             ...($this->has('is_trial') ? ['is_trial' => $this->boolean('is_trial')] : []),
             ...($this->has('community_id') ? ['community_id' => $this->filled('community_id') ? $this->integer('community_id') : null] : []),
             'date' => $this->string('date')->toString(),
@@ -74,7 +75,6 @@ class ReservationRequest extends FormRequest
             'racket_qty' => $this->integer('racket_qty'),
             'discount_amount' => $this->integer('discount_amount'),
             'notes' => $this->filled('notes') ? $this->string('notes')->toString() : null,
-            'member_free_play' => $this->boolean('member_free_play'),
             'coaching_enabled' => $this->has('coaching_enabled') && $this->input('coaching_enabled') !== null ? $this->boolean('coaching_enabled') : null,
             'coach_id' => $this->filled('coach_id') ? $this->integer('coach_id') : null,
             'participant_count' => $this->filled('participant_count') ? $this->integer('participant_count') : null,
@@ -96,7 +96,7 @@ class ReservationRequest extends FormRequest
             'source' => 'sumber booking',
             'racket_qty' => 'jumlah raket',
             'discount_amount' => 'diskon',
-            'member_free_play' => 'main gratis membership',
+            'use_member_package' => 'jam paket member',
             'is_trial' => 'trial',
         ];
     }

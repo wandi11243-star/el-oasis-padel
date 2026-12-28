@@ -30,7 +30,8 @@ beforeEach(function () {
 
 function reminderMember(User $by, string $end = '2026-11-15'): Member
 {
-    return app(RegisterMember::class)->handle(['customer_name' => 'Nadia', 'start_date' => '2026-11-01', 'end_date' => $end, 'monthly_fee' => 1500000], $by);
+    return app(RegisterMember::class)->handle(['customer_name' => 'Nadia', 'package_hours' => 10,
+        'start_date' => CarbonImmutable::parse($end)->subMonthNoOverflow()->toDateString()], $by);
 }
 function reminderBooking(User $by, array $override = []): Reservation
 {
@@ -91,7 +92,7 @@ it('perpanjangan menyembunyikan pesan lama dan masa berlaku baru dapat menerima 
     $by = User::factory()->withRole('owner')->create();
     $member = reminderMember($by);
     sendReminderDay();
-    app(RenewMember::class)->handle($member, $by);
+    app(RenewMember::class)->handle($member, ['package_hours' => 10, 'start_date' => '2026-11-15'], $by);
     expect(app(NotificationInbox::class)->summary($by)['unread_count'])->toBe(0);
     sendReminderDay('2026-12-12');
     expect($by->notifications()->count())->toBe(2)->and(app(NotificationInbox::class)->summary($by)['unread_count'])->toBe(1);

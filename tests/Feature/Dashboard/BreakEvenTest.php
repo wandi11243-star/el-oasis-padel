@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Members\RegisterMember;
+use App\Models\MembershipPeriod;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Dashboard\BreakEvenService;
@@ -111,10 +112,10 @@ it('perkalian proyeksi besar tidak melewati float uang atau overflow integer sem
 
 it('sumber yang belum diposting tidak dihitung sebagai profit', function () {
     $by = User::factory()->create();
-    app(RegisterMember::class)->handle(['customer_name' => 'Belum bayar'], $by);
+    MembershipPeriod::factory()->create(['is_paid' => false]);
     expect(app(BreakEvenService::class)->summary()->accumulated_profit)->toBe(0);
-    app(RegisterMember::class)->handle(['customer_name' => 'Sudah bayar', 'record_first_payment' => true], $by);
-    expect(app(BreakEvenService::class)->summary()->accumulated_profit)->toBe(1500000);
+    app(RegisterMember::class)->handle(['customer_name' => 'Sudah bayar', 'package_hours' => 10], $by);
+    expect(app(BreakEvenService::class)->summary()->accumulated_profit)->toBe(2275000);
 });
 
 it('owner manager dan investor menerima BEP di halaman Investasi terlepas dari filter bulan', function (string $role) {

@@ -27,7 +27,7 @@ import { store, update } from '@/routes/reservations';
 import { store as storeRecurring } from '@/routes/reservations/recurring';
 import RecurringReservationResultDialog from './RecurringReservationResultDialog.vue';
 import AttendanceControl from './AttendanceControl.vue';
-import MemberFreePlayField from './MemberFreePlayField.vue';
+import MemberPackageField from './MemberPackageField.vue';
 import PaymentSummaryPanel from './PaymentSummaryPanel.vue';
 import PriceQuoteBox from './PriceQuoteBox.vue';
 import type {
@@ -110,7 +110,7 @@ function blank() {
         racket_qty: 0,
         discount_amount: 0 as number | null,
         notes: '',
-        member_free_play: false,
+        use_member_package: false,
         is_trial: false,
         coaching_enabled: props.preset?.coaching_enabled ?? false,
         coach_id: null as number | null,
@@ -148,7 +148,7 @@ watch(open, (isOpen) => {
                   racket_qty: r.racket_qty,
                   discount_amount: r.discount_amount,
                   notes: r.notes ?? '',
-                  member_free_play: !!r.member_free_play,
+                  use_member_package: !!r.use_member_package,
                   is_trial: !!r.is_trial,
                   coaching_enabled: !!r.coaching,
                   coach_id: r.coaching?.coach_id ?? null,
@@ -194,7 +194,7 @@ const { quote, error, loading } = usePriceQuote(() => ({
     discount_amount: form.discount_amount ?? 0,
     except_id: props.reservation?.id ?? null,
     customer_id: form.customer_id,
-    member_free_play: form.member_free_play && form.weeks <= 1,
+    use_member_package: form.use_member_package && form.weeks <= 1,
     coaching_enabled: canConfigureCoaching.value
         ? form.coaching_enabled
         : undefined,
@@ -228,7 +228,7 @@ function submit(): void {
                 ? d.participant_count
                 : null,
         discount_amount: d.discount_amount ?? 0,
-        member_free_play: d.weeks > 1 ? false : d.member_free_play,
+        use_member_package: d.weeks > 1 ? false : d.use_member_package,
         payment_amount:
             d.payment_mode === 'dp' ? (d.payment_amount ?? 0) : null,
     }));
@@ -454,17 +454,17 @@ const selectClass =
                         />
                         <InputError :message="form.errors.discount_amount" />
                     </div>
-                    <MemberFreePlayField
+                    <MemberPackageField
                         v-if="
                             membership &&
-                            (membership.member_id || form.member_free_play)
+                            (membership.member_id || form.use_member_package)
                         "
-                        v-model="form.member_free_play"
+                        v-model="form.use_member_package"
                         class="sm:col-span-2"
                         :membership="membership"
                         :recurring="form.weeks > 1"
                         :disabled="readOnly"
-                        :error="form.errors.member_free_play"
+                        :error="form.errors.use_member_package"
                     />
                     <label
                         class="flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-sm sm:col-span-2"

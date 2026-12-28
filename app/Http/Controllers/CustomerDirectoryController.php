@@ -62,7 +62,7 @@ class CustomerDirectoryController extends Controller
             'kpis' => $directory->kpis(Gate::allows('member.view'), $community),
             'filters' => ['q' => $term, 'kind' => $kind, 'view' => $input['view'] ?? 'cards'],
             'available' => $available,
-            'monthlyFee' => Gate::allows('member.manage') ? $settings->default_member_fee : null,
+            'memberPackages' => Gate::allows('member.manage') ? $settings->member_packages : null,
         ]);
     }
 

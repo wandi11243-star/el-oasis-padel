@@ -3,7 +3,8 @@ import { useForm } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CustomerCombobox from '@/components/app/CustomerCombobox.vue';
-import MoneyInput from '@/components/app/MoneyInput.vue';
+import type { MemberPackage } from '@/components/app/club-settings/types';
+import MemberPackagePicker from '@/components/app/members/MemberPackagePicker.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,7 +22,7 @@ type Kind = 'personal' | 'community';
 const props = defineProps<{
     kinds: Kind[];
     preferred: string;
-    monthlyFee: number | null;
+    memberPackages: MemberPackage[] | null;
 }>();
 const open = ref(false);
 const kind = ref<Kind>('personal');
@@ -29,10 +30,8 @@ const personal = useForm({
     customer_id: null as number | null,
     customer_name: '',
     customer_phone: '',
-    monthly_fee: props.monthlyFee,
+    package_hours: (props.memberPackages?.[0]?.hours ?? null) as number | null,
     start_date: '',
-    end_date: '',
-    record_first_payment: false,
     return_to_list: true,
 });
 const community = useForm({
@@ -126,47 +125,21 @@ function save(): void {
                             type="tel"
                             :disabled="personal.customer_id !== null"
                     /></label>
-                    <details
-                        :open="
-                            personal.errors.monthly_fee ||
-                            personal.errors.start_date ||
-                            personal.errors.end_date
-                                ? true
-                                : undefined
-                        "
-                        class="rounded-md border p-3 text-sm"
-                    >
-                        <summary class="disclosure-button font-medium">
-                            Atur biaya membership dan masa berlaku
-                        </summary>
-                        <div class="mt-3 grid gap-3">
-                            <label class="grid gap-1.5"
-                                >Biaya membership per bulan<MoneyInput
-                                    v-model="personal.monthly_fee"
-                            /></label>
-                            <label class="grid gap-1.5"
-                                >Tanggal mulai<Input
-                                    v-model="personal.start_date"
-                                    type="date"
-                            /></label>
-                            <label class="grid gap-1.5"
-                                >Aktif sampai<Input
-                                    v-model="personal.end_date"
-                                    type="date"
-                            /></label>
-                            <label class="flex items-start gap-2"
-                                ><input
-                                    v-model="personal.record_first_payment"
-                                    type="checkbox"
-                                    class="mt-0.5"
-                                />
-                                Catat pembayaran membership pertama</label
-                            >
-                        </div>
-                    </details>
+                    <MemberPackagePicker
+                        v-model="personal.package_hours"
+                        :packages="memberPackages ?? []"
+                        :error="personal.errors.package_hours"
+                    />
+                    <label class="grid gap-1.5 text-sm"
+                        >Tanggal mulai (opsional)<Input
+                            v-model="personal.start_date"
+                            type="date"
+                    /></label>
+                    <InputError :message="personal.errors.start_date" />
                     <p class="text-xs text-muted-foreground">
-                        Secara bawaan, membership mulai hari ini dan berlaku
-                        satu bulan.
+                        Paket dibayar di muka dan langsung dicatat ke pendapatan.
+                        Tanpa tanggal mulai, paket berlaku hari ini sampai satu
+                        bulan ke depan.
                     </p>
                 </template>
                 <template v-else>

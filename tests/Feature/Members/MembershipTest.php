@@ -16,102 +16,79 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
 
+// BR-141 — membership paket jam dibayar di muka
+
 beforeEach(function () {
     $this->travelTo(now()->setDate(2026, 11, 11)->setTime(10, 0));
 });
 
 function registerTestMember(User $by, array $data = []): Member
 {
-    return app(RegisterMember::class)->handle(array_merge(['customer_name' => 'Nadia'], $data), $by);
+    return app(RegisterMember::class)->handle(array_merge(['customer_name' => 'Nadia', 'package_hours' => 10], $data), $by);
 }
 
-it('pendaftaran memakai default pengaturan dan menyimpan pelanggan tanpa HP (BR-40)', function () {
+it('pendaftaran membeli paket dari pengaturan, berlaku sebulan, dan langsung diposting', function () {
     $settings = app(ClubSettings::class);
-    $settings->default_member_fee = 1750000;
+    $settings->member_packages = [['hours' => 10, 'discount_percent' => 30, 'price' => 2000000], ['hours' => 20, 'discount_percent' => 50, 'price' => 3000000]];
     $settings->save();
     $by = User::factory()->withRole('cashier')->create();
-    $member = registerTestMember($by);
+    $member = registerTestMember($by, ['package_hours' => 20]);
+    $period = $member->periods()->sole();
+    $entry = $period->transactions()->sole();
 
     expect($member->start_date->toDateString())->toBe('2026-11-11')
         ->and($member->end_date->toDateString())->toBe('2026-12-11')
-        ->and($member->monthly_fee)->toBe(1750000)
         ->and($member->customer->name)->toBe('Nadia')
-        ->and($member->periods()->sole()->is_paid)->toBeFalse()
-        ->and(Transaction::query()->count())->toBe(0);
-});
-
-it('pendaftaran berbayar memposting iuran pada tanggal mulai (BR-35)', function () {
-    $by = User::factory()->withRole('cashier')->create();
-    $member = registerTestMember($by, ['start_date' => '2026-10-01', 'monthly_fee' => 1800000, 'record_first_payment' => true]);
-    $period = $member->periods()->sole();
-    $entry = $period->transactions()->sole();
-    expect($period->kind)->toBe('registration')->and($period->is_paid)->toBeTrue()
-        ->and($entry->date->toDateString())->toBe('2026-10-01')
-        ->and($entry->amount)->toBe(1800000)
-        ->and($entry->source_type)->toBe('membership_period')
+        ->and($period->only(['hours', 'discount_percent', 'amount', 'kind', 'is_paid']))
+        ->toBe(['hours' => 20, 'discount_percent' => 50, 'amount' => 3000000, 'kind' => 'registration', 'is_paid' => true])
+        ->and($entry->date->toDateString())->toBe('2026-11-11')
+        ->and($entry->amount)->toBe(3000000)
         ->and($entry->category->slug)->toBe('membership');
 });
 
-it('memakai pelanggan terpilih dan menormalisasi HP pelanggan baru', function () {
+it('memakai pelanggan terpilih, menormalisasi HP, dan menolak pelanggan yang sudah member', function () {
     $by = User::factory()->create();
     $customer = Customer::factory()->create();
     $existing = registerTestMember($by, ['customer_id' => $customer->id]);
-    $new = registerTestMember($by, ['customer_phone' => '+62 812-3456-7890']);
+    $new = registerTestMember($by, ['customer_name' => 'Baru', 'customer_phone' => '+62 812-3456-7890']);
     expect($existing->customer_id)->toBe($customer->id)
         ->and($new->customer->phone)->toBe('081234567890');
+    expect(fn () => registerTestMember($by, ['customer_id' => $customer->id]))->toThrow(ValidationException::class);
 });
 
-it('memperpanjang dari akhir aktif atau hari ini serta posting hari ini (BR-35/41)', function (string $oldEnd, string $base, string $newEnd) {
+it('beli paket baru mulai hari ini atau tanggal pilihan, masa member ikut diperpanjang', function () {
     $by = User::factory()->create();
-    $member = registerTestMember($by, ['start_date' => '2026-09-01', 'end_date' => $oldEnd]);
-    $period = app(RenewMember::class)->handle($member, $by);
-    expect($period->period_start->toDateString())->toBe($base)
-        ->and($period->period_end->toDateString())->toBe($newEnd)
-        ->and($member->fresh()->end_date->toDateString())->toBe($newEnd)
-        ->and($period->kind)->toBe('renewal')
-        ->and($period->is_paid)->toBeTrue()
-        ->and($period->transactions()->sole()->date->toDateString())->toBe('2026-11-11')
-        ->and($period->transactions()->sole()->amount)->toBe($member->monthly_fee);
-})->with([
-    'aktif' => ['2026-11-30', '2026-11-30', '2026-12-30'],
-    'berakhir hari ini' => ['2026-11-11', '2026-11-11', '2026-12-11'],
-    'expired' => ['2026-11-10', '2026-11-11', '2026-12-11'],
-    'akhir bulan' => ['2027-01-31', '2027-01-31', '2027-02-28'],
-]);
+    $member = registerTestMember($by, ['start_date' => '2026-11-01']);
+    $period = app(RenewMember::class)->handle($member, ['package_hours' => 20], $by);
+    expect($period->period_start->toDateString())->toBe('2026-11-11')
+        ->and($period->period_end->toDateString())->toBe('2026-12-11')
+        ->and($period->kind)->toBe('renewal')->and($period->hours)->toBe(20)
+        ->and($member->fresh()->end_date->toDateString())->toBe('2026-12-11')
+        ->and($period->transactions()->sole()->amount)->toBe(3250000);
 
-it('default pendaftaran akhir bulan tidak melompati Februari', function () {
-    $member = registerTestMember(User::factory()->create(), ['start_date' => '2028-01-31']);
-    expect($member->end_date->toDateString())->toBe('2028-02-29');
+    $later = app(RenewMember::class)->handle($member, ['package_hours' => 10, 'start_date' => '2027-01-31'], $by);
+    expect($later->period_end->toDateString())->toBe('2027-02-28')
+        ->and($member->fresh()->end_date->toDateString())->toBe('2027-02-28')
+        ->and($member->periods()->count())->toBe(3)
+        ->and(Transaction::query()->count())->toBe(3);
 });
 
-it('edit tidak mengubah snapshot riwayat dan posting lama; perpanjangan memakai iuran baru', function () {
-    $by = User::factory()->create();
-    $member = registerTestMember($by, ['record_first_payment' => true]);
-    $period = $member->periods()->sole();
-    $entry = $period->transactions()->sole();
-    $snapshot = $period->getAttributes();
-    app(UpdateMember::class)->handle($member, ['customer_id' => $member->customer_id, 'monthly_fee' => 2000000,
-        'start_date' => '2026-10-01', 'end_date' => '2026-12-31'], $by);
-    expect($period->fresh()->getAttributes())->toBe($snapshot)
-        ->and($entry->fresh()->amount)->toBe(1500000);
-    $renewal = app(RenewMember::class)->handle($member, $by);
-    expect($renewal->amount)->toBe(2000000)->and($renewal->period_start->toDateString())->toBe('2026-12-31');
-});
-
-it('perpanjangan membaca ulang model agar tidak menimpa periode sebelumnya', function () {
+it('edit hanya mengubah pelanggan; paket dan posting lama tetap', function () {
     $by = User::factory()->create();
     $member = registerTestMember($by);
-    app(RenewMember::class)->handle($member, $by);
-    app(RenewMember::class)->handle($member, $by);
-    expect($member->fresh()->end_date->toDateString())->toBe('2027-02-11')
-        ->and($member->periods()->count())->toBe(3)
-        ->and(Transaction::query()->count())->toBe(2);
+    $period = $member->periods()->sole();
+    $snapshot = $period->getAttributes();
+    $other = Customer::factory()->create();
+    app(UpdateMember::class)->handle($member, ['customer_id' => $other->id, 'package_hours' => 20], $by);
+    expect($member->fresh()->customer_id)->toBe($other->id)
+        ->and($period->fresh()->getAttributes())->toBe($snapshot)
+        ->and($period->transactions()->sole()->amount)->toBe(2275000);
 });
 
 it('hapus membersihkan semua periode dan posting tanpa menghapus pelanggan (BR-38)', function () {
     $by = User::factory()->create();
-    $member = registerTestMember($by, ['record_first_payment' => true]);
-    app(RenewMember::class)->handle($member, $by);
+    $member = registerTestMember($by);
+    app(RenewMember::class)->handle($member, ['package_hours' => 10], $by);
     app(DeleteMember::class)->handle($member, $by);
     expect(Member::query()->count())->toBe(0)->and(MembershipPeriod::query()->count())->toBe(0)
         ->and(Transaction::query()->count())->toBe(0)->and(Customer::query()->count())->toBe(1)
@@ -124,22 +101,23 @@ it('menolak data tidak valid tanpa membuat pelanggan atau periode', function (ar
     expect(Member::query()->count())->toBe(0)->and(MembershipPeriod::query()->count())->toBe(0)
         ->and(Customer::query()->count())->toBe(0)->and(Transaction::query()->count())->toBe(0);
 })->with([
-    [['monthly_fee' => -1]], [['monthly_fee' => 10.5]],
-    [['start_date' => '2026-11-11', 'end_date' => '2026-11-10']],
-    [['customer_id' => 999999]], [['customer_name' => '']], [['record_first_payment' => 'yes']],
+    [['package_hours' => 15]], [['package_hours' => null]], [['start_date' => '11/11/2026']],
+    [['customer_id' => 999999]], [['customer_name' => '']],
 ]);
 
-it('kasir mengelola member, melihat potensi iuran dan KPI tidak tergantung filter (BR-42/56)', function () {
+it('kasir mengelola member dan melihat ringkasan paket', function () {
     $cashier = User::factory()->withRole('cashier')->create();
-    $this->actingAs($cashier)->post(route('members.store'), ['customer_name' => 'Hari ini', 'end_date' => '2026-11-11', 'monthly_fee' => 1000000])->assertSessionHasNoErrors();
+    $this->actingAs($cashier)->post(route('members.store'), ['customer_name' => 'Hari ini', 'package_hours' => 10])->assertSessionHasNoErrors();
     $member = Member::query()->sole();
-    registerTestMember($cashier, ['start_date' => '2026-10-01', 'end_date' => '2026-11-10', 'monthly_fee' => 9999999]);
+    registerTestMember($cashier, ['customer_name' => 'Lama', 'start_date' => '2026-09-01']);
     $this->get(route('members.index'))->assertInertia(fn (Assert $page) => $page->component('members/Index')
-        ->where('summary', ['total' => 2, 'active' => 1, 'potential' => 1000000])->where('can.manage', true)->where('can.renew', true));
+        ->where('summary', ['total' => 2, 'active' => 1, 'sales_this_month' => 4550000, 'remaining_hours' => 10])
+        ->where('packages.1.hours', 20)->where('can.manage', true)->where('can.renew', true));
     $this->get(route('dashboard', ['month' => 1, 'year' => 2020]))->assertInertia(fn (Assert $page) => $page
         ->where('operations.active_members', 1)->where('hasData', true)->where('financials', null));
-    $this->put(route('members.update', $member), ['customer_id' => $member->customer_id, 'monthly_fee' => 2000000, 'start_date' => '2026-11-11', 'end_date' => '2026-11-11'])->assertSessionHasNoErrors();
-    $this->post(route('members.renew', $member))->assertSessionHasNoErrors();
+    $this->put(route('members.update', $member), ['customer_id' => $member->customer_id])->assertSessionHasNoErrors();
+    $this->post(route('members.renew', $member), ['package_hours' => 20])->assertSessionHasNoErrors();
+    $this->post(route('members.renew', $member), [])->assertSessionHasErrors('package_hours');
     $this->delete(route('customers.destroy', $member->customer_id))->assertSessionHasErrors('customer');
     $this->delete(route('members.destroy', $member))->assertSessionHasNoErrors();
 });
@@ -160,7 +138,7 @@ it('izin granular berlaku tanpa cek nama peran', function () {
     $user->givePermissionTo(['member.view', 'member.renew']);
     $this->actingAs($user)->get(route('members.index'))->assertInertia(fn (Assert $page) => $page
         ->where('can.manage', false)->where('can.renew', true));
-    $this->post(route('members.renew', $member))->assertSessionHasNoErrors();
+    $this->post(route('members.renew', $member), ['package_hours' => 10])->assertSessionHasNoErrors();
     $this->put(route('members.update', $member), [])->assertForbidden();
     $this->delete(route('members.destroy', $member))->assertForbidden();
 });

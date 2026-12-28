@@ -63,8 +63,12 @@ final class PricingService
         // BR-04
         $racketAmount = max(0, $racketQty) * $this->settings->racket_price;
 
+        // BR-142: promo otomatis hanya memotong sewa lapangan.
+        $percent = $this->settings->activePromoPercent();
+        $promoAmount = intdiv($courtAmount * $percent + 50, 100);
+
         // BR-05
-        $subtotal = $courtAmount + $racketAmount;
+        $subtotal = $courtAmount + $racketAmount - $promoAmount;
         if ($discountAmount < 0 || $discountAmount > $subtotal) {
             throw ValidationException::withMessages([
                 'discount_amount' => __('Diskon tidak boleh melebihi subtotal (:amount).', [
@@ -76,11 +80,13 @@ final class PricingService
         return new PriceQuote(
             court_amount: $courtAmount,
             racket_amount: $racketAmount,
+            promo_amount: $promoAmount,
             discount_amount: $discountAmount,
             total_amount: $subtotal - $discountAmount,
             is_weekend: $weekend,
             slot_name: implode(' → ', array_keys($slotNames)),
             hours: $hours,
+            promo_label: $promoAmount > 0 ? "{$this->settings->promo_label} {$percent}%" : null,
         );
     }
 

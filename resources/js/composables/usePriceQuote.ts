@@ -15,18 +15,19 @@ export type QuoteInput = {
     coach_id?: number | null;
     participant_count?: number;
     customer_id?: number | null;
-    member_free_play?: boolean;
+    use_member_package?: boolean;
 };
 
-/** Jatah main gratis membership (BR-125); null bila akun tanpa member.view. */
+/** Paket jam member (BR-141); null bila akun tanpa member.view. */
 export type MembershipQuota = {
     member_id: number | null;
-    quota: number;
+    period_id: number | null;
+    hours: number;
     used: number;
     remaining: number;
-    cycle_start: string | null;
-    cycle_end: string | null;
-    /** Alasan jatah tidak bisa dipakai; null = bisa. */
+    period_start: string | null;
+    period_end: string | null;
+    /** Alasan paket tidak bisa dipakai; null = bisa. */
     reason: string | null;
 };
 
@@ -77,8 +78,8 @@ export function usePriceQuote(source: WatchSource<QuoteInput>) {
         if (input.customer_id) {
             query.customer_id = String(input.customer_id);
         }
-        if (input.member_free_play) {
-            query.member_free_play = '1';
+        if (input.use_member_package) {
+            query.use_member_package = '1';
         }
         if (input.coaching_enabled !== undefined) {
             query.coaching_enabled = input.coaching_enabled ? '1' : '0';

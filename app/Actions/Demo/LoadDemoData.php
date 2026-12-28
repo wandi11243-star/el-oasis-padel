@@ -66,7 +66,7 @@ final class LoadDemoData
             DB::transaction(function (): void {
                 $this->ensureEmpty();
                 $settings = app(ClubSettings::class);
-                if ($settings->open_hour !== 6 || $settings->close_hour !== 23 || $settings->racket_price !== 35000 || $settings->default_member_fee !== 1500000 || $settings->revenue_recognition !== RevenueRecognition::Full) {
+                if ($settings->open_hour !== 6 || $settings->close_hour !== 23 || $settings->racket_price !== 35000 || $settings->revenue_recognition !== RevenueRecognition::Full) {
                     throw new RuntimeException('Data contoh memerlukan pengaturan operasional awal dan mode omset full; pengaturan tidak ditimpa.');
                 }
                 $expected = [[6, 10, 150000, 200000], [10, 15, 120000, 150000], [15, 18, 180000, 250000], [18, 23, 250000, 300000]];
@@ -164,7 +164,7 @@ final class LoadDemoData
                     }
                     for ($i = 0; $i < 10; $i++) {
                         $start = ['2026-06-01', '2026-06-15', '2026-07-01'][$i % 3];
-                        $this->at($start, fn () => app(RegisterMember::class)->handle(['customer_id' => $customers[$i]->id, 'monthly_fee' => 1500000, 'start_date' => $start, 'end_date' => CarbonImmutable::parse($start)->addMonthsNoOverflow(1 + $i % 2)->toDateString(), 'record_first_payment' => true], $by));
+                        $this->at($start, fn () => app(RegisterMember::class)->handle(['customer_id' => $customers[$i]->id, 'package_hours' => $i % 2 === 0 ? 10 : 20, 'start_date' => $start], $by));
                     }
                     $this->events($by);
                     activity('demo')->causedBy($by)->event('seeded')->withProperties(['seed' => self::SEED, 'from' => '2026-06-01', 'to' => '2026-07-16'])->log('Memuat data operasional contoh');

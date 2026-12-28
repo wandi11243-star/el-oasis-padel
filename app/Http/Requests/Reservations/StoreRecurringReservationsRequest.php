@@ -11,12 +11,12 @@ class StoreRecurringReservationsRequest extends StoreReservationRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        // BR-125: jatah gratis dipilih per booking, bukan untuk seri mingguan.
+        // BR-141: jam paket dipilih per booking, bukan untuk seri mingguan.
         return array_replace(parent::rules(), [
             'weeks' => ['required', 'integer', 'between:1,12'],
-            'member_free_play' => ['nullable', 'boolean', function (string $attribute, mixed $value, Closure $fail): void {
+            'use_member_package' => ['nullable', 'boolean', function (string $attribute, mixed $value, Closure $fail): void {
                 if (filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
-                    $fail('Main gratis membership dipilih per booking, tidak untuk booking berulang.');
+                    $fail('Jam paket member dipilih per booking, tidak untuk booking berulang.');
                 }
             }],
         ]);

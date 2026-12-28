@@ -52,10 +52,12 @@ Permission **tidak** dibuat lewat UI — hanya lewat `PermissionSeeder` (karena 
 | ---------------------- | ---------------------- | ----------------------------- |
 | club_name              | string                 | "El Oasis Padel"              |
 | open_hour              | int                    | 6                             |
-| close_hour             | int                    | 23                            |
+| close_hour             | int                    | 23 (24 = sampai 00.00; harga baru Desember 2026 memakai 24) |
 | racket_price           | int                    | 35000                         |
-| default_member_fee     | int                    | 1500000                       |
-| member_free_plays      | int                    | 4 (BR-125; 0 = tidak ada)     |
+| member_packages        | array                  | `[{hours: 10, discount_percent: 30, price: 2275000}, {hours: 20, discount_percent: 50, price: 3250000}]` — paket jam member dibayar di muka (BR-141); 1–4 paket, jam unik |
+| promo_enabled          | bool                   | false (dinyalakan migrasi harga baru, BR-142) |
+| promo_percent          | int                    | 20 — diskon sewa lapangan saat promo aktif |
+| promo_label            | string                 | "Promo pre-opening"           |
 | trial_follow_up_message | string                | template WhatsApp follow-up trial; placeholder `{nama}`, `{tanggal}`, `{jam}`, `{lapangan}`, `{klub}` (BR-140) |
 | investment_amount      | int                    | 3500000000                    |
 | operation_start_date   | string (Y-m-d)         | 2026-06-01                    |
@@ -131,13 +133,15 @@ Seed (slug → nama):
 | duration_hours   | tinyint                                  | 1–4                                  |
 | customer_id      | FK customers nullable                    |                                      |
 | customer_name    | string                                   | snapshot / walk-in tanpa data        |
-| member_id        | FK members nullable, nullOnDelete        | terisi = memakai jatah main gratis membership (BR-125); index (member_id, date) |
+| member_id        | FK members nullable, nullOnDelete        | terisi = memakai jam paket member (BR-141; booking lama: jatah gratis BR-125); index (member_id, date) |
+| membership_period_id | FK membership_periods nullable, nullOnDelete | paket yang jamnya dipakai booking ini (BR-141) |
 | is_trial         | boolean default false, index             | booking trial pemain baru (BR-140)   |
 | trial_followed_up_at | timestamp nullable                   | kapan pemain trial ditandai sudah dihubungi |
 | trial_followed_up_by | FK users nullable, nullOnDelete      | siapa yang menandai                  |
 | source           | string (enum `BookingSource`)            |                                      |
 | racket_qty       | tinyint default 0                        | 0–12                                 |
 | court_amount     | bigint                                   | snapshot harga                       |
+| promo_amount     | int unsigned default 0                   | potongan promo otomatis atas sewa lapangan (BR-142) |
 | racket_amount    | bigint                                   | snapshot                             |
 | discount_amount  | bigint default 0                         |                                      |
 | total_amount     | bigint                                   | court + racket − discount            |
@@ -283,14 +287,13 @@ Tambahan F6-05 pada coach_sessions: booking_managed (boolean default false) mena
 | Kolom       | Tipe         | Catatan                        |
 | ----------- | ------------ | ------------------------------ |
 | customer_id | FK customers, restrictOnDelete | Pelanggan tetap ada setelah member dihapus |
-| monthly_fee | bigint       |                                |
 | start_date  | date         |                                |
 | end_date    | date, index  | Aktif jika `end_date >= today` |
 | created_by  | FK users     |                                |
 
 ### `membership_periods`
 
-`member_id`, `period_start`, `period_end`, `amount`, `kind` (`registration`/`renewal`), `is_paid` boolean, `created_by`.
+`member_id`, `period_start`, `period_end`, `amount`, `hours` (jam paket; 0 = periode iuran lama), `discount_percent` (snapshot diskon yang ditampilkan), `kind` (`registration`/`renewal`), `is_paid` boolean, `created_by`. Migrasi 2026-12-28 menghapus `members.monthly_fee` (BR-141).
 
 `member_id` cascadeOnDelete; posting polimorfik seluruh periode dibersihkan lewat `DeleteMember` + `FinancePostingService` sebelum penghapusan. Periode merupakan snapshot dan tidak diubah saat profil member diedit (ADR-026).
 

@@ -129,9 +129,9 @@ Tarif booking per peserta per sesi diatur pada profil Coach, boleh kosong jika b
 
 ## M7 — Member
 
-`members.index|store|update|destroy`, `members.renew` (POST). Badge "N aktif", "N total · potensi iuran Rp X/bln" (BR-42). Form: pelanggan (combobox/baru), HP, iuran/bulan, mulai, aktif sampai, centang "catat iuran bulan pertama ke pendapatan". Kolom: Nama, HP, Iuran/Bulan, Mulai, Aktif Sampai, Status (Aktif/Expired), aksi 🔄 Perpanjang (konfirmasi nominal, BR-41, BR-35), Edit, Hapus. Detail: riwayat periode.
+`members.index|store|update|destroy`, `members.renew` (POST, Beli paket). Empat ringkasan: Member aktif, Total, Sisa jam paket, Penjualan paket bulan ini. Form daftar: pelanggan (combobox/baru), HP, kartu pilihan paket (jam, harga, diskon, berlaku 1 bulan), tanggal mulai opsional; pembayaran paket langsung masuk pendapatan Membership. Edit hanya mengganti pelanggan. Kolom: Nama, HP, Paket berjalan ("Sisa X dari Y jam · s.d. tanggal"), Mulai, Aktif Sampai, Status, aksi Beli paket, Edit, Hapus. Riwayat per member: jenis (Pendaftaran/Beli paket), jam dan jam terpakai, harga, periode (BR-40–42, BR-141).
 
-Jatah main gratis (BR-125): form booking menampilkan kotak "Pakai jatah main gratis membership" bila pelanggan yang dipilih adalah member aktif pada tanggal main, berisi sisa jatah dan rentang bulan membership; bila habis, kotaknya terkunci dengan tanggal jatah berlaku lagi. Ringkasan harga menulis "Sewa lapangan gratis (membership)". Jumlah jatah diatur di Pengaturan → Operasional ("Main gratis member / bulan").
+Jam paket (BR-141): form booking menampilkan kotak "Pakai jam paket member" bila pelanggan yang dipilih punya paket aktif pada tanggal main, berisi sisa jam dan masa berlaku; bila jam kurang, kotak terkunci dengan alasannya. Ringkasan harga menulis "dari jam paket member". Paket diatur di Pengaturan → Operasional (kartu "Paket member"); promo otomatis di kartu "Promo otomatis" dan tampil sebagai baris "− Promo … %" di ringkasan harga dan nota (BR-142).
 
 Pencarian pelanggan form member: `members.customer-search` (GET, `member.manage`), memakai controller pencarian bersama. Peran custom pengelola member tidak memerlukan `customer.view` untuk memilih pelanggan. Edit tidak mengubah periode/posting lama (ADR-026).
 

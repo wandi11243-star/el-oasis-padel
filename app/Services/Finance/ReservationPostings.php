@@ -85,15 +85,17 @@ final class ReservationPostings
     }
 
     /**
-     * Diskon dipotong dari sewa lapangan dulu, sisanya dari raket.
+     * Promo (BR-142) hanya memotong sewa lapangan; diskon dipotong dari sisa
+     * sewa lapangan dulu, sisanya dari raket.
      *
      * @return array{0: int, 1: int}
      */
     private function netParts(Reservation $reservation): array
     {
         $discount = $reservation->discount_amount;
-        $court = max(0, $reservation->court_amount - $discount);
-        $racket = $reservation->racket_amount - max(0, $discount - $reservation->court_amount);
+        $courtAfterPromo = max(0, $reservation->court_amount - $reservation->promo_amount);
+        $court = max(0, $courtAfterPromo - $discount);
+        $racket = $reservation->racket_amount - max(0, $discount - $courtAfterPromo);
 
         return [$court, max(0, $racket)];
     }

@@ -40,8 +40,10 @@ class ClubSettingsController extends Controller
                 'open_hour' => $settings->open_hour,
                 'close_hour' => $settings->close_hour,
                 'racket_price' => $settings->racket_price,
-                'default_member_fee' => $settings->default_member_fee,
-                'member_free_plays' => $settings->member_free_plays,
+                'member_packages' => $settings->member_packages,
+                'promo_enabled' => $settings->promo_enabled,
+                'promo_percent' => $settings->promo_percent,
+                'promo_label' => $settings->promo_label,
                 'revenue_recognition' => $settings->revenue_recognition->value,
                 ...($user->can('settings.investment') ? [
                     'investment_amount' => $settings->investment_amount,
@@ -81,12 +83,32 @@ class ClubSettingsController extends Controller
             'open_hour' => ['required', 'integer', 'between:0,23'],
             'close_hour' => ['required', 'integer', 'between:1,24', 'gt:open_hour'],
             'racket_price' => ['required', 'integer', 'min:0'],
-            'default_member_fee' => ['required', 'integer', 'min:0'],
-            'member_free_plays' => ['sometimes', 'integer', 'between:0,100'],
+            'member_packages' => ['required', 'array', 'min:1', 'max:4'],
+            'member_packages.*.hours' => ['required', 'integer', 'between:1,200', 'distinct'],
+            'member_packages.*.discount_percent' => ['required', 'integer', 'between:0,100'],
+            'member_packages.*.price' => ['required', 'integer', 'min:0'],
+            'promo_enabled' => ['required', 'boolean'],
+            'promo_percent' => ['required', 'integer', 'between:1,100'],
+            'promo_label' => ['required', 'string', 'max:40'],
             'revenue_recognition' => ['sometimes', Rule::enum(RevenueRecognition::class)],
         ], [
             'close_hour.gt' => __('Jam tutup harus setelah jam buka.'),
+            'member_packages.*.hours.distinct' => __('Jumlah jam paket tidak boleh sama.'),
+        ], [
+            'member_packages.*.hours' => 'jam paket',
+            'member_packages.*.discount_percent' => 'diskon paket',
+            'member_packages.*.price' => 'harga paket',
+            'promo_percent' => 'persen promo',
+            'promo_label' => 'nama promo',
         ]);
+        $data['promo_enabled'] = (bool) $data['promo_enabled'];
+        /** @var list<array{hours: int|string, discount_percent: int|string, price: int|string}> $packages */
+        $packages = $data['member_packages'];
+        $packages = array_map(fn (array $p): array => [
+            'hours' => (int) $p['hours'], 'discount_percent' => (int) $p['discount_percent'], 'price' => (int) $p['price'],
+        ], $packages);
+        usort($packages, fn (array $a, array $b): int => $a['hours'] <=> $b['hours']);
+        $data['member_packages'] = $packages;
 
         if (array_key_exists('revenue_recognition', $data) && ! $user->can('settings.revenue-recognition')) {
             unset($data['revenue_recognition']);

@@ -16,6 +16,7 @@ use App\Models\MembershipPeriod;
 use App\Models\User;
 use App\Services\Customers\CustomerActivityService;
 use App\Services\Members\MemberMetricsService;
+use App\Services\Members\MemberPackageService;
 use App\Settings\ClubSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class MemberController extends Controller
 {
-    public function index(Request $request, ClubSettings $settings, MemberMetricsService $metrics, CustomerActivityService $activity): Response
+    public function index(Request $request, ClubSettings $settings, MemberMetricsService $metrics, CustomerActivityService $activity, MemberPackageService $packages): Response
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
@@ -50,15 +51,20 @@ class MemberController extends Controller
             ->orderByDesc('members.id')
             ->paginate(25)->withQueryString();
         $coaches = $activity->coaches(array_values(array_unique(array_map(fn (Member $member): int => $member->customer_id, $members->items()))));
+        $used = $packages->usedFor(collect($members->items())->flatMap(fn (Member $member) => $member->periods->pluck('id')));
+        $today = today()->toDateString();
 
         $members->through(fn (Member $member): array => [
             'id' => $member->id, 'customer_id' => $member->customer_id,
             'name' => $member->customer->name, 'phone' => $member->customer->phone,
-            'monthly_fee' => $member->monthly_fee, 'start_date' => $member->start_date->toDateString(),
+            'start_date' => $member->start_date->toDateString(),
             'end_date' => $member->end_date->toDateString(), 'is_active' => $member->isActive(),
             'periods' => $member->periods->map(fn (MembershipPeriod $period): array => [
                 'id' => $period->id, 'period_start' => $period->period_start->toDateString(),
                 'period_end' => $period->period_end->toDateString(), 'amount' => $period->amount,
+                'hours' => $period->hours, 'discount_percent' => $period->discount_percent,
+                'used_hours' => $used[$period->id] ?? 0,
+                'is_current' => $period->hours > 0 && $period->period_start->toDateString() <= $today && $period->period_end->toDateString() >= $today,
                 'kind' => $period->kind, 'is_paid' => $period->is_paid,
             ]),
             'favorite_coach' => $coaches[$member->customer_id][0] ?? null,
@@ -68,7 +74,8 @@ class MemberController extends Controller
             'members' => $members,
             'filters' => ['q' => $term, 'sort' => $sort],
             'summary' => $metrics->summary(),
-            'defaults' => ['monthly_fee' => $settings->default_member_fee, 'start_date' => today()->toDateString()],
+            'packages' => $settings->member_packages,
+            'defaults' => ['start_date' => today()->toDateString()],
             'can' => ['manage' => (bool) $request->user()?->can('member.manage'),
                 'renew' => (bool) $request->user()?->can('member.renew')],
         ]);
@@ -85,7 +92,7 @@ class MemberController extends Controller
     {
         /** @var User $by */
         $by = $request->user();
-        $action->handle($request->only(['customer_id', 'customer_name', 'customer_phone', 'monthly_fee', 'start_date', 'end_date', 'record_first_payment']), $by);
+        $action->handle($request->only(['customer_id', 'customer_name', 'customer_phone', 'package_hours', 'start_date']), $by);
 
         if ($request->boolean('return_to_list') && $by->can('customer.view')) {
             Inertia::flash('toast', ['type' => 'success', 'message' => 'Member personal terdaftar.']);
@@ -100,18 +107,18 @@ class MemberController extends Controller
     {
         /** @var User $by */
         $by = $request->user();
-        $action->handle($member, $request->only(['customer_id', 'customer_name', 'customer_phone', 'monthly_fee', 'start_date', 'end_date']), $by);
+        $action->handle($member, $request->only(['customer_id', 'customer_name', 'customer_phone']), $by);
 
-        return $this->toast('Member diperbarui. Riwayat membership tetap.');
+        return $this->toast('Member diperbarui. Paket dan pembayaran tetap.');
     }
 
     public function renew(Request $request, Member $member, RenewMember $action): RedirectResponse
     {
         /** @var User $by */
         $by = $request->user();
-        $action->handle($member, $by);
+        $period = $action->handle($member, $request->only(['package_hours', 'start_date']), $by);
 
-        return $this->toast('Membership diperpanjang satu bulan dan pembayarannya tercatat.');
+        return $this->toast("Paket {$period->hours} jam tercatat dan pembayarannya masuk pendapatan.");
     }
 
     public function destroy(Request $request, Member $member, DeleteMember $action): RedirectResponse
