@@ -25,6 +25,9 @@ final class ReservationBillService
         if ($reservation->membership_period_id !== null) {
             $courtLines[0]['label'] = 'Sewa lapangan (jam paket member)';
         }
+        if ($reservation->is_trial) {
+            $courtLines[0]['label'] = 'Sewa lapangan (trial gratis)';
+        }
         $coachingLines = $session === null ? [] : [[
             'label' => 'Coaching · '.$session->coach->name.($session->booking_managed ? ' · '.$session->participant_count.' peserta' : ' · tarif per jam'),
             'amount' => $session->customerAmount(),

@@ -155,6 +155,7 @@ class ReservationController extends Controller
             'participant_count' => ['required_if:coaching_enabled,1,true', 'nullable', 'integer', 'between:1,65535'],
             'customer_id' => ['nullable', 'integer'],
             'use_member_package' => ['nullable', 'boolean'],
+            'is_trial' => ['nullable', 'boolean'],
         ]);
 
         // Query string selalu string → konversi eksplisit (strict_types).
@@ -170,7 +171,11 @@ class ReservationController extends Controller
         $membership = $request->user()?->can('member.view')
             ? $packages->status($request->filled('customer_id') ? $request->integer('customer_id') : null, $date, $duration, $request->filled('except_id') ? $request->integer('except_id') : null)
             : null;
-        if ($membership !== null && $request->boolean('use_member_package') && $membership['reason'] === null) {
+        $trial = $request->boolean('is_trial');
+        if ($trial) {
+            // BR-140: booking trial gratis.
+            $quote = $pricing->trial($quote);
+        } elseif ($membership !== null && $request->boolean('use_member_package') && $membership['reason'] === null) {
             $quote = $packages->prepaid($quote);
         }
 
@@ -183,6 +188,7 @@ class ReservationController extends Controller
                 $request->filled('coach_id') ? $request->integer('coach_id') : null,
                 $request->filled('participant_count') ? $request->integer('participant_count') : null,
                 $request->filled('except_id') ? $request->integer('except_id') : null,
+                $trial,
             ),
             'has_conflict' => $availability->hasCourtConflict(
                 $date,

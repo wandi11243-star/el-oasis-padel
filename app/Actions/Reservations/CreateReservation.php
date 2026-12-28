@@ -55,12 +55,20 @@ final class CreateReservation
 
         // BR-141: jam paket member sudah dibayar di muka, sewa lapangan Rp 0.
         $usePackage = (bool) ($data['use_member_package'] ?? false);
+        $trial = (bool) ($data['is_trial'] ?? false);
+        if ($trial && $usePackage) {
+            throw ValidationException::withMessages(['use_member_package' => __('Booking trial sudah gratis, tidak memakai jam paket member.')]);
+        }
         if ($usePackage) {
             $status = $this->packages->status($data['customer_id'] ?? null, $date, $duration);
             if ($status['reason'] !== null) {
                 throw ValidationException::withMessages(['use_member_package' => $status['reason']]);
             }
             $quote = $this->packages->prepaid($quote);
+        }
+        // BR-140: booking trial gratis dan tidak masuk keuangan.
+        if ($trial) {
+            $quote = $this->pricing->trial($quote);
         }
 
         $initialPayment = $data['payment_mode'] === 'full'
@@ -73,7 +81,7 @@ final class CreateReservation
             ]);
         }
 
-        return DB::transaction(function () use ($data, $by, $date, $start, $duration, $quote, $initialPayment, $usePackage): Reservation {
+        return DB::transaction(function () use ($data, $by, $date, $start, $duration, $quote, $initialPayment, $usePackage, $trial): Reservation {
             Court::query()->whereKey((int) $data['court_id'])->lockForUpdate()->firstOrFail();
             [$memberId, $periodId] = $usePackage ? $this->packages->claim($data['customer_id'] ?? null, $date, $duration) : [null, null];
             $community = $data['community_id'] ?? null;
@@ -89,7 +97,7 @@ final class CreateReservation
                 'community_id' => $community,
                 'member_id' => $memberId,
                 'membership_period_id' => $periodId,
-                'is_trial' => (bool) ($data['is_trial'] ?? false),
+                'is_trial' => $trial,
                 'customer_id' => $customerId,
                 'customer_name' => $customerName,
                 'source' => BookingSource::from($data['source']),

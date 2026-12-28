@@ -32,5 +32,7 @@ class PriceQuote extends Data
         public ?string $promo_label = null,
         /** BR-141: sewa lapangan dibayar dari jam paket member. */
         public bool $member_package = false,
+        /** BR-140: booking trial gratis, semua nominal Rp 0. */
+        public bool $trial = false,
     ) {}
 }

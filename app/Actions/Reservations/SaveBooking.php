@@ -69,6 +69,8 @@ final class SaveBooking
             $this->availability->lock($ids);
             $saved = $save();
             $session = $this->activeSession($saved->id, true);
+            // BR-140: coaching booking trial juga Rp 0; berubah trial = hitung ulang tarif.
+            $trialChanged = $reservation !== null && $reservation->is_trial !== $saved->is_trial;
             if ($session?->id !== $before?->id || $session?->coach_id !== $before?->coach_id) {
                 throw ValidationException::withMessages(['coach_id' => __('Coaching booking ini sudah berubah. Muat ulang sebelum menyimpan.')]);
             }
@@ -82,11 +84,13 @@ final class SaveBooking
             if ($enabled === false && $session) {
                 abort_unless($by->can('coach-session.manage'), 403);
                 $this->cancelCoaching->handle($saved, $by);
-            } elseif ($enabled === true || ($enabled === null && $session && ! $this->sameBooking($session, $saved))) {
+            } elseif ($enabled === true || ($enabled === null && $session && ($trialChanged || ! $this->sameBooking($session, $saved)))) {
                 abort_unless($by->can('coach-session.manage'), 403);
                 $coach = Coach::query()->findOrFail($enabled ? (int) $data['coach_id'] : $session->coach_id);
                 $count = $enabled ? (int) $data['participant_count'] : $session->participant_count;
-                $price = $this->pricing->price($coach, $count, $session);
+                $price = $saved->is_trial
+                    ? $this->pricing->trialPrice($coach, $session)
+                    : $this->pricing->price($coach, $count, $trialChanged ? null : $session);
                 $this->pricing->combinedAmount($saved->total_amount, $price['amount']);
                 if ($this->availability->hasConflict($coach->id, CarbonImmutable::parse($saved->date->toDateString()), $saved->start_hour, $saved->duration_hours * 60, $session?->id)) {
                     throw ReservationConflictException::withMessages(['coach_id' => __('Coach sudah memiliki sesi pada jadwal tersebut.')]);
@@ -101,9 +105,9 @@ final class SaveBooking
                     'customer_id' => $saved->customer_id, 'customer_name' => $saved->customer_name,
                     'coach_id' => $coach->id, 'participant_count' => $count, 'participant_rate_snapshot' => $price['rate'],
                 ]);
-                if ($changedCoach) {
-                    $session->rate_snapshot = $coach->rate_per_hour;
-                    $session->fee_snapshot = $coach->fee_per_hour;
+                if ($changedCoach || $trialChanged || $saved->is_trial) {
+                    $session->rate_snapshot = $saved->is_trial ? 0 : $coach->rate_per_hour;
+                    $session->fee_snapshot = $saved->is_trial ? 0 : $coach->fee_per_hour;
                 }
                 $session->save();
                 $session->setRelation('coach', $coach);

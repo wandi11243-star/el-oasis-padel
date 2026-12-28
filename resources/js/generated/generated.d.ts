@@ -28,6 +28,7 @@ price: number,
 }[],
 promo_label: string | null,
 member_package: boolean,
+trial: boolean,
 };
 export type RecurringReservationResult = {
 recurring_group: string,
