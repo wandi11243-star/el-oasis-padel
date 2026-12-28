@@ -494,8 +494,7 @@ const columns: ColumnDef<Row, unknown>[] = [
                                 type="date"
                             />
                             <p class="text-xs text-muted-foreground">
-                                Berlaku 1 bulan sejak tanggal ini.
-                                Pembayarannya
+                                Berlaku 1 bulan sejak tanggal ini. Pembayarannya
                                 {{
                                     formatRupiah(
                                         chosenPackage(form.package_hours)
