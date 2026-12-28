@@ -61,6 +61,10 @@ final class UpdateReservation
         $usePackage = array_key_exists('use_member_package', $data)
             ? (bool) $data['use_member_package']
             : $reservation->membership_period_id !== null;
+        $trial = array_key_exists('is_trial', $data) ? (bool) $data['is_trial'] : $reservation->is_trial;
+        if ($trial && $usePackage) {
+            throw ValidationException::withMessages(['use_member_package' => __('Booking trial sudah gratis, tidak memakai jam paket member.')]);
+        }
         if ($usePackage) {
             $status = $this->packages->status($data['customer_id'] ?? null, $date, $duration, $reservation->id);
             if ($status['reason'] !== null) {
@@ -68,8 +72,12 @@ final class UpdateReservation
             }
             $quote = $this->packages->prepaid($quote);
         }
+        // BR-140: booking trial gratis dan tidak masuk keuangan.
+        if ($trial) {
+            $quote = $this->pricing->trial($quote);
+        }
 
-        return DB::transaction(function () use ($reservation, $data, $by, $date, $start, $duration, $quote, $usePackage): Reservation {
+        return DB::transaction(function () use ($reservation, $data, $by, $date, $start, $duration, $quote, $usePackage, $trial): Reservation {
             Court::query()->whereKey((int) $data['court_id'])->lockForUpdate()->firstOrFail();
             [$memberId, $periodId] = $usePackage ? $this->packages->claim($data['customer_id'] ?? null, $date, $duration, $reservation->id) : [null, null];
             /** @var Reservation $locked */
@@ -77,6 +85,14 @@ final class UpdateReservation
 
             if ($locked->isCancelled()) {
                 throw ValidationException::withMessages(['status' => __('Reservasi yang sudah batal tidak bisa diubah.')]);
+            }
+
+            if ($trial && $locked->paid_amount > 0) {
+                throw ValidationException::withMessages([
+                    'is_trial' => __('Booking ini sudah dibayar Rp :paid. Catat pengembalian dananya dulu sebelum dijadikan trial (gratis).', [
+                        'paid' => number_format($locked->paid_amount, 0, ',', '.'),
+                    ]),
+                ]);
             }
 
             if ($quote->total_amount < $locked->paid_amount) {
@@ -118,9 +134,7 @@ final class UpdateReservation
                 'notes' => $data['notes'] ?? null,
             ]);
             // BR-140: tanpa `is_trial` tanda lama dipertahankan; bukan trial lagi = catatan follow-up dihapus.
-            if (array_key_exists('is_trial', $data)) {
-                $locked->is_trial = (bool) $data['is_trial'];
-            }
+            $locked->is_trial = $trial;
             if (! $locked->is_trial) {
                 $locked->trial_followed_up_at = null;
                 $locked->trial_followed_up_by = null;

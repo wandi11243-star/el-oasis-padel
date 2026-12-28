@@ -135,7 +135,7 @@ Seed (slug → nama):
 | customer_name    | string                                   | snapshot / walk-in tanpa data        |
 | member_id        | FK members nullable, nullOnDelete        | terisi = memakai jam paket member (BR-141; booking lama: jatah gratis BR-125); index (member_id, date) |
 | membership_period_id | FK membership_periods nullable, nullOnDelete | paket yang jamnya dipakai booking ini (BR-141) |
-| is_trial         | boolean default false, index             | booking trial pemain baru (BR-140)   |
+| is_trial         | boolean default false, index             | booking trial pemain baru, gratis: semua nominal 0 (BR-140) |
 | trial_followed_up_at | timestamp nullable                   | kapan pemain trial ditandai sudah dihubungi |
 | trial_followed_up_by | FK users nullable, nullOnDelete      | siapa yang menandai                  |
 | source           | string (enum `BookingSource`)            |                                      |

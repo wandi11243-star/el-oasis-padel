@@ -91,6 +91,25 @@ final class PricingService
     }
 
     /**
+     * BR-140: booking trial gratis. Sewa lapangan, raket, promo, dan diskon
+     * menjadi Rp 0 sehingga tidak ada pembayaran maupun posting keuangan.
+     */
+    public function trial(PriceQuote $quote): PriceQuote
+    {
+        return new PriceQuote(
+            court_amount: 0,
+            racket_amount: 0,
+            promo_amount: 0,
+            discount_amount: 0,
+            total_amount: 0,
+            is_weekend: $quote->is_weekend,
+            slot_name: $quote->slot_name,
+            hours: $quote->hours,
+            trial: true,
+        );
+    }
+
+    /**
      * Validasi slot tarif untuk halaman Pengaturan (M11): berurutan, tidak
      * overlap, dan menutup seluruh jam operasional [open, close).
      *

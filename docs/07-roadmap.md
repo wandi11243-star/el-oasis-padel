@@ -194,3 +194,5 @@ F6-19 tindak lanjut: URL tes Academy dibuat eksplisit agar benar pada workflow d
 - [x] **F6-39 booking trial & follow-up WhatsApp:** tanda Trial di form booking, halaman Follow-up Trial dengan pesan siap kirim/salin, salin semua nomor untuk broadcast, dan template pesan yang bisa diedit. Migrasi menambah `is_trial`, `trial_followed_up_at`, `trial_followed_up_by`; settings `club.trial_follow_up_message` (BR-140, ADR-094).
 
 - [x] **F6-40 harga baru & paket jam member:** tarif Desember 2026 (06–24) dengan promo pre-opening 20% yang bisa dinyalakan/dimatikan, iuran member diganti paket 10/20 jam dibayar di muka (berlaku 1 bulan, semua jam), jam paket dipakai per booking. Migrasi menambah `membership_periods.hours`/`discount_percent`, `reservations.membership_period_id`/`promo_amount`, menghapus `members.monthly_fee`; settings `club.member_packages`, `club.promo_*` (BR-141, BR-142, ADR-095).
+
+- [x] **F6-41 trial gratis:** booking trial (lapangan, raket, coaching) Rp 0 dan tidak masuk Keuangan agar laporan tidak membingungkan. Tanpa migrasi (BR-140, ADR-096).

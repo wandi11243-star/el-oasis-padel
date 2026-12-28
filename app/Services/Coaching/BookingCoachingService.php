@@ -7,6 +7,7 @@ namespace App\Services\Coaching;
 use App\Enums\CoachSessionStatus;
 use App\Models\Coach;
 use App\Models\CoachSession;
+use App\Models\Reservation;
 use App\Models\User;
 use Brick\Math\BigInteger;
 use Brick\Math\Exception\MathException;
@@ -21,7 +22,7 @@ final class BookingCoachingService
     /**
      * @return array{coaching_amount: int, booking_total_amount: int, coach_has_conflict: bool, coaching_label: string|null, participant_count: int|null, rate_per_participant_session: int|null}
      */
-    public function quote(User $by, CarbonImmutable $date, int $startHour, int $durationHours, int $courtAmount, ?bool $enabled, ?int $coachId, ?int $participants, ?int $reservationId): array
+    public function quote(User $by, CarbonImmutable $date, int $startHour, int $durationHours, int $courtAmount, ?bool $enabled, ?int $coachId, ?int $participants, ?int $reservationId, bool $trial = false): array
     {
         $session = $reservationId === null ? null : CoachSession::query()->with('coach')->where('reservation_id', $reservationId)
             ->where('status', '!=', CoachSessionStatus::Cancelled)->latest('id')->first();
@@ -41,7 +42,11 @@ final class BookingCoachingService
             if ($session && ! $session->booking_managed) {
                 $amount = $session->customerAmount();
             } else {
-                $price = $this->price($coach, $participants, $session);
+                // BR-140: trial gratis; keluar dari trial memakai tarif coach terbaru.
+                $wasTrial = $reservationId !== null && (bool) Reservation::query()->whereKey($reservationId)->value('is_trial');
+                $price = $trial
+                    ? $this->trialPrice($coach, $session)
+                    : $this->price($coach, $participants, $wasTrial ? null : $session);
                 $amount = $price['amount'];
                 $rate = $price['rate'];
             }
@@ -60,6 +65,21 @@ final class BookingCoachingService
         return array_values(Coach::query()->active()->orderBy('name')->get()->map(fn (Coach $coach): array => [
             'id' => $coach->id, 'name' => $coach->name, 'rate_per_participant_session' => $coach->rate_per_participant_session,
         ])->all());
+    }
+
+    /**
+     * BR-140: coaching booking trial Rp 0 untuk pelanggan dan fee coach.
+     *
+     * @return array{rate: int, amount: int}
+     */
+    public function trialPrice(Coach $coach, ?CoachSession $session = null): array
+    {
+        $existing = $session?->booking_managed && $session->status !== CoachSessionStatus::Cancelled && $session->coach_id === $coach->id;
+        if (! $existing && ! $coach->is_active) {
+            throw ValidationException::withMessages(['coach_id' => __('Coach tidak aktif.')]);
+        }
+
+        return ['rate' => 0, 'amount' => 0];
     }
 
     /** @return array{rate: int, amount: int} */

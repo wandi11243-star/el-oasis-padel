@@ -21,6 +21,10 @@ defineProps<{
                 <LoaderCircle class="size-4 animate-spin" /> Menghitung harga…
             </span>
             <span v-else-if="error" class="text-destructive">{{ error }}</span>
+            <span v-else-if="quote?.trial" data-test="price-trial">
+                Trial · slot {{ quote.slot_name }} →
+                <b class="text-base">Gratis</b>, tidak masuk Keuangan
+            </span>
             <span v-else-if="quote">
                 {{ quote.is_weekend ? 'Weekend' : 'Weekday' }} · slot
                 {{ quote.slot_name }} → Sewa lapangan

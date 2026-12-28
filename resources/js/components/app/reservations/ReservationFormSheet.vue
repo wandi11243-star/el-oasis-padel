@@ -194,7 +194,9 @@ const { quote, error, loading } = usePriceQuote(() => ({
     discount_amount: form.discount_amount ?? 0,
     except_id: props.reservation?.id ?? null,
     customer_id: form.customer_id,
-    use_member_package: form.use_member_package && form.weeks <= 1,
+    use_member_package:
+        form.use_member_package && form.weeks <= 1 && !form.is_trial,
+    is_trial: form.is_trial,
     coaching_enabled: canConfigureCoaching.value
         ? form.coaching_enabled
         : undefined,
@@ -248,6 +250,16 @@ watch(quote, (value) => {
     if (value) membership.value = value.membership;
 });
 watch(open, () => (membership.value = null));
+// BR-140: booking trial gratis, tanpa jam paket, diskon, atau DP.
+watch(
+    () => form.is_trial,
+    (trial) => {
+        if (!trial) return;
+        form.use_member_package = false;
+        form.discount_amount = 0;
+        form.payment_mode = 'full';
+    },
+);
 
 const selectClass =
     'h-9 w-full rounded-md border border-input bg-background px-3 text-sm disabled:opacity-60';
@@ -456,6 +468,7 @@ const selectClass =
                     </div>
                     <MemberPackageField
                         v-if="
+                            !form.is_trial &&
                             membership &&
                             (membership.member_id || form.use_member_package)
                         "
@@ -488,8 +501,9 @@ const selectClass =
                                 >Trial — pemain baru mencoba main</span
                             >
                             <span class="text-xs text-muted-foreground"
-                                >Harga tetap seperti biasa. Setelah selesai
-                                main, pelanggan muncul di Follow-up Trial untuk
+                                >Gratis: lapangan, raket, dan coaching Rp 0 dan
+                                tidak masuk Keuangan. Setelah selesai main,
+                                pelanggan muncul di Follow-up Trial untuk
                                 dikirimi pesan WhatsApp.<template
                                     v-if="form.is_trial && !form.customer_phone"
                                 >
@@ -499,6 +513,10 @@ const selectClass =
                             >
                         </span>
                     </label>
+                    <InputError
+                        class="sm:col-span-2"
+                        :message="form.errors.is_trial"
+                    />
                     <div class="grid gap-1.5 sm:col-span-2">
                         <Label for="notes">Catatan</Label>
                         <Textarea id="notes" v-model="form.notes" rows="2" />
@@ -668,7 +686,7 @@ const selectClass =
 
                 <!-- Pembayaran awal (booking baru) -->
                 <fieldset
-                    v-if="!isEdit"
+                    v-if="!isEdit && !form.is_trial"
                     class="grid gap-3 rounded-lg border p-4 sm:grid-cols-2"
                 >
                     <legend class="px-1 text-sm font-semibold">

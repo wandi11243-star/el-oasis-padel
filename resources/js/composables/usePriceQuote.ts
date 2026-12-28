@@ -16,6 +16,7 @@ export type QuoteInput = {
     participant_count?: number;
     customer_id?: number | null;
     use_member_package?: boolean;
+    is_trial?: boolean;
 };
 
 /** Paket jam member (BR-141); null bila akun tanpa member.view. */
@@ -80,6 +81,9 @@ export function usePriceQuote(source: WatchSource<QuoteInput>) {
         }
         if (input.use_member_package) {
             query.use_member_package = '1';
+        }
+        if (input.is_trial) {
+            query.is_trial = '1';
         }
         if (input.coaching_enabled !== undefined) {
             query.coaching_enabled = input.coaching_enabled ? '1' : '0';
