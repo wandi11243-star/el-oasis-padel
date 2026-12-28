@@ -137,9 +137,9 @@ function save(): void {
                     /></label>
                     <InputError :message="personal.errors.start_date" />
                     <p class="text-xs text-muted-foreground">
-                        Paket dibayar di muka dan langsung dicatat ke pendapatan.
-                        Tanpa tanggal mulai, paket berlaku hari ini sampai satu
-                        bulan ke depan.
+                        Paket dibayar di muka dan langsung dicatat ke
+                        pendapatan. Tanpa tanggal mulai, paket berlaku hari ini
+                        sampai satu bulan ke depan.
                     </p>
                 </template>
                 <template v-else>

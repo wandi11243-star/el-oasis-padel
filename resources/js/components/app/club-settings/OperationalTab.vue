@@ -193,9 +193,7 @@ const selectClass =
                             required
                         />
                         <InputError
-                            :message="
-                                form.errors[`member_packages.${i}.hours`]
-                            "
+                            :message="form.errors[`member_packages.${i}.hours`]"
                         />
                     </div>
                     <div class="grid gap-1.5">
@@ -227,9 +225,7 @@ const selectClass =
                             v-model="pack.price"
                         />
                         <InputError
-                            :message="
-                                form.errors[`member_packages.${i}.price`]
-                            "
+                            :message="form.errors[`member_packages.${i}.price`]"
                         />
                     </div>
                 </div>
